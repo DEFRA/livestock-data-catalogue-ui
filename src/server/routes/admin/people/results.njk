@@ -1,0 +1,61 @@
+{#
+  Choose the person (UI-PAGES.md section 6.4): up to 25 people found in
+  Microsoft Entra ID, each with their name as the label and their email address
+  as the hint. With nobody, the page says so. Names and email addresses are
+  escaped by the components.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorSummary | length %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorSummary
+        }) }}
+      {% endif %}
+
+      {% if hasResults %}
+        <form method="post" action="{{ formAction }}" novalidate>
+          <input type="hidden" name="crumb" value="{{ crumb }}">
+
+          {{ govukRadios(radios) }}
+
+          {% if isLimited %}
+            {{ govukInsetText({
+              text: "Only the first " + maxMatches + " matches are shown. If the person is not listed, search again with more of their name."
+            }) }}
+          {% endif %}
+
+          {{ govukButton({
+            text: "Continue",
+            preventDoubleClick: true
+          }) }}
+        </form>
+
+        <p class="govuk-body"><a class="govuk-link" href="{{ findHref }}">Search again</a></p>
+      {% else %}
+        <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+        <p class="govuk-body">Nobody in Microsoft Entra ID matches {{ searchText }}.</p>
+
+        <p class="govuk-body"><a class="govuk-link" href="{{ findHref }}">Search again</a></p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

@@ -292,6 +292,13 @@ names, organisations and email addresses, and the creator's and last reviewer's 
 them from Microsoft Entra ID, and the UI keeps no copy: not in the session, not in a cache and not in a log. The
 privacy notice says so.
 
+A catalogue administrator who registers a person (U12) is the one exception to "no copy": the name they type to find
+someone, and the Object ID, name and email address of each person Microsoft Entra ID found (at most 25), are kept in their
+server-side session, until the person is registered, a new search replaces them, or the session ends (signing out or in
+resets it), and the name of the person just registered until the confirmation page has shown it once. They are never in an
+address (the name goes in a POST form to the UI and in a POST body to the API), never in a log, and the chosen Object ID
+is always one of those kept, never one from a form. The privacy notice says so.
+
 The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
 so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
 registers, so a new cookie, or a changed name or lifetime, fails the build until the page is updated.
@@ -687,6 +694,11 @@ added by the pull request that builds its page.
 | Add                  | `/admin/organisations/add`                         | U11       | One page for every question                                                                    |
 | An organisation      | `/admin/organisations/{organisationId}`            | U11       | A summary list with a Change link for each answer                                              |
 | Change an answer     | `/admin/organisations/{organisationId}/{question}` | U11       | One question page each: `name`, `abbreviated-name`, `type`, `parent`, `website`, `description` |
+| People               | `/admin/people`                                    | U12       | Registered people with their name, email address and organisation, 10 to a page                |
+| Find a person        | `/admin/people/find`                               | U12       | The name to search Microsoft Entra ID for, in a POST form                                      |
+| Choose the person    | `/admin/people/find/results`                       | U12       | Up to 25 matches as radios: the name as the label, the email address as the hint               |
+| Organisation         | `/admin/people/register`                           | U12       | Which organisation the person works for; registers them                                        |
+| Person registered    | `/admin/people/registered`                         | U12       | The outcome page (UD23): shown once, straight after registering                                |
 
 Code: `src/server/routes/admin/`. What the administration routes share is in `admin-route.js` (`adminOptions`: the
 administrator check, which runs before anything in the request is checked, the address's checks, and for a form the form
@@ -713,6 +725,19 @@ questions, their words and their checks are in `organisation-fields.js`.
   test compares it with the pinned contract. Only `https` addresses are shown as links (UD19).
 - **Tables.** The organisation list is a plain GOV.UK table with 4 short columns and no custom styles. Check it at 320 px
   by hand, because jsdom has no layout (see the designer's review, UI-DESIGN-REVIEW.md).
+- **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
+  name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
+  most 25 people (the page asks for more of the name when it gets 25). The name must be 2 to 100 characters, in Unicode
+  NFC, of the characters the API accepts (a test compares the pattern with the pinned contract). The people found are
+  kept in the user's session (`registration-state.js`, see [Personal data](#personal-data)): the chosen Object ID has to
+  be one of them, and it is never in a form. Registering sends `POST /v1/people`. `DIRECTORY_UNAVAILABLE` (on the search
+  or on registering) is the problem page with "We could not reach Microsoft Entra ID. Nobody has been registered. Try
+  again later." and status 503; `PERSON_NOT_IN_DIRECTORY` is a page that explains it (status 422, no error summary) and
+  forgets the search; `PERSON_ALREADY_REGISTERED` is "[Name] is already registered" on the people found. The outcome page
+  takes its panel title from the session, shows once, and otherwise sends the user to the list.
+- **Matches show no organisation.** The directory search gives only a person's Object ID, name and email address
+  (`DirectoryUser` in the contract), so the matches have the name and the email address; the organisation is chosen on the
+  next page and shown in the list of registered people.
 - **Testing.** `createBrowser(server)` in `test-helpers/browser.js` keeps the session and CSRF cookies between requests, as
   a browser does (`get`, `post` and `submit`), and `administratorHandlers` in `test-helpers/admin.js` stubs the backend
   for a signed-in administrator. `captureLogs` records what a server logs, so a test can check no answer is in it.

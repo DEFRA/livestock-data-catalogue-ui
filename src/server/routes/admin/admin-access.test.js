@@ -30,7 +30,12 @@ const adminGets = [
   `${organisationAddress}/type`,
   `${organisationAddress}/parent`,
   `${organisationAddress}/website`,
-  `${organisationAddress}/description`
+  `${organisationAddress}/description`,
+  '/admin/people',
+  '/admin/people/find',
+  '/admin/people/find/results',
+  '/admin/people/register',
+  '/admin/people/registered'
 ]
 const adminPosts = [
   '/admin/organisations/add',
@@ -39,7 +44,10 @@ const adminPosts = [
   `${organisationAddress}/type`,
   `${organisationAddress}/parent`,
   `${organisationAddress}/website`,
-  `${organisationAddress}/description`
+  `${organisationAddress}/description`,
+  '/admin/people/find',
+  '/admin/people/find/results',
+  '/admin/people/register'
 ]
 const signInStatuses = [statusCodes.found, statusCodes.seeOther]
 
@@ -89,7 +97,8 @@ describe('Manage the catalogue (UI-PAGES.md section 6)', () => {
       expect(normalise($('h1').text())).toBe('Manage the catalogue')
       const links = $('main ul.govuk-list a')
       expect(links.toArray().map((link) => normalise($(link).text()))).toEqual([
-        'Organisations'
+        'Organisations',
+        'People'
       ])
       expect(links.first().attr('href')).toBe('/admin/organisations')
       expect(normalise($('main ul.govuk-list p').first().text())).toBe(

@@ -18,6 +18,12 @@ export const landingController = {
           text: 'Organisations',
           description:
             'Add an organisation, or change its name, type or parent.'
+        },
+        {
+          href: '/admin/people',
+          text: 'People',
+          description:
+            'Find someone in Microsoft Entra ID and register them with their organisation.'
         }
       ]
     })

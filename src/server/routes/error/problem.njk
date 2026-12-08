@@ -12,7 +12,13 @@
     <div class="govuk-grid-column-two-thirds">
       <h1 class="govuk-heading-l">Sorry, there is a problem with the service</h1>
 
-      <p class="govuk-body">Try again later.</p>
+      {# A page can say what it knows, such as that nobody was registered. It is
+         always a fixed sentence the code writes, never what the API sent. #}
+      {% if problemDetail %}
+        <p class="govuk-body">{{ problemDetail }}</p>
+      {% else %}
+        <p class="govuk-body">Try again later.</p>
+      {% endif %}
 
       <p class="govuk-body">If the problem continues, <a class="govuk-link" href="/report-a-problem">report a problem</a> with this service.</p>
     </div>

@@ -8,6 +8,7 @@ export const statusCodes = {
   forbidden: 403,
   notFound: 404,
   unsupportedMediaType: 415,
+  unprocessableEntity: 422,
   imATeapot: 418,
   tooManyRequests: 429,
   internalServerError: 500,

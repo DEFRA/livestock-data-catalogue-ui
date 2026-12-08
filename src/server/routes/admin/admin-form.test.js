@@ -82,6 +82,16 @@ describe('#checkForm', () => {
     expect(formErrors.errorSummary.map(({ text }) => text)).toEqual([message])
   })
 
+  test('Should allow nothing when the page offered nothing', () => {
+    const { formErrors } = checkForm(
+      { kind: choiceRule([], chooseOne) },
+      { kind: 'a' },
+      ['kind']
+    )
+
+    expect(formErrors.errorSummary.map(({ text }) => text)).toEqual([chooseOne])
+  })
+
   test('Should count a trimmed answer of exactly the longest length as fine', () => {
     const { formErrors } = checkForm(
       rules,
@@ -92,20 +102,19 @@ describe('#checkForm', () => {
     expect(formErrors).toBeNull()
   })
 
-  test('Should give one message for each field', () => {
+  test('Should give one message for each field, the first problem found', () => {
     const { formErrors } = checkForm(
       {
         name: textRule({
-          isRequired: true,
-          requiredMessage: required,
           max: 1,
           tooLongMessage: tooLong
-        })
+        }).pattern(/^x+$/)
       },
-      { name: '' },
+      { name: 'abc' },
       ['name']
     )
 
     expect(formErrors.errorSummary).toHaveLength(1)
+    expect(formErrors.errorSummary[0].text).toBe(tooLong)
   })
 })

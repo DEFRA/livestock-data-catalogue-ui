@@ -45,18 +45,22 @@ export function textRule({
 
 /**
  * The rule for an answer chosen from radios: one of the values the page
- * offered, and nothing else.
+ * offered, and nothing else. A page that offered nothing allows nothing.
  * @param {string[]} allowed
  * @param {string} message - for no answer, and for an answer that isn't allowed
  * @returns {import('joi').StringSchema}
  */
 export function choiceRule(allowed, message) {
+  const offered = new Set(allowed)
+
   return Joi.string()
-    .valid(...allowed)
     .required()
+    .custom((value, helpers) =>
+      offered.has(value) ? value : helpers.error('choice.notOffered')
+    )
     .messages({
       'any.required': message,
-      'any.only': message,
+      'choice.notOffered': message,
       'string.empty': message
     })
 }

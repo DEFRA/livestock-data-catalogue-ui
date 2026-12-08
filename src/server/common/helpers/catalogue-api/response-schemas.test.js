@@ -8,10 +8,13 @@ import {
   checkAgainst,
   dataAssetDocument,
   dataAssetListDocument,
+  directoryUserListDocument,
   errorDocument,
   listDocument,
   organisationDocument,
   organisationListDocument,
+  personDocument,
+  personListDocument,
   referenceListDocument,
   signedInUserDocument
 } from './response-schemas.js'
@@ -565,5 +568,95 @@ describe('#organisationDocument and #organisationListDocument', () => {
     delete body.meta.page
 
     expect(checkAgainst(organisationListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#personListDocument and #personDocument', () => {
+  function list() {
+    return example('/v1/people')
+  }
+
+  test("Should accept the contract's examples", () => {
+    expect(checkAgainst(personListDocument, list()).isValid).toBe(true)
+    expect(checkAgainst(personDocument, { data: list().data[0] }).isValid).toBe(
+      true
+    )
+  })
+
+  test.each(['found', 'notFound', 'unavailable'])(
+    'Should accept a person whose directory status is %s, with no name or email address when the directory could not give them',
+    (status) => {
+      const body = list()
+      body.data[0].meta.directoryStatus = status
+      body.data[0].attributes.name = status === 'found' ? 'Example' : null
+      body.data[0].attributes.emailAddressReference = null
+
+      expect(checkAgainst(personListDocument, body).isValid).toBe(true)
+    }
+  )
+
+  test.each([
+    ['another type', (body) => (body.data[0].type = 'organisations')],
+    ['an ID that is not a GUID', (body) => (body.data[0].id = 'p1')],
+    ['no directory status', (body) => delete body.data[0].meta.directoryStatus],
+    [
+      'a directory status it does not know',
+      (body) => (body.data[0].meta.directoryStatus = 'maybe')
+    ],
+    [
+      'a name of more than 256 characters',
+      (body) => (body.data[0].attributes.name = 'n'.repeat(257))
+    ],
+    [
+      'an email address of more than 320 characters',
+      (body) =>
+        (body.data[0].attributes.emailAddressReference = 'e'.repeat(321))
+    ],
+    ['no page counts', (body) => delete body.meta.page]
+  ])('Should refuse a list with %s', (_name, change) => {
+    const body = list()
+    change(body)
+
+    expect(checkAgainst(personListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#directoryUserListDocument', () => {
+  function search() {
+    return exampleResponse('/v1/directory-users/searches', 'post', 200).body
+  }
+
+  test("Should accept the contract's example", () => {
+    expect(checkAgainst(directoryUserListDocument, search()).isValid).toBe(true)
+  })
+
+  test('Should accept a user with no email address', () => {
+    const body = search()
+    delete body.data[0].attributes.emailAddressReference
+
+    expect(checkAgainst(directoryUserListDocument, body).isValid).toBe(true)
+  })
+
+  test('Should accept nobody found', () => {
+    expect(
+      checkAgainst(directoryUserListDocument, { data: [], meta: { total: 0 } })
+        .isValid
+    ).toBe(true)
+  })
+
+  test.each([
+    ['another type', (body) => (body.data[0].type = 'people')],
+    ['an ID that is not a GUID', (body) => (body.data[0].id = 'u1')],
+    ['no name', (body) => delete body.data[0].attributes.name],
+    ['an empty name', (body) => (body.data[0].attributes.name = '')],
+    [
+      'more than 25 users, which the API never sends',
+      (body) => (body.data = Array.from({ length: 26 }, () => body.data[0]))
+    ]
+  ])('Should refuse an answer with %s', (_name, change) => {
+    const body = search()
+    change(body)
+
+    expect(checkAgainst(directoryUserListDocument, body).isValid).toBe(false)
   })
 })

@@ -138,3 +138,67 @@ export function fieldErrorAnswer(status, code, pointer) {
     { status, headers: { 'content-type': jsonApiMediaType } }
   ]
 }
+
+/**
+ * A registered person, with the name and email address Microsoft Entra ID
+ * gave the API. A person the directory can't give has no name or email.
+ * @param {object} [options]
+ */
+export function personResource({
+  id = ids.person,
+  name = 'Example Person',
+  email = 'example.person@example.gov.uk',
+  organisation = ids.agency,
+  status = 'found'
+} = {}) {
+  return {
+    type: 'people',
+    id,
+    attributes: {
+      entraObjectId: '00000000-0000-4000-8000-0000000009ff',
+      name: status === 'found' ? name : null,
+      emailAddressReference: status === 'found' ? email : null
+    },
+    relationships: {
+      organisation: { data: { type: 'organisations', id: organisation } }
+    },
+    links: { self: `/v1/people/${id}` },
+    meta: {
+      systemCreatedDateTime: '2026-08-01T09:00:00.000Z',
+      systemUpdatedDateTime: '2026-08-01T09:00:00.000Z',
+      systemRevisionNumber: 1,
+      directoryStatus: status
+    }
+  }
+}
+
+/**
+ * A user found in Microsoft Entra ID, to register as a person.
+ * @param {object} [options]
+ */
+export function directoryUserResource({
+  id = 'aaaaaaaa-0000-4000-8000-000000000002',
+  name = 'Example Person',
+  email = 'example.person@example.gov.uk'
+} = {}) {
+  return {
+    type: 'directoryUsers',
+    id,
+    attributes: {
+      name,
+      ...(email ? { emailAddressReference: email } : {})
+    }
+  }
+}
+
+/**
+ * The API's answer to a search of Microsoft Entra ID.
+ * @param {object[]} users
+ * @returns {[string, object]}
+ */
+export function directoryAnswer(users) {
+  return [
+    JSON.stringify({ data: users, meta: { total: users.length } }),
+    { status: 200, headers: { 'content-type': jsonApiMediaType } }
+  ]
+}
