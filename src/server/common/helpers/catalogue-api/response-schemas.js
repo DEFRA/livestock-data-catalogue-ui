@@ -1,5 +1,7 @@
 import Joi from 'joi'
 
+import { dataAssetIdentifierPattern } from './path-patterns.js'
+
 /**
  * Joi checks on the parts of each API response the UI uses (UD5). A schema
  * checks only what the UI reads and lets other members through, so the backend
@@ -18,8 +20,8 @@ const maxRoles = 10
 // fill the log
 const maxProblems = 10
 const errorCodePattern = /^[A-Z][A-Z0-9_]*$/
-const dataAssetIdentifierPattern = /^DA[1-9A-HJKM-Z]{5}$/
-const referenceCodePattern = /^[A-Za-z0-9_-]{1,64}$/
+// Looser than a path's reference code: it also reads a role such as DataSteward
+const looseCodePattern = /^[A-Za-z0-9_-]{1,64}$/
 const resourceTypePattern = /^[A-Za-z]{1,64}$/
 
 const uuid = Joi.string().guid()
@@ -47,7 +49,7 @@ export const signedInUserDocument = Joi.object({
     id: uuid.required(),
     attributes: Joi.object({
       roles: Joi.array()
-        .items(Joi.string().pattern(referenceCodePattern))
+        .items(Joi.string().pattern(looseCodePattern))
         .min(1)
         .max(maxRoles)
         .required()
@@ -91,7 +93,7 @@ export const referenceListDocument = Joi.object({
   data: Joi.array()
     .items(
       resource.keys({
-        id: Joi.string().pattern(referenceCodePattern).required(),
+        id: Joi.string().pattern(looseCodePattern).required(),
         attributes: Joi.object({
           name: Joi.string().min(1).max(maxNameLength).required()
         })

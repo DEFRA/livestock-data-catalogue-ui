@@ -428,9 +428,48 @@ Every call:
 - reads at most 5 MB of an answer, checking the declared length and counting the bytes as they arrive, and treats a larger
   answer as invalid (the problem page with status 502). A failed schema check logs at most 10 members;
 - never follows a redirect, and only calls `BACKEND_API_URL`: the path must be `/v1` followed by segments of letters,
-  numbers, underscores and hyphens, so the address can't be changed into another host or a query. Check each identifier
-  with the route's Joi validation before it is put into a path;
+  numbers, underscores and hyphens, so the address can't be changed into another host or a query. Every ID that goes
+  into a path is checked first (see [IDs in API paths](#ids-in-api-paths));
 - goes through the CDP proxy without any code here (see [Proxy](#proxy)).
+
+#### IDs in API paths
+
+Never put a raw `request.params` value (or anything from a form or the API) into a path. Validate it with the one pattern
+for what it is, in `path-patterns.js`, and build the path with its helper, which checks again:
+
+```js
+import {
+  dataAssetIdentifierSchema,
+  dataAssetPath,
+  recordPath,
+  uuidSchema
+} from '#/server/common/helpers/catalogue-api/path-patterns.js'
+
+// In the route: the handler only ever sees an ID that matches
+options: {
+  validate: {
+    params: Joi.object({ identifier: dataAssetIdentifierSchema })
+  }
+}
+
+// In the handler
+await request.catalogueApi.get(
+  dataAssetPath(request.params.identifier, 'distributions')
+)
+await request.catalogueApi.get(
+  recordPath('organisations', request.params.organisationId)
+)
+```
+
+| What                     | Pattern and schema                                                    |
+| ------------------------ | --------------------------------------------------------------------- |
+| A data asset identifier  | `dataAssetIdentifierPattern`, `dataAssetIdentifierSchema` (`DA11111`) |
+| A record's ID            | `uuidPattern`, `uuidSchema` (a UUID in lower case)                    |
+| A reference value's code | `referenceCodePattern`, `referenceCodeSchema` (at most 50 characters) |
+
+The patterns are the ones in the pinned contract, and a test compares them. The parts of a path after the ID
+(`'distributions'`) are fixed names the code writes, never user input, and the helpers refuse anything else. A test fails
+if a source file builds a `/v1/` path from `params`, `payload` or `query` in a template.
 
 Calls that don't depend on each other should run together with `Promise.all`, so a page waits for at most one timeout
 for what it reads, and a save that needs two steps waits for at most two.
