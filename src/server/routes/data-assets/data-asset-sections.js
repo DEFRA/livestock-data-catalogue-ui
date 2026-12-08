@@ -18,8 +18,7 @@ import {
 import {
   currentCustodianNames,
   currentOwnersAndStewards,
-  describePerson,
-  nameFromDirectory
+  describePerson
 } from './data-asset-people.js'
 
 /**
@@ -91,16 +90,16 @@ function timePeriod(start, end) {
   return to ? `Until ${to}` : undefined
 }
 
+// "[date] by [name]", or by the directory's wording when it couldn't give the
+// name (UI-PAGES.md section 1). With no reviewer included, the date alone
 function lastReviewed({ data, included }) {
   const date = formatCalendarDate(data.attributes.lastReviewedDate)
-  if (!date) {
-    return undefined
-  }
+  const reviewer = relatedResource(data, 'lastReviewedBy', included)
 
-  const reviewer = nameFromDirectory(
-    relatedResource(data, 'lastReviewedBy', included)
-  )
-  return reviewer ? `${date} by ${reviewer}` : date
+  if (!date || !reviewer) {
+    return date
+  }
+  return `${date} by ${describePerson(reviewer)}`
 }
 
 function coverageRows({ data, lists, included }) {

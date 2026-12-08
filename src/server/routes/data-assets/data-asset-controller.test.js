@@ -786,11 +786,35 @@ describe('#dataAssetController', () => {
       )
     })
 
-    test('Should show the date alone when the last reviewer has no name, and say so for the creator', async () => {
+    test.each([
+      [
+        'the directory could not be reached',
+        'unavailable',
+        'Name not available'
+      ],
+      ['the person has left', 'notFound', 'No longer in Microsoft Entra ID']
+    ])(
+      'Should say who reviewed it by the directory’s wording when %s',
+      async (_scenario, status, wording) => {
+        const document = dataAssetDocument()
+        const reviewer = includedRecord(document, 'people', ids.reviewer)
+        reviewer.attributes = {}
+        reviewer.meta.directoryStatus = status
+        stubDataAsset(document)
+
+        const { $ } = await load()
+
+        expect(valueOf($, 'coverage', 'Last reviewed')).toBe(
+          `20 November 2026 by ${wording}`
+        )
+      }
+    )
+
+    test('Should show the date alone when the last reviewer is not included, and say so for a creator the directory could not find', async () => {
       const document = dataAssetDocument()
-      const reviewer = includedRecord(document, 'people', ids.reviewer)
-      reviewer.attributes = {}
-      reviewer.meta.directoryStatus = 'unavailable'
+      document.included = document.included.filter(
+        ({ id }) => id !== ids.reviewer
+      )
       const creator = includedRecord(document, 'people', ids.creator)
       creator.attributes = {}
       creator.meta.directoryStatus = 'notFound'
@@ -801,6 +825,18 @@ describe('#dataAssetController', () => {
       expect(valueOf($, 'coverage', 'Last reviewed')).toBe('20 November 2026')
       expect(valueOf($, 'access', 'Creator')).toBe(
         'No longer in Microsoft Entra ID'
+      )
+    })
+
+    test('Should leave out Last reviewed when there is no review date, whoever reviewed it', async () => {
+      const document = dataAssetDocument()
+      delete document.data.attributes.lastReviewedDate
+      stubDataAsset(document)
+
+      const { $ } = await load()
+
+      expect(rowsUnder($, 'coverage').map(([key]) => key)).not.toContain(
+        'Last reviewed'
       )
     })
 
