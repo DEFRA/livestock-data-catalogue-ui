@@ -1,6 +1,7 @@
 import { addQuestions } from './add-questions.js'
 import { changeDataOwnerQuestion } from './change-data-owner-question.js'
 import { deliveryGroupQuestion } from './delivery-group-question.js'
+import { itemQuestions } from './item-questions.js'
 
 /**
  * Every question page about who is responsible (UI-PAGES.md section 5.6), in
@@ -11,5 +12,6 @@ import { deliveryGroupQuestion } from './delivery-group-question.js'
 export const responsibilityQuestions = [
   deliveryGroupQuestion,
   ...addQuestions,
-  changeDataOwnerQuestion
+  changeDataOwnerQuestion,
+  ...itemQuestions
 ]
