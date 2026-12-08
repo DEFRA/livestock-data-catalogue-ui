@@ -16,7 +16,7 @@ The idle limit also needs a timeout warning that lets people stay signed in. WCA
 - **Absolute limit: 21 hours** (`SESSION_ABSOLUTE_TTL`), counted from sign-in, however active the user is. After it, the user must sign in again. 21 hours is the shortest limit that WCAG 2.2.1 doesn't ask to be extendable (more than 20 hours), which covers a working day and an evening.
 - The session records when the user signed in (`signedInAt`). Each check of a session compares it with the limit and **fails closed**: a session with no usable sign-in time, or one at or past the limit, is dropped and the user is treated as signed out. Sessions saved before this change have no sign-in time, so those users sign in once more.
 - **Redis never keeps a session past its end.** Each write sets a time-to-live of the idle limit or the time left before the absolute end, whichever is smaller.
-- `SESSION_ABSOLUTE_TTL` must be a whole number of seconds above 0 (written in milliseconds), so it can't be turned off.
+- `SESSION_ABSOLUTE_TTL` must be a whole number of seconds above 0 (written in milliseconds) and at most 21 hours, so it can't be turned off or made longer. The service refuses to start with a longer time, naming the variable and not the value.
 - There is **no warning before the 21-hour end**. This is accepted, because the OWASP Secure Coding Practices (session management 8, tell users before a session is ended) is a SHOULD.
 
 ## Consequences

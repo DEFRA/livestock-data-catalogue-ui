@@ -339,12 +339,44 @@ describe('#config authentication settings', () => {
       expect(configWithLimit.get('session.absoluteTtl')).toBe(3600000)
     })
 
-    test.each(['0', '-1', '1.5', '1500', 'a day', ''])(
-      'refuses to start with SESSION_ABSOLUTE_TTL set to %j, so the absolute limit can never be turned off',
+    test.each([
+      ['0', 'is zero'],
+      ['-1', 'is negative'],
+      ['1.5', 'is not a whole number'],
+      ['1500', 'is not a whole number of seconds'],
+      ['a day', 'is not a number'],
+      ['', 'is empty']
+    ])(
+      'refuses to start with SESSION_ABSOLUTE_TTL set to %j, which %s, so the absolute limit can never be turned off',
       async (value) => {
         vi.stubEnv('SESSION_ABSOLUTE_TTL', value)
 
         await expect(loadConfig()).rejects.toThrow('session.absoluteTtl')
+      }
+    )
+
+    test('accepts a SESSION_ABSOLUTE_TTL of exactly 21 hours', async () => {
+      vi.stubEnv('SESSION_ABSOLUTE_TTL', String(21 * 60 * 60 * 1000))
+
+      const config = await loadConfig()
+
+      expect(config.get('session.absoluteTtl')).toBe(21 * 60 * 60 * 1000)
+    })
+
+    test.each([
+      ['a second over 21 hours', '75601000'],
+      ['a week', '604800000']
+    ])(
+      'refuses to start with a SESSION_ABSOLUTE_TTL of %s, naming the variable and not the value',
+      async (_scenario, value) => {
+        vi.stubEnv('SESSION_ABSOLUTE_TTL', value)
+
+        const error = await loadConfig().catch((loadError) => loadError)
+
+        expect(error.message).toBe(
+          'Configuration is not valid: SESSION_ABSOLUTE_TTL must be at most 21 hours'
+        )
+        expect(error.message).not.toContain(value)
       }
     )
 
@@ -367,6 +399,44 @@ describe('#config authentication settings', () => {
         await expect(loadConfig()).rejects.toThrow('auth.stateTtl')
       }
     )
+
+    test('accepts a SIGN_IN_STATE_TTL of exactly 1 hour', async () => {
+      vi.stubEnv('SIGN_IN_STATE_TTL', '3600000')
+
+      const config = await loadConfig()
+
+      expect(config.get('auth.stateTtl')).toBe(3600000)
+    })
+
+    test.each([
+      ['a second over 1 hour', '3601000'],
+      ['a day', '86400000']
+    ])(
+      'refuses to start with a SIGN_IN_STATE_TTL of %s, naming the variable and not the value',
+      async (_scenario, value) => {
+        vi.stubEnv('SIGN_IN_STATE_TTL', value)
+
+        const error = await loadConfig().catch((loadError) => loadError)
+
+        expect(error.message).toBe(
+          'Configuration is not valid: SIGN_IN_STATE_TTL must be at most 1 hour'
+        )
+        expect(error.message).not.toContain(value)
+      }
+    )
+
+    test('lists both time settings when both are too long, in production too', async () => {
+      stubProductionEnv({
+        SESSION_ABSOLUTE_TTL: '90000000',
+        SIGN_IN_STATE_TTL: '7200000'
+      })
+
+      const error = await loadConfig().catch((loadError) => loadError)
+
+      expect(error.message).toBe(
+        'Configuration is not valid for production: SESSION_ABSOLUTE_TTL must be at most 21 hours; SIGN_IN_STATE_TTL must be at most 1 hour'
+      )
+    })
 
     test('names the service once, for its log name, Redis key prefix and sign-in cookie', async () => {
       const config = await loadConfig()

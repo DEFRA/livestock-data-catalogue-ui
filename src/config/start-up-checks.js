@@ -5,6 +5,33 @@
 const localEnvironment = 'local'
 const allowedLogLevels = ['warn', 'info', 'debug', 'trace']
 
+// The longest the time settings can be. WCAG 2.2.1 only allows a limit that
+// can't be extended when it is over 20 hours, so a session never lasts longer
+// than the 21 hours the plan decides, and the state kept before sign-in, which
+// anyone can create without an account, never lasts longer than an hour.
+export const maxSessionAbsoluteTtlMs = 21 * 60 * 60 * 1000
+export const maxSignInStateTtlMs = 60 * 60 * 1000
+
+/**
+ * Lists the time settings that are longer than they may be, in any
+ * environment. Names the variables only, never their values.
+ * @param {import('convict').Config<*>} appConfig - the validated config
+ * @returns {string[]} problems, empty when the times are allowed
+ */
+export function findTimeLimitProblems(appConfig) {
+  const problems = []
+
+  if (appConfig.get('session.absoluteTtl') > maxSessionAbsoluteTtlMs) {
+    problems.push('SESSION_ABSOLUTE_TTL must be at most 21 hours')
+  }
+
+  if (appConfig.get('auth.stateTtl') > maxSignInStateTtlMs) {
+    problems.push('SIGN_IN_STATE_TTL must be at most 1 hour')
+  }
+
+  return problems
+}
+
 /**
  * Lists what stops the environment and log settings being used.
  *

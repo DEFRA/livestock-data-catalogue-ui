@@ -4,14 +4,16 @@ import { fileURLToPath } from 'node:url'
 
 import convictFormatWithValidator from 'convict-format-with-validator'
 
-import { findEnvironmentProblems } from './start-up-checks.js'
+import {
+  findEnvironmentProblems,
+  findTimeLimitProblems,
+  maxSessionAbsoluteTtlMs
+} from './start-up-checks.js'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const fourHoursMs = 14400000
 const oneSecondMs = 1000
-// WCAG 2.2.1 only allows a limit that can't be extended when it is over 20 hours
-const twentyOneHoursMs = 75600000
 const tenMinutesMs = 600000
 const oneWeekMs = 604800000
 const minimumCookiePasswordLength = 32
@@ -183,9 +185,9 @@ export const config = convict({
   },
   session: {
     absoluteTtl: {
-      doc: 'How long a session lasts after sign-in, in milliseconds, however active the user is. Then the user must sign in again. 21 hours by default. Redis never keeps a session past it',
+      doc: 'How long a session lasts after sign-in, in milliseconds, however active the user is. Then the user must sign in again. 21 hours by default, and at most 21 hours. Redis never keeps a session past it',
       format: wholeSecondsFormat,
-      default: twentyOneHoursMs,
+      default: maxSessionAbsoluteTtlMs,
       env: 'SESSION_ABSOLUTE_TTL'
     },
     cache: {
@@ -346,7 +348,7 @@ export const config = convict({
       env: 'ENTRA_FEDERATED_CREDENTIAL_AUDIENCE'
     },
     stateTtl: {
-      doc: 'How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. Anyone can create it without signing in, so it is short. 10 minutes by default',
+      doc: 'How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. Anyone can create it without signing in, so it is short. 10 minutes by default, and at most 1 hour',
       format: wholeSecondsFormat,
       default: tenMinutesMs,
       env: 'SIGN_IN_STATE_TTL'
@@ -429,6 +431,7 @@ function findProductionProblems(appConfig) {
 
 const startUpProblems = [
   ...findEnvironmentProblems(config),
+  ...findTimeLimitProblems(config),
   ...(config.get('isProduction') ? findProductionProblems(config) : [])
 ]
 if (startUpProblems.length > 0) {
