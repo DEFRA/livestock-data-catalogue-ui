@@ -246,7 +246,7 @@ The catalogue is a Defra staff service that isn't on GOV.UK, so it follows
 Every page extends `src/server/common/templates/layouts/page.njk`, which has:
 
 - the Generic header (`govukGenericHeader`) with the Defra logo, which screen readers skip, and the service name in
-  Defra's brand colour. It has no crown, GOV.UK header or GOV.UK logotype
+  Defra's brand colour. It has no GOV.UK crown logo, GOV.UK logotype or GOV.UK header
 - the service navigation (`govukServiceNavigation`), with links only for a user who is signed in
 - the phase banner (`govukPhaseBanner`), "Alpha", with a "feedback" link to `/report-a-problem`
 - our own footer, `src/server/common/templates/partials/app-footer.njk`, because there is no generic footer component
@@ -264,10 +264,11 @@ How it is built, and what to change:
   `$govuk-functional-colours` to Defra's contrast-safe organisation colour from GOV.UK Frontend. No hex value is copied.
   `src/config/nunjucks/context/theme-colour.js` reads the same colour for the browser's theme colour (`themeColor`).
   `src/client/stylesheets/application.test.js` compiles the Sass and checks both.
-- **Icons, manifest and sharing image.** [src/client/assets](./src/client/assets) holds Defra's favicons
+- **Icons, manifest and sharing image.** [src/client/assets](./src/client/assets) holds Defra's published favicons
   (`favicon.ico` and `favicon.svg`, from [Defra's digital service manual](https://digital.defra.gov.uk/design/branding)),
-  the Defra logo, and the mobile home screen icons, mask icon, sharing image and manifest. The icons and the sharing
-  image were made from Defra's favicon and logo. They keep the file names GOV.UK Frontend uses (`govuk-icon-180.png`,
+  the Defra logo, and the mobile home screen icons, mask icon, sharing image and manifest. Those icons and the sharing
+  image are Defra's published favicon and logo, made into the other sizes and formats; none is a GOV.UK image. They keep
+  the file names GOV.UK Frontend uses (`govuk-icon-180.png`,
   `govuk-icon-192.png`, `govuk-icon-512.png`, `govuk-icon-mask.svg`, `govuk-opengraph-image.png` and `manifest.json`),
   because GOV.UK Frontend's template links them by those names. [vite.config.js](./vite.config.js) copies the folder
   to `.public` as it is (`publicDir`), so the names have no hash and the manifest's icon paths work. They are served

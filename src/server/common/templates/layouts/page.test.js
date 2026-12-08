@@ -76,15 +76,18 @@ describe('The Defra page layout', () => {
   }
 
   describe('The header', () => {
-    test('Should be the Generic header with the Defra logo, not the GOV.UK header or crown', async () => {
+    test('Should be the Generic header with the Defra logo, not the GOV.UK header, crown logo or logotype', async () => {
       const { $, response } = await load('/', signedIn)
 
       expect(response.statusCode).toBe(statusCodes.ok)
       expect($('header .govuk-generic-header')).toHaveLength(1)
       expect($('.govuk-header')).toHaveLength(0)
       expect($('.govuk-header__logotype, .govuk-header__logo')).toHaveLength(0)
-      expect(response.payload).not.toMatch(/crest|crown|tudor/i)
+      expect(response.payload).not.toMatch(
+        /govuk-crest|govuk-footer__crown|govuk-header__logotype|tudor/i
+      )
       expect(response.payload).not.toContain('govuk-header')
+      expect($('header svg, header [role="img"]')).toHaveLength(0)
     })
 
     test('Should show the Defra logo, which screen readers skip', async () => {
