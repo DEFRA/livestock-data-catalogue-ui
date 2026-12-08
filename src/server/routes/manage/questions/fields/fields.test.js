@@ -110,7 +110,7 @@ describe('The choice kind', () => {
     type: 'radios',
     id: 'domain',
     member: 'domain',
-    resourceType: 'domains',
+    list: 'domains',
     messages: { REQUIRED: 'Select the domain' }
   }
   const boxes = {
@@ -118,7 +118,7 @@ describe('The choice kind', () => {
     type: 'checkboxes',
     id: 'categories',
     member: 'categories',
-    resourceType: 'categories',
+    list: 'categories',
     messages: { REQUIRED: 'Select at least one category' }
   }
   const data = {
@@ -329,7 +329,7 @@ describe('Loading the choices', () => {
     }
 
     const { creator } = await loadChoicesFor(client, [
-      { id: 'creator', type: 'radios', source: 'people' }
+      { id: 'creator', type: 'radios', list: 'people' }
     ])
 
     expect(client.get).toHaveBeenCalledTimes(2)

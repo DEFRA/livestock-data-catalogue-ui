@@ -16,10 +16,8 @@ const section = 'classification'
 function checkboxesField(name, message) {
   return {
     type: 'checkboxes',
-    id: name,
     member: name,
     list: name,
-    resourceType: name,
     hint: 'Select all that apply',
     messages: chooseMessages(message)
   }
@@ -40,8 +38,6 @@ export const classificationQuestions = [
     include: 'keywords',
     field: {
       type: 'keywords',
-      control: 'textarea',
-      id: 'keywords',
       member: 'keywords',
       rows: 8,
       hint: 'Enter each keyword on a new line, for example cattle',

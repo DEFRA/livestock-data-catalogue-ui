@@ -155,7 +155,9 @@ export const keywordsField = {
     }
   }),
 
-  view: textFieldView,
+  // Typed on lines, so a textarea
+  view: (field, context) =>
+    textFieldView({ control: 'textarea', ...field }, context),
 
   canonical: (field, values) =>
     keywordsIn(values[field.id] ?? '')

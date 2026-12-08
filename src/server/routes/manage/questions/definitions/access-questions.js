@@ -19,7 +19,7 @@ export const accessQuestions = [
     section,
     heading: 'Who can access and use the data?',
     field: descriptionField({
-      id: 'accessRightsDescription',
+      member: 'accessRightsDescription',
       name: 'Access rights',
       required: 'Enter who can access and use the data',
       hint: 'Say whether it is open, restricted or shared under an agreement, and who can use it'
@@ -30,7 +30,7 @@ export const accessQuestions = [
     section,
     heading: 'Where does the data come from?',
     field: descriptionField({
-      id: 'provenanceDescription',
+      member: 'provenanceDescription',
       name: 'Provenance',
       required: 'Enter where the data comes from',
       hint: 'Say where it comes from, who has held it and how it has been changed'
@@ -48,10 +48,9 @@ export const accessQuestions = [
     },
     field: {
       type: 'radios',
-      id: 'creator',
       member: 'creator',
-      source: 'people',
-      resourceType: 'people',
+      // The registered people, every one (UD24), whose records are `people`
+      list: 'people',
       hint: 'The person who first produced it',
       messages: {
         ...chooseMessages('Select who created the data'),

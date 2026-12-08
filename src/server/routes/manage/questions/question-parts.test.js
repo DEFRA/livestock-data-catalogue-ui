@@ -225,7 +225,7 @@ describe('The answers of a page', () => {
           type: 'radios',
           id: 'domain',
           member: 'domain',
-          resourceType: 'domains'
+          list: 'domains'
         }
       ]
     }

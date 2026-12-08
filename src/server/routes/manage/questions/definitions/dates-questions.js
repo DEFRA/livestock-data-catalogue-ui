@@ -6,6 +6,7 @@ import {
 } from './date-order-messages.js'
 import {
   dateMessages,
+  defineQuestion,
   shortTextField,
   singleQuestion
 } from './question-helpers.js'
@@ -25,16 +26,15 @@ const dateHint = 'For example, 27 3 2024'
 const noEndDateHint =
   'Leave this blank if it has no end date – for example, 27 3 2024'
 
-function dateField({ id, dateName, isRequired, ...field }) {
+// A date that is needed has "Enter [date name]", which makes it required
+function dateField({ member, dateName, isRequired, ...field }) {
   return {
     type: 'date',
-    id,
-    member: id,
+    member,
     dateName,
-    isRequired,
     hint: dateHint,
     ...field,
-    messages: { ...dateMessages(dateName), ...field.messages }
+    messages: { ...dateMessages(dateName, isRequired), ...field.messages }
   }
 }
 
@@ -44,7 +44,7 @@ export const datesQuestions = [
     section,
     heading: 'When was the data asset created?',
     field: dateField({
-      id: 'creationDate',
+      member: 'creationDate',
       dateName: 'the date the data asset was created',
       isRequired: true,
       dateOrderMessage: createdDateOrderMessage
@@ -55,63 +55,60 @@ export const datesQuestions = [
     section,
     heading: 'When was the data last changed?',
     field: dateField({
-      id: 'modificationDate',
+      member: 'modificationDate',
       dateName: 'the date the data was last changed',
       isRequired: true,
       hint: 'The last change to the data itself, not to this catalogue entry – for example, 27 3 2024',
       dateOrderMessage: lastChangedDateOrderMessage
     })
   }),
-  {
+  defineQuestion({
     path: 'dates/valid',
     section,
     heading: 'When is the data asset valid?',
     // Only "Valid from" is material, so a published data asset's page names it
     fields: [
       dateField({
-        id: 'validFromDate',
+        member: 'validFromDate',
         label: 'Valid from',
         dateName: 'the date the data asset is valid from',
         isRequired: true,
         messages: { DATE_ORDER: validDateOrderMessage }
       }),
       dateField({
-        id: 'validToDate',
+        member: 'validToDate',
         label: 'Valid to (optional)',
         dateName: 'the date the data asset is valid to',
-        isRequired: false,
         hint: noEndDateHint,
         messages: { DATE_ORDER: validDateOrderMessage }
       })
     ]
-  },
-  {
+  }),
+  defineQuestion({
     path: 'dates/coverage',
     section,
     heading: 'What period does the data cover? (optional)',
     fields: [
       dateField({
-        id: 'coverageStartDate',
+        member: 'coverageStartDate',
         label: 'From',
         dateName: 'the start of the period',
-        isRequired: false,
         messages: { DATE_ORDER: coverageDateOrderMessage }
       }),
       dateField({
-        id: 'coverageEndDate',
+        member: 'coverageEndDate',
         label: 'To',
         dateName: 'the end of the period',
-        isRequired: false,
         messages: { DATE_ORDER: coverageDateOrderMessage }
       })
     ]
-  },
+  }),
   singleQuestion({
     path: 'dates/area',
     section,
     heading: 'What area does the data cover? (optional)',
     field: shortTextField({
-      id: 'spatialCoverageDescription',
+      member: 'spatialCoverageDescription',
       name: 'Area',
       max: 2000,
       hint: 'For example, England'

@@ -19,7 +19,7 @@ export const aboutQuestions = [
     section,
     heading: 'What is the data asset called?',
     field: shortTextField({
-      id: 'titleName',
+      member: 'titleName',
       name: 'Title',
       required: 'Enter a title',
       classes: 'govuk-!-width-full',
@@ -34,7 +34,7 @@ export const aboutQuestions = [
     section,
     heading: 'Describe the data asset',
     field: descriptionField({
-      id: 'description',
+      member: 'description',
       name: 'Description',
       required: 'Enter a description',
       hint: 'Say what data it contains, why it exists and how it can be used'
@@ -46,10 +46,8 @@ export const aboutQuestions = [
     heading: 'What type of data is it?',
     field: {
       type: 'radios',
-      id: 'dataAssetType',
       member: 'dataAssetType',
       list: 'dataAssetTypes',
-      resourceType: 'dataAssetTypes',
       messages: chooseMessages('Select the type of data')
     }
   }),
@@ -59,10 +57,8 @@ export const aboutQuestions = [
     heading: 'Which livestock domain is it in?',
     field: {
       type: 'radios',
-      id: 'domain',
       member: 'domain',
       list: 'domains',
-      resourceType: 'domains',
       messages: chooseMessages('Select the domain')
     }
   }),
@@ -71,7 +67,7 @@ export const aboutQuestions = [
     section,
     heading: 'What version is it? (optional)',
     field: shortTextField({
-      id: 'versionNumber',
+      member: 'versionNumber',
       name: 'Version',
       classes: 'govuk-input--width-10',
       hint: 'For example, 2.3'

@@ -14,8 +14,6 @@ export const reviewQuestions = [
     heading: 'How often should this entry be reviewed? (optional)',
     field: {
       type: 'frequency',
-      control: 'text',
-      id: 'reviewFrequencyMonthQuantity',
       member: 'reviewFrequencyMonthQuantity',
       classes: 'govuk-input--width-3',
       inputmode: 'numeric',

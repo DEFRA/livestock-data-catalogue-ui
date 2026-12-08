@@ -8,6 +8,7 @@ import { openApi } from '#/test-helpers/openapi.js'
 import { managePages } from '../manage-pages.js'
 import { sections } from '../manage-sections.js'
 import { kindOf } from './fields/field-kinds.js'
+import { peopleList } from './fields/choice-field.js'
 import { questions } from './definitions/index.js'
 import { noticeFor } from './question-notice.js'
 
@@ -102,8 +103,7 @@ describe('The question definitions', () => {
       const isMarked = [question.heading, field.label]
         .filter(Boolean)
         .some((name) => name.endsWith('(optional)'))
-      const isOptional =
-        field.isRequired === false || field.type === 'frequency'
+      const isOptional = !field.isRequired
 
       if (['text', 'date', 'frequency'].includes(field.type)) {
         expect(isMarked, `${question.path} ${field.id}`).toBe(isOptional)
@@ -116,10 +116,42 @@ describe('The question definitions', () => {
       ['radios', 'checkboxes'].includes(field.type)
     )) {
       expect(
-        field.source === 'people' || Object.hasOwn(referenceLists, field.list),
+        field.list === peopleList || Object.hasOwn(referenceLists, field.list),
         field.id
       ).toBe(true)
-      expect(field.resourceType, field.id).toBeTruthy()
+    }
+  })
+
+  test('Should work out the id of a field from its member, and whether it is required from its REQUIRED message, so a definition says each once', () => {
+    for (const { question, field } of fields) {
+      const label = `${question.path} ${field.member}`
+
+      expect(field.id, label).toBe(field.member)
+      expect(field.isRequired, label).toBe(
+        Object.hasOwn(field.messages ?? {}, 'REQUIRED')
+      )
+    }
+    const byMember = Object.fromEntries(
+      fields.map(({ field }) => [field.member, field.isRequired])
+    )
+    expect(byMember).toMatchObject({
+      titleName: true,
+      versionNumber: false,
+      validFromDate: true,
+      validToDate: false,
+      coverageStartDate: false,
+      reviewFrequencyMonthQuantity: false,
+      creator: true
+    })
+  })
+
+  test('Should name a list once for a choice, which is also the type of its records, and need no other drawing than its type', () => {
+    for (const { field } of fields) {
+      expect(field, field.member).not.toHaveProperty('resourceType')
+      expect(field, field.member).not.toHaveProperty('source')
+      if (field.type !== 'text') {
+        expect(field, field.member).not.toHaveProperty('control')
+      }
     }
   })
 

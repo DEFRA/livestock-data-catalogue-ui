@@ -26,6 +26,9 @@ import { describePerson } from '../../../data-assets/data-asset-people.js'
  */
 
 const peoplePath = '/v1/people'
+// The list of a question answered from the registered people. Every other list
+// is a reference list of that name, and each is also the type of its records
+export const peopleList = 'people'
 const maxChoices = 1000
 const maxCodeLength = 64
 const listSeparator = ', '
@@ -73,7 +76,7 @@ async function loadPeople(client) {
  * @returns {Promise<{ value: string, text: string, hint?: string }[]>}
  */
 export async function loadChoices(client, field) {
-  if (field.source === 'people') {
+  if (field.list === peopleList) {
     return loadPeople(client)
   }
 
@@ -119,7 +122,7 @@ function itemsOf(choices, chosen) {
 }
 
 function linkage(field, id) {
-  return { type: field.resourceType, id }
+  return { type: field.list, id }
 }
 
 export const choiceField = {
