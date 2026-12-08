@@ -63,6 +63,9 @@ function namesOf(data, included) {
   return keywordItems({ data, included })
 }
 
+// The items come from `keywordItems`, which gives a `lang` only for a tag of
+// the BCP 47 shape (the data asset page's pattern) other than the page's own,
+// so nothing else is ever written into the attribute. It is escaped as well.
 function htmlOf(items) {
   return items
     .map(({ text, lang }) =>

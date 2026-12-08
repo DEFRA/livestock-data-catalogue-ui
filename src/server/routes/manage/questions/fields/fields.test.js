@@ -720,6 +720,36 @@ describe('The keywords kind (UI-PAGES.md section 5.5, S14, REG-AC-046)', () => {
     ).toEqual({ label: undefined, html: '' })
   })
 
+  test("Should write a lang only for a language tag of the right shape, and not for the page's own language or for anything else", () => {
+    const keyword = (id, languageCode) => [
+      `keywords:${id}`,
+      {
+        type: 'keywords',
+        id,
+        attributes: { name: `name-${id}`, languageCode }
+      }
+    ]
+    const data = {
+      relationships: {
+        keywords: {
+          data: ['a', 'b', 'c', 'd'].map((id) => ({ type: 'keywords', id }))
+        }
+      }
+    }
+    const included = new Map([
+      keyword('a', 'cy'),
+      keyword('b', 'en'),
+      keyword('c', '"><script>alert(1)</script>'),
+      keyword('d', 'zh-Hant-TW')
+    ])
+
+    const { html } = keywordsField.describe(field, { data, included })
+
+    expect(html).toBe(
+      '<span lang="cy">name-a</span>, name-b, name-c, <span lang="zh-Hant-TW">name-d</span>'
+    )
+  })
+
   test('Should compare keywords by what they are, not their order or case', () => {
     expect(keywordsField.canonical(field, { keywords: 'Sheep\ncattle' })).toBe(
       keywordsField.canonical(field, { keywords: 'CATTLE\r\nsheep\r\n' })

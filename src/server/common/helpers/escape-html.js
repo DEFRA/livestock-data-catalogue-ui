@@ -15,11 +15,11 @@ const entities = new Map([
 const specialCharacters = /[&<>"']/g
 
 /**
- * @param {string} text
+ * @param {unknown} text - anything, which is made text first
  * @returns {string} the text with `&`, `<`, `>`, `"` and `'` made harmless
  */
 export function escapeHtml(text) {
-  return text.replaceAll(specialCharacters, (character) =>
+  return String(text).replaceAll(specialCharacters, (character) =>
     entities.get(character)
   )
 }
