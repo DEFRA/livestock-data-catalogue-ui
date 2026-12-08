@@ -1,6 +1,13 @@
+import {
+  dataAssetDocument as fixtureDocument,
+  ids,
+  includedRecord
+} from '#/test-helpers/data-asset-fixtures.js'
 import { exampleResponse } from '#/test-helpers/openapi.js'
 import {
   checkAgainst,
+  dataAssetDocument,
+  dataAssetListDocument,
   errorDocument,
   listDocument,
   referenceListDocument,
@@ -112,6 +119,319 @@ describe('#referenceListDocument', () => {
     body.data[0].id = '../etc'
 
     expect(checkAgainst(referenceListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#dataAssetListDocument', () => {
+  test("Should accept the contract's example of a search, with its facets", () => {
+    expect(
+      checkAgainst(dataAssetListDocument, example('/v1/data-assets')).isValid
+    ).toBe(true)
+  })
+
+  test('Should accept a list with no facets, as a list of the data assets a user manages has none', () => {
+    const body = example('/v1/data-assets')
+    delete body.meta.facets
+
+    expect(checkAgainst(dataAssetListDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['no data', (body) => delete body.data],
+    ['no total', (body) => delete body.meta.total],
+    ['a negative total', (body) => (body.meta.total = -1)],
+    ['a total that is not a number', (body) => (body.meta.total = '1')],
+    ['no page', (body) => delete body.meta.page],
+    ['no total pages', (body) => delete body.meta.page.totalPages],
+    ['a page number of 0', (body) => (body.meta.page.number = 0)],
+    [
+      'a data asset with an identifier that is not one',
+      (body) => (body.data[0].id = '../DA11111')
+    ],
+    [
+      'a data asset with no title',
+      (body) => delete body.data[0].attributes.titleName
+    ],
+    [
+      'a title of 201 characters',
+      (body) => (body.data[0].attributes.titleName = 'a'.repeat(201))
+    ],
+    [
+      'a description of 2,001 characters',
+      (body) => (body.data[0].attributes.description = 'a'.repeat(2001))
+    ],
+    ['another type of resource', (body) => (body.data[0].type = 'people')],
+    [
+      'a facet with no count',
+      (body) => delete body.meta.facets.domain[0].count
+    ],
+    ['a facet with no name', (body) => delete body.meta.facets.domain[0].name],
+    [
+      'a facet with a count that is not a whole number',
+      (body) => (body.meta.facets.domain[0].count = 1.5)
+    ]
+  ])('Should refuse a list with %s', (_scenario, change) => {
+    const body = example('/v1/data-assets')
+    change(body)
+
+    expect(checkAgainst(dataAssetListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#dataAssetDocument', () => {
+  const body = () =>
+    example(
+      '/v1/data-assets/{dataAssetIdentifier}',
+      200,
+      'publishedForCatalogueUser'
+    )
+
+  test("Should accept the contract's examples of a data asset, for a manager and for someone who is not", () => {
+    expect(checkAgainst(dataAssetDocument, body()).isValid).toBe(true)
+    expect(
+      checkAgainst(
+        dataAssetDocument,
+        example(
+          '/v1/data-assets/{dataAssetIdentifier}',
+          200,
+          'publishedForManager'
+        )
+      ).isValid
+    ).toBe(true)
+  })
+
+  test.each([
+    ['no data', (asset) => delete asset.data],
+    ['an identifier that is not one', (asset) => (asset.data.id = 'x')],
+    ['no title', (asset) => delete asset.data.attributes.titleName],
+    [
+      'a permission that is not true or false',
+      (asset) => (asset.data.meta.permissions.canManage = 'yes')
+    ],
+    [
+      'an included record with no type',
+      (asset) => delete asset.included[0].type
+    ]
+  ])('Should refuse a data asset with %s', (_scenario, change) => {
+    const asset = body()
+    change(asset)
+
+    expect(checkAgainst(dataAssetDocument, asset).isValid).toBe(false)
+  })
+})
+
+describe('#dataAssetDocument bounds on what the data asset page writes into markup', () => {
+  const overlong = (max) => 'a'.repeat(max + 1)
+
+  // [what, where it is, the longest allowed length]
+  const bounded = [
+    ['a person’s name', ['people', ids.owner], 'name', 256],
+    [
+      'a person’s email address',
+      ['people', ids.owner],
+      'emailAddressReference',
+      320
+    ],
+    ['an organisation’s name', ['organisations', ids.agency], 'name', 200],
+    [
+      'a delivery group’s name',
+      ['deliveryGroups', ids.deliveryGroup],
+      'name',
+      200
+    ],
+    [
+      'an information asset’s name',
+      ['informationAssets', ids.informationAsset],
+      'name',
+      200
+    ],
+    [
+      'a retention period',
+      ['informationAssets', ids.informationAsset],
+      'retentionPeriodDescription',
+      2000
+    ],
+    ['a keyword', ['keywords', ids.keyword], 'name', 200],
+    [
+      'a distribution’s name',
+      ['distributions', ids.apiDistribution],
+      'name',
+      200
+    ],
+    [
+      'a distribution’s description',
+      ['distributions', ids.apiDistribution],
+      'description',
+      2000
+    ],
+    [
+      'an access address',
+      ['distributions', ids.apiDistribution],
+      'accessReference',
+      2048
+    ],
+    [
+      'a download address',
+      ['distributions', ids.apiDistribution],
+      'downloadReference',
+      2048
+    ],
+    [
+      'a broker reference',
+      ['distributions', ids.streamDistribution],
+      'brokerReference',
+      2048
+    ],
+    [
+      'a topic name',
+      ['distributions', ids.streamDistribution],
+      'topicName',
+      200
+    ],
+    [
+      'a distribution’s version',
+      ['distributions', ids.apiDistribution],
+      'versionNumber',
+      200
+    ],
+    [
+      'a data service’s title',
+      ['dataServices', ids.dataService],
+      'titleName',
+      200
+    ],
+    [
+      'a data service’s address',
+      ['dataServices', ids.dataService],
+      'endpointReference',
+      2048
+    ],
+    [
+      'a related data asset’s title',
+      ['dataAssets', 'DA11112'],
+      'titleName',
+      200
+    ],
+    [
+      'a relationship’s target',
+      ['dataAssetRelationships', '00000000-0000-4000-8000-000000000902'],
+      'targetResourceIdentifier',
+      2048
+    ],
+    [
+      'a relationship’s description',
+      ['dataAssetRelationships', '00000000-0000-4000-8000-000000000902'],
+      'description',
+      2000
+    ]
+  ]
+
+  test('Should accept the fixture’s full document, with every kind of included record', () => {
+    expect(
+      checkAgainst(dataAssetDocument, fixtureDocument({ canManage: true }))
+        .isValid
+    ).toBe(true)
+  })
+
+  test.each(bounded)(
+    'Should accept %s at its longest and refuse it one character longer',
+    (_what, [type, id], member, max) => {
+      const atMax = fixtureDocument()
+      includedRecord(atMax, type, id).attributes[member] = 'a'.repeat(max)
+      const tooLong = fixtureDocument()
+      includedRecord(tooLong, type, id).attributes[member] = overlong(max)
+
+      expect(checkAgainst(dataAssetDocument, atMax).isValid).toBe(true)
+      expect(checkAgainst(dataAssetDocument, tooLong).isValid).toBe(false)
+    }
+  )
+
+  test.each([
+    ['title', 'titleName', 200],
+    ['description', 'description', 2000],
+    ['access rights', 'accessRightsDescription', 2000],
+    ['provenance', 'provenanceDescription', 2000],
+    ['spatial coverage', 'spatialCoverageDescription', 2000],
+    ['version', 'versionNumber', 200]
+  ])(
+    'Should refuse a data asset’s %s over %d characters',
+    (_what, member, max) => {
+      const document = fixtureDocument()
+      document.data.attributes[member] = overlong(max)
+
+      expect(checkAgainst(dataAssetDocument, document).isValid).toBe(false)
+    }
+  )
+
+  test('Should accept a person the directory gave no name or email address for', () => {
+    const document = fixtureDocument()
+    const owner = includedRecord(document, 'people', ids.owner)
+    owner.attributes = { name: null, emailAddressReference: null }
+    owner.meta.directoryStatus = 'unavailable'
+
+    expect(checkAgainst(dataAssetDocument, document).isValid).toBe(true)
+  })
+
+  test.each([
+    [
+      'a directory status it does not know',
+      (document) => {
+        includedRecord(document, 'people', ids.owner).meta.directoryStatus =
+          'maybe'
+      }
+    ],
+    [
+      'a keyword language tag over 35 characters',
+      (document) => {
+        includedRecord(
+          document,
+          'keywords',
+          ids.keyword
+        ).attributes.languageCode = overlong(35)
+      }
+    ],
+    [
+      'a negative size',
+      (document) => {
+        includedRecord(
+          document,
+          'distributions',
+          ids.apiDistribution
+        ).attributes.byteSizeQuantity = -1
+      }
+    ],
+    [
+      'a withdrawn flag that is not true or false',
+      (document) => {
+        includedRecord(
+          document,
+          'dataAssetCustodians',
+          '00000000-0000-4000-8000-000000000801'
+        ).attributes.withdrawnFlag = 'no'
+      }
+    ],
+    [
+      'a person’s name that is not text',
+      (document) => {
+        includedRecord(document, 'people', ids.owner).attributes.name = { a: 1 }
+      }
+    ]
+  ])('Should refuse %s', (_scenario, change) => {
+    const document = fixtureDocument()
+    change(document)
+
+    expect(checkAgainst(dataAssetDocument, document).isValid).toBe(false)
+  })
+
+  test('Should check a record of a kind it does not know only in general, and let its other members through', () => {
+    const document = fixtureDocument()
+    document.included.push({
+      type: 'somethingNew',
+      id: 'X1',
+      attributes: { anything: overlong(5000) }
+    })
+
+    expect(checkAgainst(dataAssetDocument, document).isValid).toBe(true)
   })
 })
 

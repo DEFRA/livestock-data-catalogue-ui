@@ -65,6 +65,63 @@ export function relatedOne(resource, name, included) {
 }
 
 /**
+ * The ID a to-one relationship points to, whether or not its record is
+ * included, such as a reference value's code.
+ * @param {object} resource
+ * @param {string} name - the relationship's name, such as dataAssetType
+ * @returns {string|null} null when the relationship is empty or to-many
+ */
+export function relatedId(resource, name) {
+  const linkage = linkageOf(resource, name)
+  return linkage && !Array.isArray(linkage) ? linkage.id : null
+}
+
+/**
+ * The IDs a to-many relationship points to, in order, whether or not their
+ * records are included, such as the codes of a data asset's categories.
+ * @param {object} resource
+ * @param {string} name - the relationship's name, such as categories
+ * @returns {string[]} empty when the relationship is empty or to-one
+ */
+export function relatedIds(resource, name) {
+  const linkage = linkageOf(resource, name)
+  return Array.isArray(linkage) ? linkage.map(({ id }) => id) : []
+}
+
+/**
+ * The included resource a to-one relationship points to, as the API sent it,
+ * with its own relationships, for a page that reads more than its attributes.
+ * @param {object} resource
+ * @param {string} name
+ * @param {Map<string, object>} included - from indexIncluded
+ * @returns {object|null} null when the relationship is empty or its record is
+ * not included
+ */
+export function relatedResource(resource, name, included) {
+  const linkage = linkageOf(resource, name)
+  return linkage && !Array.isArray(linkage)
+    ? (included.get(keyOf(linkage.type, linkage.id)) ?? null)
+    : null
+}
+
+/**
+ * The included resources a to-many relationship points to, as the API sent
+ * them, in the relationship's order.
+ * @param {object} resource
+ * @param {string} name
+ * @param {Map<string, object>} included - from indexIncluded
+ * @returns {object[]}
+ */
+export function relatedResources(resource, name, included) {
+  const linkage = linkageOf(resource, name)
+  return Array.isArray(linkage)
+    ? linkage
+        .map((entry) => included.get(keyOf(entry.type, entry.id)))
+        .filter((record) => record !== undefined)
+    : []
+}
+
+/**
  * The records a to-many relationship points to that are included, in the
  * relationship's order.
  * @param {object} resource

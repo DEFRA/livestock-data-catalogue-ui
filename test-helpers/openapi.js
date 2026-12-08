@@ -84,9 +84,10 @@ export function exampleResponse(path, method, status, exampleName) {
     )
   }
 
-  const example = exampleName
-    ? examples[exampleName]
-    : Object.values(examples)[0]
+  // An example can be a reference to one of the document's shared examples
+  const example = resolve(
+    exampleName ? examples[exampleName] : Object.values(examples)[0]
+  )
   if (!example) {
     throw new Error(
       `The pinned contract has no example ${exampleName} for ${method} ${path} ${status}`

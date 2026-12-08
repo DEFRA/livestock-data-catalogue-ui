@@ -13,8 +13,9 @@ import { loadUserCapabilities } from '#/server/common/helpers/catalogue-api/capa
  *
  * A route that is open to everyone but shows more to someone signed in (auth
  * mode `try`, such as the footer pages) must still open when the backend can't
- * be reached or refuses the user: its navigation then shows only "Sign out",
- * and nobody is sent to sign in, because the page needs no sign-in.
+ * be reached or refuses the user: its navigation then shows only the links
+ * everyone may see and "Sign out", and nobody is sent to sign in, because the
+ * page needs no sign-in.
  */
 
 // Sign-in and sign-out routes, and the assets
@@ -51,7 +52,7 @@ export const userCapabilities = {
             throw error
           }
           request.logger.warn(
-            `The user's roles could not be read for the navigation (code: ${errorCode(error)}), so the page shows only Sign out`
+            `The user's roles could not be read for the navigation (code: ${errorCode(error)}), so the page shows only the links everyone may see`
           )
         }
         return h.continue

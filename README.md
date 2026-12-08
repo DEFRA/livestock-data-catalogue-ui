@@ -28,6 +28,10 @@ Core delivery platform Node.js Frontend Template.
   - [The pinned contract and testing](#the-pinned-contract-and-testing)
   - [Running against a local backend](#running-against-a-local-backend)
 - [Support pages](#support-pages)
+- [Catalogue pages](#catalogue-pages)
+  - [Search](#search)
+  - [Data asset](#data-asset)
+  - [Testing the catalogue pages](#testing-the-catalogue-pages)
 - [Local Development](#local-development)
   - [Setup](#setup)
   - [Development](#development)
@@ -177,7 +181,7 @@ reached by its address.
 | `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                                                                                                                                         | `feedback@example.gov.uk` (a placeholder) locally    | In production |
 | `BACKEND_API_URL`                     | The catalogue backend's address. Outside `local` it must be the backend's CDP address, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`; when `local`, a host on this machine (`localhost`, `127.0.0.1`, `[::1]` or `host.docker.internal`) | `http://localhost:3001` locally, none in production  | In production |
 | `BACKEND_API_TIMEOUT_MILLISECONDS`    | How long to wait for each call to the backend, in milliseconds, from 1 to 60000                                                                                                                                                                                         | 5000                                                 | No            |
-| `REFERENCE_DATA_CACHE_SECONDS`        | How long the reference lists stay in each instance's memory, in seconds, from 1 to 3600                                                                                                                                                                                 | 300                                                  | No            |
+| `REFERENCE_DATA_CACHE_SECONDS`        | How long the reference lists, and the names of organisations and delivery groups, stay in each instance's memory, in seconds, from 1 to 3600                                                                                                                            | 300                                                  | No            |
 | `USER_PERMISSIONS_CACHE_SECONDS`      | How long a user's catalogue roles stay in their server-side session, in seconds, from 1 to 3600                                                                                                                                                                         | 300                                                  | No            |
 | `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                                                                                                                                                      | None. The dev scripts and `compose.yml` set `local`  | Always        |
 
@@ -279,6 +283,14 @@ safe code and their stack frames, never their message, and the messages `@defra/
 `request.logger` are cleaned, so the token refresh message loses the user's name and the sign-in failure messages lose
 Entra ID's error text. A test reads the installed library and fails if its wording changes.
 CDP's own proxy logs still hold the full address, query string included (UD10 in the UI plan).
+
+While a user signs in, the address of the page they asked for is kept for `SIGN_IN_STATE_TTL`, so they can be returned
+to it. For a search that address includes the search words (UD10), so the privacy notice says so, with the configured time.
+
+A catalogue user also sees other people's details on a data asset's page: the current Data Owner's and Data Stewards'
+names, organisations and email addresses, and the creator's and last reviewer's names. They come from the API, which reads
+them from Microsoft Entra ID, and the UI keeps no copy: not in the session, not in a cache and not in a log. The
+privacy notice says so.
 
 The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
 so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
@@ -525,13 +537,18 @@ try {
   API's `Cache-Control: public, max-age=300` allows. It is not kept in Redis, which CDP frontends use for short-lived
   session state only, and the lists hold no personal data. Users who ask for a list that isn't kept at the same moment share one fetch; a user who saw the shared fetch fail asks again with their own token, so one user's refused token is never another's error. `dropReferenceList(name)` drops a list from this instance after
   an administrator adds a value, and other instances show it within 5 minutes.
+- `getRecordNames(client, '/v1/organisations')` (and `/v1/delivery-groups`) gives the names of every organisation or
+  delivery group by ID, read to the end of the paged list. They are kept for the same `REFERENCE_DATA_CACHE_SECONDS` in
+  each instance's memory, shared by every user and shared between users who ask at the same moment, in the same way
+  (`shared-cache.js`). Names are not personal data, and every catalogue user may read the lists. Callers get a copy of
+  the `Map`. `dropRecordNames(path)` drops a list after an administrator changes it.
 
 ### The navigation and the user's capabilities
 
 The `user-capabilities` plugin reads `GET /v1/me` before each page for a signed-in user and keeps the roles and the
 registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call
 ([ADR 0006](docs/adr/0006-user-capabilities-from-the-api.md)). It skips `/auth/` and `/public/`, so signing out never needs
-the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged once; the refusal is kept in their session for 60 seconds, so the next requests make no call. On a page that is open to everyone (auth mode `try`, such as the footer pages) any failure to read the roles leaves the navigation with only "Sign out" and the page still opens.
+the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged once; the refusal is kept in their session for 60 seconds, so the next requests make no call. On a page that is open to everyone (auth mode `try`, such as the footer pages) any failure to read the roles leaves the navigation with only the links everyone may see ("Data assets") and "Sign out", and the page still opens.
 
 `src/config/nunjucks/context/navigation-items.js` lists the navigation's links. A link is shown only when its page is built
 (`isBuilt`) and its `isVisibleTo` rule says the user's capabilities allow it, then "Sign out". **To add a link, the pull
@@ -574,6 +591,87 @@ ends (WCAG 2.2.1). Update it after an accessibility test, and when a warning is 
 
 Keep both accurate. Whoever adds a page, a cookie, or something the service holds or shows about people updates them in
 the same pull request.
+
+## Catalogue pages
+
+The pages catalogue users start from. They need sign-in, and each reads what it shows from the catalogue API through
+`request.catalogueApi` (see [The catalogue API](#the-catalogue-api)). The UI decides no permission: the API's catalogue
+view returns only published and deprecated data assets, and the pages show what it returns.
+
+| Page       | Address                     | Plan item | What it shows                                                                                                                                                  |
+| ---------- | --------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home       | `/`                         | U8        | A search form, the catalogue by domain and by owning organisation, and the 5 most recently updated data assets (UI-PAGES.md 4.1)                               |
+| Search     | `/data-assets`              | U9        | Search words, filters with counts, selected filters, results 10 to a page and pagination (UI-PAGES.md 4.2). The "Data assets" link in the navigation goes here |
+| Data asset | `/data-assets/{identifier}` | U10       | A published or deprecated data asset: its details, who is responsible, and its distributions (UI-PAGES.md 4.3)                                                 |
+
+Code: `src/server/routes/home/` (the controller, the view model in `home-view.js` and `index.njk`) and
+`src/server/routes/data-assets/` (`search-query.js` reads the address, `search-data.js` asks the API,
+`search-view.js` builds what `search.njk` shows, and `search-controller.js` joins them; `data-asset-*.js` build the data
+asset page: the lists of names, the sections, the people, the distributions and the related items, and
+`data-asset-controller.js` joins them). Shared by the
+catalogue pages, in `src/server/common/helpers/`: `format-values.js` (dates as "25 November 2026", sizes, `https`
+addresses and text cut for results), `pagination.js`, and `data-assets/` (name maps for codes and IDs, the search
+filters and addresses, and the reader that turns a list of data assets into results).
+
+The home page asks the API for `GET /v1/data-assets?sort=-modificationDate&page[size]=5`, whose `meta.facets` give the
+browse tables, and for the data asset types' names. With no published data assets it says "There are no published data
+assets yet." in place of the tables. An API failure shows the problem page (see
+[When an API call fails](#when-an-api-call-fails)).
+
+### Search
+
+The search page keeps its words and filters in the address (UD10), so results can be bookmarked and the back button works.
+The request log records the path only, never the query string, and the page never logs the words. CDP's own proxy
+logs still hold the full address, so the data protection lead is told (UQ4). A person's name is never put in an address.
+
+The page reads only these parameters, and ignores the rest: `q`, `type`, `domain`, `category`, `organisation`,
+`delivery-group` and `page`.
+
+- `q`: trimmed, runs of spaces made single, in Unicode NFC, at most 100 characters. A `q` given more than once counts as
+  no search words. Over 100 characters (or when the API says `SEARCH_TERMS_TOO_LONG`) the page shows the GOV.UK error
+  pattern with status 400, keeps the words, asks the API for no results, and shows every filter's options without counts.
+- Filter values: a code (at most 50 characters of capital letters, numbers, `_` and `-`) or, for organisations and
+  delivery groups, a UUID. Anything else is dropped before it is sent, and a value that no list names is never ticked or
+  listed. The API ignores unknown values too. Only the first 100 values of a filter are read, and the rest are dropped,
+  not refused.
+- `page`: a whole number from 1 (at most 6 digits). Anything else, or a page past the last, goes back to page 1 with the
+  same search, with a 303.
+
+Results, counts and options come from the API's `meta.total` and `meta.facets`, so the UI works out no count itself.
+Names come from the reference lists and from `GET /v1/organisations` and `GET /v1/delivery-groups`, which are read to
+the end of their pages. All are kept for 5 minutes and shared by every user.
+
+### Data asset
+
+`/data-assets/{identifier}` shows one published or deprecated data asset with its distributions. The identifier is checked
+against `^DA[1-9A-HJKM-Z]{5}$` by the route (`dataAssetIdentifierSchema`) before anything else, and anything else is
+"Page not found" with no API call. The page makes one call, `GET /v1/data-assets/{identifier}` with `include` for
+everything it shows (never `approvedBy`). Only when that succeeds, and the data asset is published or deprecated, does
+it read the 13 reference lists it names things from and the organisations (kept for 5 minutes, so most visits make no
+call for them), so a draft, an unknown identifier or a failure costs one call.
+
+- **Who sees it.** Anyone signed in, for published and deprecated data assets only. A draft or retired data asset is
+  "Page not found", even for its managers, who use the preview (a later pull request). So are `NOT_FOUND`, `FORBIDDEN`
+  and a data asset with no publication state. "Manage this data asset" shows only when the API says
+  `meta.permissions.canManage` is true.
+- **Names, never codes.** A code a list can't name leaves its row out. A date that isn't a real date leaves its row out.
+- **People.** The current Data Owner and Data Stewards show with name, organisation and email address (a `mailto:` link with
+  each part encoded), and the creator and last reviewer by name only. "Current" is worked out from each responsibility's
+  dates in London time, because a manager's answer also holds previous, future and withdrawn ones. When the API's
+  `meta.directoryStatus` is `unavailable` the page says "Name not available", and for `notFound` "No longer in Microsoft
+  Entra ID". The page keeps no copy of any name or email address.
+- **Addresses.** Only `https` addresses become links. An `http` address, a broker reference and anything else shows as
+  text.
+- **Related.** Only published and deprecated data assets, and external `https` addresses, however much the API returns.
+- **Language.** A keyword in Welsh, Scottish Gaelic or Irish has `lang="cy"`, `lang="gd"` or `lang="ga"`.
+- **Custom pieces.** `app-related-items` (the related items aside) and `app-skip-to-results` (search) are built from
+  GOV.UK Frontend's helpers in `src/client/stylesheets/components/`.
+
+### Testing the catalogue pages
+
+To test a catalogue page, stub the backend with `stubBackend(catalogueHandlers({ ... }))` from
+`test-helpers/catalogue-stubs.js`: it answers every list a catalogue page reads from the pinned contract's examples, and
+a test changes only what it cares about. `expectNoAccessibilityViolations` (axe) checks every page state.
 
 ## Local Development
 

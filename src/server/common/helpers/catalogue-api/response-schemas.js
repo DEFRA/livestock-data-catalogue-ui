@@ -105,6 +105,165 @@ export const referenceListDocument = Joi.object({
     .required()
 }).unknown(true)
 
+const dataAssetIdentifier = Joi.string().pattern(dataAssetIdentifierPattern)
+const maxTitleLength = 200
+const maxDescriptionLength = 2000
+// Facet and page counts are whole numbers; a total past this is a mistake
+const maxCount = 100000000
+
+const facetValue = Joi.object({
+  value: Joi.string().min(1).max(maxCodeLength).required(),
+  name: Joi.string().min(1).max(maxNameLength).required(),
+  count: Joi.number().integer().min(0).max(maxCount).required()
+}).unknown(true)
+const facetValues = Joi.array().items(facetValue).max(maxListLength)
+
+// What every data asset the UI reads has: an identifier, a title and the
+// description, which can't be longer than the data model allows
+const dataAssetResource = resource.keys({
+  type: Joi.string().valid('dataAssets').required(),
+  id: dataAssetIdentifier.required(),
+  attributes: Joi.object({
+    titleName: Joi.string().min(1).max(maxTitleLength).required(),
+    description: Joi.string().allow('').max(maxDescriptionLength)
+  })
+    .unknown(true)
+    .required()
+})
+
+/**
+ * The answer to a search or browse of data assets (GET /v1/data-assets): the
+ * data assets of one page, the total and page numbers, and the facets that
+ * give each filter its options and counts.
+ */
+export const dataAssetListDocument = Joi.object({
+  data: Joi.array().items(dataAssetResource).max(maxListLength).required(),
+  meta: Joi.object({
+    total: Joi.number().integer().min(0).max(maxCount).required(),
+    page: Joi.object({
+      number: Joi.number().integer().min(1).max(maxCount).required(),
+      totalPages: Joi.number().integer().min(0).max(maxCount).required()
+    })
+      .unknown(true)
+      .required(),
+    facets: Joi.object({
+      dataAssetType: facetValues,
+      domain: facetValues,
+      category: facetValues,
+      organisation: facetValues,
+      deliveryGroup: facetValues
+    }).unknown(true)
+  })
+    .unknown(true)
+    .required()
+}).unknown(true)
+
+// Longest values the contract gives for what the data asset page shows: names
+// and titles 200, descriptions 2,000, addresses 2,048 characters. The contract
+// gives no limit for a person's name or email address, which Microsoft Entra
+// ID gives (a display name is at most 256 characters, an email address 320)
+const maxDescriptionText = 2000
+const maxAddressLength = 2048
+const maxPersonNameLength = 256
+const maxEmailLength = 320
+// The longest BCP 47 language tag worth reading; the page checks its shape
+const maxLanguageTagLength = 35
+const maxDateLength = 10
+
+const text = (max) => Joi.string().max(max)
+const name = text(maxNameLength)
+const description = text(maxDescriptionText)
+const address = text(maxAddressLength)
+
+// Each type of included record, with the attributes the page writes into
+// markup, bounded. A member the page doesn't read is let through
+const includedAttributes = {
+  people: {
+    name: text(maxPersonNameLength).allow(null),
+    emailAddressReference: text(maxEmailLength).allow(null)
+  },
+  organisations: { name },
+  deliveryGroups: { name },
+  informationAssets: { name, retentionPeriodDescription: description },
+  keywords: { name, languageCode: text(maxLanguageTagLength).allow('') },
+  distributions: {
+    name,
+    description,
+    accessReference: address,
+    downloadReference: address,
+    brokerReference: address,
+    topicName: name,
+    versionNumber: name,
+    byteSizeQuantity: Joi.number().integer().min(0)
+  },
+  dataServices: { titleName: name, endpointReference: address },
+  dataAssetRelationships: {
+    targetResourceIdentifier: address,
+    description
+  },
+  dataAssetGovernanceAssignments: {
+    effectiveFromDate: text(maxDateLength),
+    effectiveToDate: text(maxDateLength).allow(null),
+    withdrawnFlag: Joi.boolean()
+  },
+  dataAssetCustodians: {
+    effectiveFromDate: text(maxDateLength),
+    effectiveToDate: text(maxDateLength).allow(null),
+    withdrawnFlag: Joi.boolean()
+  },
+  dataAssets: { titleName: name }
+}
+
+function includedSchema(type, attributes) {
+  return resource.keys({
+    type: Joi.string().valid(type).required(),
+    attributes: Joi.object(attributes).unknown(true),
+    meta: Joi.object({
+      directoryStatus: Joi.string().valid('found', 'notFound', 'unavailable')
+    }).unknown(true)
+  })
+}
+
+// A record of any other type has only the general checks. Chained, because an
+// array's item list would accept a record that fails its own type's schema
+// by matching a looser one
+const includedRecord = Object.entries(includedAttributes).reduceRight(
+  (otherwise, [type, attributes]) =>
+    Joi.alternatives().conditional(
+      Joi.object({ type: Joi.valid(type) }).unknown(true),
+      { then: includedSchema(type, attributes), otherwise }
+    ),
+  resource
+)
+
+// What a data asset's own page reads from it
+const dataAssetDocumentAttributes = Joi.object({
+  titleName: name.min(1).required(),
+  description,
+  accessRightsDescription: description,
+  provenanceDescription: description,
+  spatialCoverageDescription: description,
+  versionNumber: name
+}).unknown(true)
+
+/**
+ * One data asset with the records included with it (GET
+ * /v1/data-assets/{identifier}). It checks what every page reads, and bounds
+ * the text the page writes into markup; the page's view reads the rest,
+ * leaving out what a record doesn't have.
+ */
+export const dataAssetDocument = Joi.object({
+  data: dataAssetResource
+    .keys({
+      attributes: dataAssetDocumentAttributes.required(),
+      meta: Joi.object({
+        permissions: Joi.object({ canManage: Joi.boolean() }).unknown(true)
+      }).unknown(true)
+    })
+    .required(),
+  included: Joi.array().items(includedRecord).max(maxListLength)
+}).unknown(true)
+
 /**
  * The errors of a failed response. An error whose code isn't made of capital
  * letters, numbers and underscores is refused, so a code is always safe to log.

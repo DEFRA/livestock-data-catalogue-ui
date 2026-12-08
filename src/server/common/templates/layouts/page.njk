@@ -69,6 +69,7 @@
 {% block containerStart %}
   {% if breadcrumbs.length > 1 %}
     {{ govukBreadcrumbs({
+      collapseOnMobile: true,
       items: breadcrumbs
     }) }}
   {% endif %}

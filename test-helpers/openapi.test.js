@@ -50,6 +50,18 @@ describe('#pinned backend contract', () => {
     expect(body.errors[0].code).toBe('FORBIDDEN')
   })
 
+  test("Should read a named example that is a reference to one of the document's shared examples", () => {
+    const { body } = exampleResponse(
+      '/v1/data-assets/{dataAssetIdentifier}',
+      'get',
+      200,
+      'publishedForCatalogueUser'
+    )
+
+    expect(body.data.id).toBe('DA11111')
+    expect(body.data.meta.permissions.canManage).toBe(false)
+  })
+
   test('Should turn an example into the arguments fetch mock takes', () => {
     const [text, init] = asFetchResponse(
       exampleResponse('/v1/me', 'get', 200),

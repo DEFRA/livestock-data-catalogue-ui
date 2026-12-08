@@ -7,6 +7,7 @@ import { themeColour } from '#/config/nunjucks/context/theme-colour.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
+import { catalogueHandlers } from '#/test-helpers/catalogue-stubs.js'
 
 const serviceDisplayName = 'Livestock Data Catalogue'
 const root = config.get('root')
@@ -49,7 +50,7 @@ function sameBytes(firstPath, secondPath) {
 
 describe('The Defra page layout', () => {
   beforeEach(() => {
-    stubBackend()
+    stubBackend(catalogueHandlers())
   })
 
   let server
@@ -133,14 +134,14 @@ describe('The Defra page layout', () => {
       expect($('.govuk-service-navigation')).toHaveLength(0)
     })
 
-    test('Should have a Sign out link for someone who is signed in, and no service name', async () => {
+    test('Should have the Data assets and Sign out links for someone who is signed in, and no service name', async () => {
       const { $ } = await load('/', signedIn)
       const links = $('.govuk-service-navigation a')
 
       expect(
         links.map((_index, link) => normalise($(link).text())).get()
-      ).toEqual(['Sign out'])
-      expect(links.attr('href')).toBe('/auth/sign-out')
+      ).toEqual(['Data assets', 'Sign out'])
+      expect(links.last().attr('href')).toBe('/auth/sign-out')
       expect($('.govuk-service-navigation__service-name')).toHaveLength(0)
     })
   })

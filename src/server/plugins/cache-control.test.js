@@ -3,6 +3,7 @@ import * as cheerio from 'cheerio'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
+import { catalogueHandlers } from '#/test-helpers/catalogue-stubs.js'
 
 const signedInUser = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -16,7 +17,7 @@ const redirectStatus = 302
 
 describe('#cacheControl', () => {
   beforeEach(() => {
-    stubBackend()
+    stubBackend(catalogueHandlers())
   })
 
   let server

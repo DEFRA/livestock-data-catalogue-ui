@@ -9,6 +9,7 @@ vi.mock('vite', () => mockVite)
 
 const { createServer } = await import('#/server/server.js')
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
+import { catalogueHandlers } from '#/test-helpers/catalogue-stubs.js'
 
 const signedInUser = {
   id: '11111111-1111-1111-1111-111111111111',
@@ -36,7 +37,7 @@ function stubEnvironment({ isTest }) {
 
 describe('#router', () => {
   beforeEach(() => {
-    stubBackend()
+    stubBackend(catalogueHandlers())
   })
 
   let server

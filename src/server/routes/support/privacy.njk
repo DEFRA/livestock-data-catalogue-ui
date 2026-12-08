@@ -18,7 +18,7 @@
         iconFallbackText: "Warning"
       }) }}
 
-      <p class="govuk-body">This notice explains how the Livestock Data Catalogue website uses information about the Defra staff who sign in to it. It does not cover other Defra services.</p>
+      <p class="govuk-body">This notice explains how the Livestock Data Catalogue website uses information about the Defra staff who sign in to it, and about Defra staff who are named in the catalogue as responsible for a data asset. It does not cover other Defra services.</p>
 
       <h2 class="govuk-heading-m">Who is responsible for your information</h2>
 
@@ -42,7 +42,26 @@
 
       <p class="govuk-body">This service uses essential cookies to keep you signed in and to protect forms. See the <a class="govuk-link" href="/cookies">cookies page</a>. We do not use analytics.</p>
 
-      <p class="govuk-body">The platform that hosts this service keeps logs of the addresses of the pages that are requested, under its own retention rules. Our own logs do not hold your name, email address, object ID or tokens.</p>
+      <p class="govuk-body">The platform that hosts this service keeps logs of the addresses of the pages that are requested, under its own retention rules. When you search for data assets, the words you search for are sent to the catalogue system, which finds the data assets that match. They are part of the address of the search page, so the platform’s logs keep them. Do not search for the name of a person. Our own logs do not hold your name, email address, object ID, tokens or the words you search for.</p>
+
+      <h2 class="govuk-heading-m">Information about the people responsible for data assets</h2>
+
+      <p class="govuk-body">The catalogue shows who is responsible for each data asset, so that people can ask them about it. This section is about Defra staff who are named in the catalogue as responsible for a data asset.</p>
+
+      <p class="govuk-body">What is shown: when someone opens a data asset, this service shows</p>
+
+      <ul class="govuk-list govuk-list--bullet">
+        <li>the name, organisation and email address of its current data owner and data stewards</li>
+        <li>the name of the person who created it and the name of the person who last reviewed it</li>
+      </ul>
+
+      <p class="govuk-body">Where it comes from: the catalogue system gives this service the people named for each data asset. It reads each person’s name and email address from Microsoft Entra ID when the page is opened. If it cannot, the page says that the name is not available, or that the person is no longer in Microsoft Entra ID.</p>
+
+      <p class="govuk-body">Who can see it: anyone who is signed in to the catalogue.</p>
+
+      <p class="govuk-body">This service does not keep a copy of these names or email addresses. It shows what the catalogue system sends, and keeps nothing once the page has been sent.</p>
+
+      <p class="govuk-body">To ask for a correction, email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>. Names and email addresses come from Microsoft Entra ID, so a correction may also need to be made there.</p>
 
       <h2 class="govuk-heading-m">Why we can use your information</h2>
 
@@ -50,7 +69,9 @@
 
       <h2 class="govuk-heading-m">Who can see your information</h2>
 
-      <p class="govuk-body">No page of this service shows your name or email address to anyone else. We keep your sign-in details on our servers. Your browser only gets a cookie with a random reference to them.</p>
+      <p class="govuk-body">No page of this service shows your sign-in details to anyone else. If you are registered in the catalogue as responsible for a data asset, the page of that data asset shows your name, organisation and email address to anyone who is signed in, as described above.</p>
+
+      <p class="govuk-body">We keep your sign-in details on our servers. Your browser only gets a cookie with a random reference to them.</p>
 
       <p class="govuk-body">We do not share your information with other organisations. Microsoft Entra ID, which runs Defra’s staff sign-in, and the platform that hosts this service handle it for Defra. We do not use it to make automated decisions about you.</p>
 
@@ -58,7 +79,7 @@
 
       <p class="govuk-body">We keep your sign-in details for up to {{ sessionKeptFor }} after you last use the service, and for {{ absoluteTime }} at most after you sign in, however much you use it. We delete them when you sign out.</p>
 
-      <p class="govuk-body">While you sign in, we keep the address of the page you asked for for {{ signInStateTime }}, so we can return you to it.</p>
+      <p class="govuk-body">If you have to sign in, or your session ends, we keep the address of the page you asked for, including any words you were searching for, for {{ signInStateTime }}, so we can return you to it after you sign in.</p>
 
       <p class="govuk-body">We keep your role, and whether you are registered as a person in the catalogue, for up to {{ permissionsTime }} after we read them. We delete them when you sign in again or sign out.</p>
 

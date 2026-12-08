@@ -224,7 +224,7 @@ export const config = convict({
   },
   referenceData: {
     cacheSeconds: {
-      doc: "How long the reference lists stay in each instance's memory, shared by every user, in seconds. The backend allows 5 minutes (Cache-Control: public, max-age=300), and a list's own Cache-Control can only shorten this",
+      doc: "How long the reference lists, and the names of organisations and delivery groups, stay in each instance's memory, shared by every user, in seconds. The backend allows the reference lists 5 minutes (Cache-Control: public, max-age=300), and a list's own Cache-Control can only shorten this",
       format: wholeNumberBetween(1, oneHourSeconds),
       default: fiveMinutesSeconds,
       env: 'REFERENCE_DATA_CACHE_SECONDS'

@@ -1,0 +1,8 @@
+@use "govuk-frontend" as *;
+
+// A thin rule in Defra's brand colour above the data asset page's related
+// items, as Defra's branding guidance allows its colour for borders
+.app-related-items {
+  @include govuk-responsive-padding(2, 'top');
+  border-top: $govuk-border-width-narrow solid govuk-functional-colour(brand);
+}

@@ -251,7 +251,7 @@ describe('Reading what the signed-in user may see from the API (UD4)', () => {
         () => new Response('{"data":{}}', { status: 200 })
       ]
     ])(
-      'Should still open the cookies page, with only Sign out, when GET /v1/me %s',
+      'Should still open the cookies page, with only the links everyone may see, when GET /v1/me %s',
       async (_scenario, answer) => {
         const { jar } = await signIn(server)
         backendAnswer = answer
@@ -260,7 +260,7 @@ describe('Reading what the signed-in user may see from the API (UD4)', () => {
 
         expect(response.statusCode).toBe(statusCodes.ok)
         expect(response.headers.location).toBeUndefined()
-        expect(navigationOf(response)).toEqual(['Sign out'])
+        expect(navigationOf(response)).toEqual(['Data assets', 'Sign out'])
         expect(cheerio.load(response.payload)('h1').text()).toContain('Cookies')
       }
     )
@@ -290,7 +290,7 @@ describe('Reading what the signed-in user may see from the API (UD4)', () => {
           .filter(({ level }) => level === 'warn')
           .map(({ args }) => args[0])
       ).toContain(
-        "The user's roles could not be read for the navigation (code: UNEXPECTED), so the page shows only Sign out"
+        "The user's roles could not be read for the navigation (code: UNEXPECTED), so the page shows only the links everyone may see"
       )
     })
 

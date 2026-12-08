@@ -24,7 +24,7 @@ export const navigationItems = [
   {
     text: 'Data assets',
     href: '/data-assets',
-    isBuilt: false,
+    isBuilt: true,
     isVisibleTo: () => true
   },
   {

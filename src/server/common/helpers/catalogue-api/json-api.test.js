@@ -3,8 +3,12 @@ import {
   indexIncluded,
   readErrors,
   readResource,
+  relatedId,
+  relatedIds,
   relatedMany,
-  relatedOne
+  relatedOne,
+  relatedResource,
+  relatedResources
 } from './json-api.js'
 
 const organisation = {
@@ -86,6 +90,75 @@ describe('#relatedOne', () => {
   ])('Should give null for %s', (_scenario, name) => {
     expect(relatedOne(document.data, name, included)).toBeNull()
   })
+})
+
+describe('#relatedId', () => {
+  test('Should give the ID a to-one relationship points to, even when the record is not included', () => {
+    expect(relatedId(document.data, 'organisation')).toBe(organisation.id)
+    expect(relatedId(document.data, 'informationAsset')).toBe(
+      '00000000-0000-4000-8000-000000000999'
+    )
+  })
+
+  test.each([
+    ['an empty relationship', 'deliveryGroup'],
+    ['a relationship the resource does not have', 'creator'],
+    ['a to-many relationship', 'keywords']
+  ])('Should give null for %s', (_scenario, name) => {
+    expect(relatedId(document.data, name)).toBeNull()
+  })
+})
+
+describe('#relatedIds', () => {
+  test('Should give the IDs of a to-many relationship in order, whether or not their records are included', () => {
+    expect(relatedIds(document.data, 'keywords')).toEqual([
+      ...keywords.map(({ id }) => id),
+      '00000000-0000-4000-8000-000000000998'
+    ])
+  })
+
+  test.each(['organisation', 'deliveryGroup', 'creator'])(
+    'Should give no IDs for the to-one or missing relationship %s',
+    (name) => {
+      expect(relatedIds(document.data, name)).toEqual([])
+    }
+  )
+})
+
+describe('#relatedResource', () => {
+  const included = indexIncluded(document)
+
+  test('Should give the included resource as sent, with its attributes and relationships', () => {
+    expect(relatedResource(document.data, 'organisation', included)).toBe(
+      organisation
+    )
+  })
+
+  test.each([
+    ['an empty relationship', 'deliveryGroup'],
+    ['a record that is not included', 'informationAsset'],
+    ['a relationship the resource does not have', 'creator'],
+    ['a to-many relationship', 'keywords']
+  ])('Should give null for %s', (_scenario, name) => {
+    expect(relatedResource(document.data, name, included)).toBeNull()
+  })
+})
+
+describe('#relatedResources', () => {
+  const included = indexIncluded(document)
+
+  test('Should give the included resources as sent, in order, leaving out any not included', () => {
+    expect(relatedResources(document.data, 'keywords', included)).toEqual(
+      keywords
+    )
+  })
+
+  test.each(['organisation', 'nothing'])(
+    'Should give an empty list for %s, which is not a to-many relationship',
+    (name) => {
+      expect(relatedResources(document.data, name, included)).toEqual([])
+    }
+  )
 })
 
 describe('#relatedMany', () => {

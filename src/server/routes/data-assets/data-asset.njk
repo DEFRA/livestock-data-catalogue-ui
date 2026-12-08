@@ -1,0 +1,114 @@
+{#
+  A data asset and its distributions (UI-PAGES.md section 4.3). Text from the
+  API is shown through autoescaping and the components' `text` options, never
+  `safe`: where a row needs a link or a list, appSummaryValue builds it from
+  escaped values.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+{% from "partials/summary-value.njk" import appSummaryValue %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <span class="govuk-caption-xl">Data asset</span>
+      <h1 class="govuk-heading-xl">{{ title }}</h1>
+
+      {% if manageHref %}
+        <p class="govuk-body"><a class="govuk-link" href="{{ manageHref }}">Manage this data asset</a></p>
+      {% endif %}
+
+      {% if isDeprecated %}
+        <p class="govuk-body">
+          {{ govukTag({ text: "Deprecated", classes: "govuk-tag--grey" }) }}
+        </p>
+
+        {% set replacementHtml -%}
+          This data asset is being replaced.
+          {%- if replacement %} Use <a class="govuk-link" href="{{ replacement.href }}">{{ replacement.title }}</a> instead.{% endif %}
+        {%- endset %}
+        {{ govukWarningText({
+          html: replacementHtml,
+          iconFallbackText: "Warning"
+        }) }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if description %}
+        <p class="govuk-body-l">{{ description }}</p>
+      {% endif %}
+
+      <nav aria-labelledby="contents-heading">
+        <h2 class="govuk-heading-s govuk-!-margin-bottom-2" id="contents-heading">Contents</h2>
+        <ul class="govuk-list">
+          {% for section in sections %}
+            <li><a class="govuk-link" href="#{{ section.id }}">{{ section.heading }}</a></li>
+          {% endfor %}
+          {% if distributions | length %}
+            <li><a class="govuk-link" href="#ways-to-get-this-data">Ways to get this data</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+
+      {% for section in sections %}
+        {% set summaryRows = [] %}
+        {% for row in section.rows %}
+          {% set summaryRows = summaryRows.concat([{
+            key: { text: row.key },
+            value: { html: appSummaryValue(row) }
+          }]) %}
+        {% endfor %}
+
+        <h2 class="govuk-heading-m" id="{{ section.id }}">{{ section.heading }}</h2>
+        {{ govukSummaryList({ rows: summaryRows }) }}
+      {% endfor %}
+
+      {% if distributions | length %}
+        <h2 class="govuk-heading-m" id="ways-to-get-this-data">Ways to get this data</h2>
+
+        {% for distribution in distributions %}
+          {% set distributionRows = [] %}
+          {% for row in distribution.rows %}
+            {% set distributionRows = distributionRows.concat([{
+              key: { text: row.key },
+              value: { html: appSummaryValue(row) }
+            }]) %}
+          {% endfor %}
+
+          {{ govukSummaryList({
+            card: {
+              title: {
+                text: distribution.name,
+                headingLevel: 3
+              }
+            },
+            rows: distributionRows
+          }) }}
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    {% if relatedGroups | length %}
+      <div class="govuk-grid-column-one-third">
+        <aside class="app-related-items" aria-labelledby="related-heading">
+          <h2 class="govuk-heading-m" id="related-heading">Related data assets and resources</h2>
+
+          {% for group in relatedGroups %}
+            <h3 class="govuk-heading-s">{{ group.heading }}</h3>
+            <ul class="govuk-list">
+              {% for link in group.links %}
+                <li><a class="govuk-link" href="{{ link.href }}">{{ link.title }}</a></li>
+              {% endfor %}
+            </ul>
+          {% endfor %}
+        </aside>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{#
+  A link to a data asset's page, with a grey "Deprecated" tag when it is
+  deprecated. Every value is autoescaped, so the result is safe for a
+  component's `html` option.
+#}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{% macro appDataAssetLink(dataAsset) -%}
+  <a class="govuk-link" href="{{ dataAsset.href }}">{{ dataAsset.title }}</a>
+  {%- if dataAsset.isDeprecated %} {{ govukTag({ text: "Deprecated", classes: "govuk-tag--grey" }) }}{% endif -%}
+{%- endmacro %}
