@@ -224,6 +224,8 @@ describe('#isPageBuilt, #linkToPage and #linksFor', () => {
     expect(linksFor('DA11111')('information-asset')).toBe(
       '/manage/data-assets/DA11111/information-asset'
     )
-    expect(linksFor('DA11111')('related-resources')).toBeNull()
+    expect(linksFor('DA11111')('related-resources')).toBe(
+      '/manage/data-assets/DA11111/related-resources'
+    )
   })
 })

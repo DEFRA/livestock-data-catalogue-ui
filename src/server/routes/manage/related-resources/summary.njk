@@ -1,0 +1,74 @@
+{#
+  The summary of a data asset's related resources (UI-PAGES.md section 5.9):
+  each one under how it is related, as a summary list row with a "Remove" link
+  whose hidden text names what is removed, so no 2 links have the same purpose
+  (WCAG 2.4.4). An address outside the catalogue is a link only when it is
+  `https`. A long address breaks at the edge of a narrow screen (WCAG 1.4.10).
+  Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "partials/success-message.njk" import appDraftAgainMessage, appSuccessMessage %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ appSuccessMessage(message) }}
+      {{ appDraftAgainMessage(draftAgain) }}
+
+      <span class="govuk-caption-l">{{ caption }}</span>
+      <h1 class="govuk-heading-l">{{ heading }}</h1>
+
+      {% if emptyText %}
+        <p class="govuk-body">{{ emptyText }}</p>
+      {% endif %}
+
+      {% for group in groups %}
+        <h2 class="govuk-heading-m">{{ group.heading }}</h2>
+
+        {% set groupRows = [] %}
+        {% for row in group.rows %}
+          {% set targetHtml %}
+            {%- if row.href -%}
+              <a class="govuk-link govuk-!-text-break-word" href="{{ row.href }}">{{ row.label }}</a>
+            {%- else -%}
+              <span class="govuk-!-text-break-word">{{ row.label }}</span>
+            {%- endif -%}
+          {% endset %}
+          {% set groupRows = groupRows.concat([{
+            key: { html: targetHtml },
+            value: { text: row.description, classes: "govuk-!-text-break-word" },
+            actions: {
+              items: [{
+                href: row.removeHref,
+                text: "Remove",
+                visuallyHiddenText: row.label
+              }]
+            } if row.removeHref else undefined
+          }]) %}
+        {% endfor %}
+        {{ govukSummaryList({ rows: groupRows }) }}
+      {% endfor %}
+
+      {% if addHref %}
+        {{ govukButton({
+          text: "Add a related resource",
+          href: addHref
+        }) }}
+      {% endif %}
+
+      <p class="govuk-body"><a class="govuk-link" href="{{ returnHref }}">{{ returnText }}</a></p>
+    </div>
+  </div>
+{% endblock %}

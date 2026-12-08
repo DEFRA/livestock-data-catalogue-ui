@@ -23,6 +23,15 @@ export const webAddressPattern =
   /^https?:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?([/?#][\x21-\x7E]*)?$/
 
 /**
+ * The API's own rule for the address of a related resource outside the
+ * catalogue (BQ20): `https` only, with the same rules on the host and
+ * characters as any other address. A test compares it with the pinned
+ * contract's.
+ */
+export const httpsAddressPattern =
+  /^https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?([/?#][\x21-\x7E]*)?$/
+
+/**
  * The API's own rule for a message broker's address (BQ24): as a web address,
  * and also `amqps`, `amqp`, `mqtts`, `mqtt` or `kafka`. A test compares it with
  * the pinned contract's.

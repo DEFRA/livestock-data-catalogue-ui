@@ -53,9 +53,10 @@ export function answerSourceOf(question, context) {
  */
 export function savedValuesOf(question, context) {
   // A page that adds something has no saved answer: what the data asset has
-  // under the same name (the owning organisation, for a custodian) isn't it
+  // under the same name (the owning organisation, for a custodian) isn't it.
+  // It can have kept the user's answers for a later page, to show them again
   if (question.hasSavedAnswers === false) {
-    return {}
+    return question.keptAnswers ?? {}
   }
 
   const source = { ...context, ...answerSourceOf(question, context) }

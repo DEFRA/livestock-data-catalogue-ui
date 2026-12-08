@@ -123,8 +123,15 @@ export const managePages = [
   ),
   // The information asset and related resources (sections 5.8 and 5.9)
   ...page('U18', true, 'information-asset/choose', 'information-asset/add'),
-  // Related resources (section 5.9), switched on with their pages
-  ...page('U18', false, 'related-resources/add'),
+  // Related resources (section 5.9). The summary is in the table of sections
+  ...page(
+    'U18',
+    true,
+    'related-resources/add',
+    'related-resources/add/data-asset',
+    'related-resources/add/web-address',
+    'related-resources/{relationshipId}/remove'
+  ),
   // Check and publish (sections 5.10 and 5.11)
   ...page('U19', false, 'publish', 'published'),
   // Record a review, and the actions that change the publication state

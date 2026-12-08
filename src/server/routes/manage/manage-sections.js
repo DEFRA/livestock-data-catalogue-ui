@@ -8,6 +8,8 @@ import {
   statusRows
 } from './sections/describe-rows.js'
 import { informationAssetRows } from './information-asset/information-asset-rows.js'
+import { buildRelatedResourcesPage } from './related-resources/related-view.js'
+import { relationshipsInclude } from './related-resources/related-words.js'
 import { buildResponsibilityPage } from './responsibility/responsibility-view.js'
 import {
   buildDistributionsPage,
@@ -228,8 +230,16 @@ export const sections = [
     members: [],
     attributes: [],
     relationships: ['dataAssetRelationships'],
-    isBuilt: false,
-    pullRequest: 'U18'
+    isBuilt: true,
+    pullRequest: 'U18',
+    summary: {
+      // Its own page, with each related resource under how it is related
+      // (UI-PAGES.md section 5.9)
+      include: relationshipsInclude,
+      listNames: ['relationshipTypes'],
+      template: 'manage/related-resources/summary',
+      buildPage: buildRelatedResourcesPage
+    }
   },
   {
     path: 'review',

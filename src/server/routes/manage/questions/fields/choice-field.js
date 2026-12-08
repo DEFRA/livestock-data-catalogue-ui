@@ -88,11 +88,20 @@ function licenceChoice({ id, name, versionNumber }) {
   )
 }
 
+/**
+ * A relationship type's description only repeats its name ("Derived from the
+ * target"), so it is the name alone (UI-PAGES.md section 5.9).
+ */
+function nameOnlyChoice({ id, name }) {
+  return { value: id, text: name }
+}
+
 // How a reference list's values are drawn when it isn't a name with its
 // description as the hint
 const listChoices = new Map([
   ['distributionFormats', formatChoice],
-  ['licences', licenceChoice]
+  ['licences', licenceChoice],
+  ['relationshipTypes', nameOnlyChoice]
 ])
 
 /** The organisation and email address that tell people with one name apart */

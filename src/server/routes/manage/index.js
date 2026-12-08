@@ -9,6 +9,7 @@ import { previewController } from './preview/preview-controller.js'
 import { distributionQuestions } from './distributions/distribution-questions.js'
 import { informationAssetQuestions } from './information-asset/information-asset-questions.js'
 import { questions } from './questions/definitions/index.js'
+import { relatedQuestions } from './related-resources/related-questions.js'
 import { questionRoutes } from './questions/question-routes.js'
 import { responsibilityQuestions } from './responsibility/responsibility-questions.js'
 import { sectionController } from './sections/section-controller.js'
@@ -31,7 +32,8 @@ const questionPageRoutes = [
   ...questions,
   ...responsibilityQuestions,
   ...distributionQuestions,
-  ...informationAssetQuestions
+  ...informationAssetQuestions,
+  ...relatedQuestions
 ]
   .filter(({ path }) => isPageBuilt(path))
   .flatMap(questionRoutes)
