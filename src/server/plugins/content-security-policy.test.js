@@ -1,4 +1,27 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
+import { config } from '#/config/config.js'
 import { createServer } from '#/server/server.js'
+
+// The script GOV.UK Frontend's template runs inline, before the page loads,
+// to add the "js-enabled" class. The policy allows it by its hash.
+const inlineScriptPattern =
+  /<script[^>]*>(document\.body\.className[^<]*)<\/script>/
+
+function hashOfTemplateInlineScript() {
+  const template = readFileSync(
+    path.join(
+      config.get('root'),
+      'node_modules/govuk-frontend/dist/govuk/template.njk'
+    ),
+    'utf8'
+  )
+  const script = inlineScriptPattern.exec(template)?.[1]
+
+  return `'sha256-${createHash('sha256').update(script).digest('base64')}'`
+}
 
 describe('#contentSecurityPolicy', () => {
   let server
@@ -72,5 +95,26 @@ describe('#contentSecurityPolicy', () => {
       ].match(/script-src [^;]*'nonce-([0-9a-f]{32})'/)[1]
 
     expect(await nonceOf()).not.toBe(await nonceOf())
+  })
+
+  test('Should allow the inline script in GOV.UK Frontend’s template by its hash, so the hash must match the installed version', async () => {
+    // A page anyone can open, so the response is a page, not a redirect
+    const resp = await server.inject({ method: 'GET', url: '/cookies' })
+    const scriptSources = /script-src ([^;]*)/
+      .exec(resp.headers['content-security-policy'])[1]
+      .split(' ')
+    const pageScript = /<script>(document\.body[^<]*)<\/script>/.exec(
+      resp.payload
+    )?.[1]
+    const pageScriptHash = `'sha256-${createHash('sha256').update(pageScript).digest('base64')}'`
+
+    // Computed from the template file, not copied from the policy, so a
+    // GOV.UK Frontend update that changes the script fails here, not in a
+    // browser that blocks it
+    expect(hashOfTemplateInlineScript()).toMatch(
+      /^'sha256-[A-Za-z0-9+/]{43}='$/
+    )
+    expect(scriptSources).toContain(hashOfTemplateInlineScript())
+    expect(pageScriptHash).toBe(hashOfTemplateInlineScript())
   })
 })
