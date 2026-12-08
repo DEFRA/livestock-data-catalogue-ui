@@ -3,7 +3,6 @@
  * @property {string} id - the user's Entra ID object ID (oid)
  * @property {string} displayName
  * @property {string} email
- * @property {string[]} roles - app roles from the App Registration
  * @property {string} [loginHint] - used to skip the account picker on sign out
  * @property {string} accessToken - for the backend API; never sent to the browser
  * @property {string} refreshToken
@@ -15,7 +14,6 @@ function userFromClaims(claims) {
     id: claims.oid,
     displayName: claims.name,
     email: claims.preferred_username,
-    roles: Array.isArray(claims.roles) ? claims.roles : [],
     loginHint: claims.login_hint
   }
 }
@@ -46,13 +44,22 @@ export function createUserSession({
 }
 
 /**
+ * Sessions saved before roles were removed still hold them, so this drops them.
+ */
+function withoutRoles(userSession) {
+  return Object.fromEntries(
+    Object.entries(userSession).filter(([key]) => key !== 'roles')
+  )
+}
+
+/**
  * Updates a session with refreshed tokens. Claims come back only when Entra
- * ID returns a new ID token, so the user's details and roles are updated only then.
+ * ID returns a new ID token, so the user's details are updated only then.
  * @returns {UserSession}
  */
 function refreshUserSession(userSession, token) {
   return {
-    ...userSession,
+    ...withoutRoles(userSession),
     ...(token.claims ? userFromClaims(token.claims) : {}),
     accessToken: token.accessToken,
     refreshToken: token.refreshToken ?? userSession.refreshToken,

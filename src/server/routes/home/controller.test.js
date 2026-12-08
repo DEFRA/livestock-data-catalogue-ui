@@ -3,8 +3,7 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
 
 const signedInUser = {
   id: '11111111-1111-1111-1111-111111111111',
-  displayName: 'Test User',
-  roles: []
+  displayName: 'Test User'
 }
 
 describe('#homeController', () => {

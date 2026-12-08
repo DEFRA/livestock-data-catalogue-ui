@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 
 const fakeTenantId = '00000000-0000-0000-0000-00000000000a'
 const fakeClientId = '00000000-0000-0000-0000-00000000000b'
+const fakeApiClientId = '00000000-0000-0000-0000-00000000000c'
 const fakeCookiePassword = 'fake-cookie-password-that-is-32-characters-plus'
 
 function stubProductionEnv(overrides = {}) {
@@ -9,6 +10,7 @@ function stubProductionEnv(overrides = {}) {
     NODE_ENV: 'production',
     ENTRA_TENANT_ID: fakeTenantId,
     ENTRA_CLIENT_ID: fakeClientId,
+    ENTRA_API_CLIENT_ID: fakeApiClientId,
     APP_BASE_URL: 'https://livestock-data-catalogue-ui.example',
     SESSION_COOKIE_PASSWORD: fakeCookiePassword,
     ...overrides
@@ -39,6 +41,7 @@ describe('#config authentication settings', () => {
       expect(config.get('auth')).toMatchObject({
         tenantId: fakeTenantId,
         clientId: fakeClientId,
+        apiClientId: fakeApiClientId,
         apiScope: 'access_as_user',
         externalBaseUrl: 'https://livestock-data-catalogue-ui.example',
         responseMode: 'form_post',
@@ -51,6 +54,7 @@ describe('#config authentication settings', () => {
     test.each([
       ['ENTRA_TENANT_ID', 'ENTRA_TENANT_ID is not set'],
       ['ENTRA_CLIENT_ID', 'ENTRA_CLIENT_ID is not set'],
+      ['ENTRA_API_CLIENT_ID', 'ENTRA_API_CLIENT_ID is not set'],
       ['APP_BASE_URL', 'APP_BASE_URL is not set']
     ])(
       'refuses to start when %s is missing',
@@ -101,13 +105,14 @@ describe('#config authentication settings', () => {
       stubProductionEnv({
         ENTRA_TENANT_ID: undefined,
         ENTRA_CLIENT_ID: undefined,
+        ENTRA_API_CLIENT_ID: undefined,
         ENTRA_TOKEN_PROVIDER: 'mock'
       })
 
       const error = await loadConfig().catch((loadError) => loadError)
 
       expect(error.message).toBe(
-        'Configuration is not valid for production: ENTRA_TENANT_ID is not set; ENTRA_CLIENT_ID is not set; ENTRA_TOKEN_PROVIDER must not be mock'
+        'Configuration is not valid for production: ENTRA_TENANT_ID is not set; ENTRA_CLIENT_ID is not set; ENTRA_API_CLIENT_ID is not set; ENTRA_TOKEN_PROVIDER must not be mock'
       )
       expect(error.message).not.toContain(fakeCookiePassword)
     })
@@ -120,6 +125,7 @@ describe('#config authentication settings', () => {
       expect(config.get('auth')).toMatchObject({
         tenantId: '00000000-0000-0000-0000-000000000000',
         clientId: '00000000-0000-0000-0000-000000000000',
+        apiClientId: '00000000-0000-0000-0000-000000000000',
         externalBaseUrl: 'http://localhost:3000',
         responseMode: 'query',
         tokenProvider: 'mock',
@@ -130,6 +136,12 @@ describe('#config authentication settings', () => {
     test.each([
       ['ENTRA_TENANT_ID', 'contoso.example/../../evil', 'auth.tenantId'],
       ['ENTRA_CLIENT_ID', 'not-a-guid', 'auth.clientId'],
+      ['ENTRA_API_CLIENT_ID', 'not-a-guid', 'auth.apiClientId'],
+      [
+        'ENTRA_API_CLIENT_ID',
+        'api://00000000-0000-0000-0000-00000000000c',
+        'auth.apiClientId'
+      ],
       ['ENTRA_API_SCOPE', 'access_as_user openid', 'auth.apiScope'],
       ['ENTRA_TOKEN_PROVIDER', 'client-secret', 'auth.tokenProvider'],
       ['APP_BASE_URL', 'not a url', 'auth.externalBaseUrl']
