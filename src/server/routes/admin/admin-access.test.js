@@ -184,6 +184,62 @@ describe('Manage the catalogue (UI-PAGES.md section 6)', () => {
       }
     )
 
+    test.each([
+      ['a data steward', ['DataSteward']],
+      ['a catalogue user', ['CatalogueUser']]
+    ])(
+      'Should see "Page not found", not a refusal for the CSRF token, when they post to any administration page with no token or a wrong one, as %s',
+      async (_name, roles) => {
+        stubRoles(roles)
+        const browser = createBrowser(server)
+        await browser.get('/privacy')
+
+        for (const url of adminPosts) {
+          const none = await browser.post(url, { name: 'x' }, { crumb: null })
+          const wrong = await browser.post(url, { name: 'x' }, { crumb: 'no' })
+
+          expect(none.response.statusCode, url).toBe(statusCodes.notFound)
+          expect(wrong.response.statusCode, url).toBe(statusCodes.notFound)
+          expect(normalise(none.$('h1').text()), url).toBe('Page not found')
+        }
+        expect(callsExceptMe()).toHaveLength(0)
+      }
+    )
+
+    test('Should still be refused with 403 for a missing token on a page outside administration', async () => {
+      stubRoles(['DataSteward'])
+      const browser = createBrowser(server)
+      await browser.get('/privacy')
+
+      const { response } = await browser.post(
+        '/auth/sign-out',
+        {},
+        { crumb: null }
+      )
+
+      expect(response.statusCode).toBe(statusCodes.forbidden)
+    })
+
+    test('Should still ask a catalogue administrator for the token', async () => {
+      stubRoles(['Administrator'])
+      const browser = createBrowser(server)
+      await browser.get('/admin')
+
+      const none = await browser.post(
+        '/admin/organisations/add',
+        {},
+        { crumb: null }
+      )
+      const wrong = await browser.post(
+        '/admin/people/find',
+        { name: 'Ab' },
+        { crumb: 'no' }
+      )
+
+      expect(none.response.statusCode).toBe(statusCodes.forbidden)
+      expect(wrong.response.statusCode).toBe(statusCodes.forbidden)
+    })
+
     test('Should log a security event, without the page they asked for or their answers', async () => {
       stubRoles(['DataSteward'])
       await createBrowser(server).get('/admin/organisations')
