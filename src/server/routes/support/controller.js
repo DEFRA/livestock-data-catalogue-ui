@@ -42,6 +42,7 @@ export const accessibilityStatementController = {
     return h.view('support/accessibility-statement', {
       pageTitle: 'Accessibility statement',
       idleTime: formatDuration(config.get('session.cookie.ttl')),
+      absoluteTime: formatDuration(config.get('session.absoluteTtl')),
       ...feedbackContact('accessibility')
     })
   }
@@ -55,6 +56,8 @@ export const privacyController = {
     return h.view('support/privacy', {
       pageTitle: 'Privacy notice',
       sessionKeptFor: formatDuration(config.get('session.cache.ttl')),
+      absoluteTime: formatDuration(config.get('session.absoluteTtl')),
+      signInStateTime: formatDuration(config.get('auth.stateTtl')),
       ...feedbackContact('privacy')
     })
   }
