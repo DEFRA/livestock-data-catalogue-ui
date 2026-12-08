@@ -70,6 +70,17 @@ describe('Reading what the signed-in user may see from the API (UD4)', () => {
     vi.restoreAllMocks()
   })
 
+  function answerWith(status, code) {
+    return new Response(
+      JSON.stringify({
+        errors: [
+          { status: String(status), ...(code ? { code } : {}), title: 'Fake' }
+        ]
+      }),
+      { status, headers: { 'content-type': jsonApiMediaType } }
+    )
+  }
+
   function meCalls() {
     return globalThis.fetch.mock.calls.filter(
       ([input]) => new URL(String(input)).pathname === '/v1/me'
@@ -204,6 +215,101 @@ describe('Reading what the signed-in user may see from the API (UD4)', () => {
 
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(meCalls()).toHaveLength(0)
+    })
+  })
+
+  describe('On a page that is open to everyone (the footer pages)', () => {
+    function navigationOf(response) {
+      return cheerio
+        .load(response.payload)('.govuk-service-navigation a')
+        .map((_index, link) =>
+          cheerio.load(response.payload)(link).text().trim()
+        )
+        .get()
+    }
+
+    test.each([
+      [
+        'times out',
+        () => {
+          throw new DOMException('fake', 'TimeoutError')
+        }
+      ],
+      ['fails on the network', () => Promise.reject(new TypeError('down'))],
+      ['answers 500', () => answerWith(500, 'UNEXPECTED')],
+      ['answers 429', () => answerWith(429, 'TOO_MANY_REQUESTS')],
+      ['refuses the token with 401', () => answerWith(401)],
+      [
+        'says the user has no catalogue role',
+        () =>
+          new Response(
+            ...asFetchResponse(exampleResponse('/v1/me', 'get', 403))
+          )
+      ],
+      [
+        'answers something that fails its schema',
+        () => new Response('{"data":{}}', { status: 200 })
+      ]
+    ])(
+      'Should still open the cookies page, with only Sign out, when GET /v1/me %s',
+      async (_scenario, answer) => {
+        const { jar } = await signIn(server)
+        backendAnswer = answer
+
+        const response = await get(jar, '/cookies')
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect(response.headers.location).toBeUndefined()
+        expect(navigationOf(response)).toEqual(['Sign out'])
+        expect(cheerio.load(response.payload)('h1').text()).toContain('Cookies')
+      }
+    )
+
+    test.each(['/privacy', '/accessibility-statement', '/report-a-problem'])(
+      'Should still open %s when GET /v1/me times out',
+      async (url) => {
+        const { jar } = await signIn(server)
+        backendAnswer = () => {
+          throw new DOMException('fake', 'TimeoutError')
+        }
+
+        const response = await get(jar, url)
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+      }
+    )
+
+    test('Should log a warning with only a code when it cannot read the roles', async () => {
+      const { jar } = await signIn(server)
+      backendAnswer = () => answerWith(500, 'UNEXPECTED')
+
+      await get(jar, '/cookies')
+
+      expect(
+        logged
+          .filter(({ level }) => level === 'warn')
+          .map(({ args }) => args[0])
+      ).toContain(
+        "The user's roles could not be read for the navigation (code: UNEXPECTED), so the page shows only Sign out"
+      )
+    })
+
+    test('Should read the roles as usual when the backend is up', async () => {
+      const { jar } = await signIn(server)
+
+      const response = await get(jar, '/cookies')
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(meCalls()).toHaveLength(1)
+    })
+
+    test('Should still show the problem page on a page that needs sign-in', async () => {
+      const { jar } = await signIn(server)
+      backendAnswer = () => answerWith(500, 'UNEXPECTED')
+
+      const response = await get(jar)
+
+      expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
     })
   })
 

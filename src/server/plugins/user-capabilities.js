@@ -1,3 +1,4 @@
+import { errorCode } from '#/server/common/helpers/auth/error-code.js'
 import { loadUserCapabilities } from '#/server/common/helpers/catalogue-api/capabilities.js'
 
 /**
@@ -9,10 +10,19 @@ import { loadUserCapabilities } from '#/server/common/helpers/catalogue-api/capa
  *
  * The sign-in and sign-out routes and the assets don't need it, and signing out
  * must work even when the backend can't be reached.
+ *
+ * A route that is open to everyone but shows more to someone signed in (auth
+ * mode `try`, such as the footer pages) must still open when the backend can't
+ * be reached or refuses the user: its navigation then shows only "Sign out",
+ * and nobody is sent to sign in, because the page needs no sign-in.
  */
 
 // Sign-in and sign-out routes, and the assets
 const skippedPrefixes = ['/auth/', '/public/']
+
+function isOpenToEveryone(request) {
+  return request.route.settings.auth?.mode === 'try'
+}
 
 function needsCapabilities(request) {
   return (
@@ -30,8 +40,19 @@ export const userCapabilities = {
     dependencies: ['catalogue-api'],
     register(server) {
       server.ext('onPostAuth', async (request, h) => {
-        if (needsCapabilities(request)) {
+        if (!needsCapabilities(request)) {
+          return h.continue
+        }
+
+        try {
           request.app.userCapabilities = await loadUserCapabilities(request)
+        } catch (error) {
+          if (!isOpenToEveryone(request)) {
+            throw error
+          }
+          request.logger.warn(
+            `The user's roles could not be read for the navigation (code: ${errorCode(error)}), so the page shows only Sign out`
+          )
         }
         return h.continue
       })
