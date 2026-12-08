@@ -21,9 +21,12 @@ const viewportHeight = 900
 const pages = [
   'organisations.html',
   'delivery-groups.html',
+  'delivery-group.html',
+  'delivery-group-form.html',
   'people.html',
   'reference-lists.html',
   'reference-list.html',
+  'reference-code-list.html',
   'reference-value-form.html'
 ]
 const browsers = [

@@ -772,9 +772,10 @@ questions, their words and their checks are in `organisation-fields.js`. The del
 
   It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`, which does nothing
   unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame.
-  Result on 8 December 2026, with the delivery group (U22) and reference list (U23) pages: `organisations.html`,
-  `delivery-groups.html`, `people.html`, `reference-lists.html`, `reference-list.html` and `reference-value-form.html`
-  each measured `content 320 px` in a frame with `room 320 px`: fits.
+  Result on 8 December 2026: `organisations.html`, `delivery-groups.html`, `delivery-group.html`,
+  `delivery-group-form.html`, `people.html`, `reference-lists.html`, `reference-list.html`,
+  `reference-code-list.html` and `reference-value-form.html` each measured `content 320 px` in a frame with
+  `room 320 px`: fits.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
