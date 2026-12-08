@@ -71,6 +71,9 @@
         {% if returnTo %}
           <input type="hidden" name="return" value="{{ returnTo }}">
         {% endif %}
+        {% if isAdding %}
+          <input type="hidden" name="adding" value="yes">
+        {% endif %}
 
         {% for paragraph in beforeFields.paragraphs %}
           <p class="govuk-body">{{ paragraph }}</p>

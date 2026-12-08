@@ -18,7 +18,12 @@ import { rememberDraftAgain } from '../manage-message.js'
 import { mayHaveSaved, mayNotHaveSavedPage } from '../manage-problem.js'
 import { assignRolesOptions, dataAssetOptions } from '../manage-route.js'
 import { kindOf } from './fields/field-kinds.js'
-import { leadsTo, returnToPublish } from './question-address.js'
+import {
+  addingYes,
+  flowOf,
+  nextTo,
+  returnToPublish
+} from './question-address.js'
 import {
   apiFieldsOf,
   checkAnswers,
@@ -38,6 +43,7 @@ import {
   conflictErrorsOf,
   mustStayCompleteErrors,
   pageErrorsOf,
+  refusalPageFor,
   retiredPage
 } from './question-failures.js'
 import { buildQuestionView } from './question-view.js'
@@ -45,7 +51,8 @@ import { buildQuestionView } from './question-view.js'
 const retiredIsReadOnly = 'RETIRED_IS_READ_ONLY'
 const mustStayComplete = 'DEPRECATED_MUST_STAY_COMPLETE'
 const returnQuery = Joi.object({
-  return: Joi.string().valid(returnToPublish)
+  return: Joi.string().valid(returnToPublish),
+  adding: Joi.string().valid(addingYes)
 })
 // A part of a page's address that is an ID in the data asset, such as
 // {assignmentId}, which is checked as a UUID before anything else
@@ -62,15 +69,20 @@ function isAdministrator(request) {
 
 /**
  * What every view of the page has in common, so each only says what differs.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {object} question
+ * @param {import('./question-address.js').Flow} flow - how the user came to
+ * the page
  */
-function viewMaker(request, question, returnTo) {
+function viewMaker(request, question, flow) {
   return (context, { values, formErrors = null, revision }) =>
     buildQuestionView({
       question,
       context,
       values,
       formErrors,
-      returnTo,
+      flow,
+      params: request.params,
       revision,
       isAdministrator: isAdministrator(request),
       links: linksFor(context.identifier)
@@ -80,7 +92,8 @@ function viewMaker(request, question, returnTo) {
 /**
  * Finds or adds what the answers need (the keywords), then saves them with the
  * revision the user opened the page at (`If-Match`, UD6): a change to the data
- * asset, or to something inside it.
+ * asset, or to something inside it. A removal sends no document. A page that
+ * saves in 2 calls says what the second is.
  */
 async function saveAnswers({ request, question, context, answers }) {
   const client = request.catalogueApi
@@ -103,12 +116,23 @@ async function saveAnswers({ request, question, context, answers }) {
     )
   )
   const target = saveTargetOf(question, context.identifier)
-
-  return client[target.method](target.path, {
-    body: saveDocument(question, target, prepared),
-    revision: Number(request.payload.revision),
+  const revision = Number(request.payload.revision)
+  const options = {
+    // A record in a list of its own has no revision to check
+    revision: target.isOutsideDataAsset ? undefined : revision,
     schema: target.schema
-  })
+  }
+  const saved =
+    target.method === 'delete'
+      ? await client.delete(target.path, options)
+      : await client[target.method](target.path, {
+          ...options,
+          body: saveDocument(question, target, prepared)
+        })
+
+  return target.afterSave
+    ? target.afterSave({ client, revision, saved })
+    : saved
 }
 
 /**
@@ -183,7 +207,7 @@ function fieldErrorsFor({ error, question, context, answers }) {
  * defect in the UI (UD7).
  */
 async function refusedPage(failure) {
-  const { error, request, h, context } = failure
+  const { error, request, h, question, context } = failure
   if (!(error instanceof CatalogueApiError)) {
     throw error
   }
@@ -193,6 +217,14 @@ async function refusedPage(failure) {
   }
   if (error.hasCode(retiredIsReadOnly)) {
     return retiredPage(h, context)
+  }
+
+  // A refusal the page explains as a page comes before one that is a message
+  // on a field, because the same code can be either (removing the only
+  // distribution of a deprecated data asset, and changing one)
+  const refusal = refusalPageFor(h, error, question, context)
+  if (refusal) {
+    return refusal
   }
 
   const formErrors = fieldErrorsFor(failure)
@@ -226,7 +258,11 @@ function pageRoute(definition, path) {
         throw Boom.notFound()
       }
 
-      const makeView = viewMaker(request, question, request.query.return)
+      const makeView = viewMaker(
+        request,
+        question,
+        flowOf(request.query, question)
+      )
       return showForm(
         h,
         makeView(context, {
@@ -243,36 +279,51 @@ function pageRoute(definition, path) {
  * Where a save leads, after leaving the "draft again" notice for the page when
  * the API says the change sent a published data asset back to Draft.
  */
-function finishSave({ request, h, question, context }, saved) {
+function finishSave({ request, h, question, context, answers }, saved) {
+  const { body } = saved
   if (question.savedAction) {
     // Identifiers only: the record's type and ID and the data asset's
-    // identifier, never a name, an email address or a date that was typed
+    // identifier, never a name, an email address or a date that was typed. A
+    // removal's answer has no record, so it is the one the page removed
+    const record = body.data ?? saveTargetOf(question, context.identifier)
     logRecordSaved(request, {
       action: question.savedAction,
       record: {
-        type: saved.body.data.type,
-        id: saved.body.data.id,
+        type: record.type,
+        id: record.id,
         dataAsset: context.identifier
       }
     })
   }
-  if (saved.body.meta.returnedToDraft) {
+  if (body.meta.returnedToDraft) {
     // A change to the title says the new one. Others change something inside
     // the data asset, so the title is the one the page was opened at
     rememberDraftAgain(
       request,
-      saved.body.data.attributes?.titleName ?? context.title
+      body.data?.attributes?.titleName ?? context.title
     )
   }
 
-  return redirectTo(h, whereNext(request, question, context))
+  return redirectTo(
+    h,
+    whereNext({ request, question, context, answers, saved })
+  )
 }
 
-function whereNext(request, question, { identifier }) {
-  return leadsTo({
+/**
+ * Where a save leads: the next step of a page that has steps, or the section
+ * summary, or "Check before you publish".
+ */
+function whereNext({ request, question, context, answers, saved }) {
+  const { identifier } = context
+
+  return nextTo({
     identifier,
     question,
-    returnTo: request.payload.return,
+    flow: flowOf(request.payload, question),
+    params: request.params,
+    answers,
+    saved: saved?.body,
     links: linksFor(identifier)
   })
 }
@@ -283,7 +334,11 @@ async function saveQuestion(definition, request, h) {
     return retiredPage(h, context)
   }
 
-  const makeView = viewMaker(request, question, request.payload.return)
+  const makeView = viewMaker(
+    request,
+    question,
+    flowOf(request.payload, question)
+  )
   const page = { request, h, definition, question, context, makeView }
   const { answers, formErrors } = checkAnswers(
     question,
@@ -295,8 +350,8 @@ async function saveQuestion(definition, request, h) {
   }
   if (question.isSaveNeeded?.(answers) === false) {
     // The user answered that nothing should change, such as "No" to
-    // withdrawing someone
-    return redirectTo(h, whereNext(request, question, context))
+    // withdrawing someone, or chose to add a data service first
+    return redirectTo(h, whereNext({ request, question, context, answers }))
   }
 
   let saved
@@ -306,7 +361,7 @@ async function saveQuestion(definition, request, h) {
     return refusedPage({ ...page, error, answers })
   }
 
-  return finishSave(page, saved)
+  return finishSave({ ...page, answers }, saved)
 }
 
 function saveRoute(definition, path) {

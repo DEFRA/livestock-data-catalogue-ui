@@ -337,7 +337,8 @@ describe('A page of a question view that has its own words', () => {
       context,
       values: {},
       formErrors: null,
-      returnTo: undefined,
+      flow: { returnTo: undefined, isAdding: false },
+      params: {},
       revision: 3,
       isAdministrator,
       links: () => null

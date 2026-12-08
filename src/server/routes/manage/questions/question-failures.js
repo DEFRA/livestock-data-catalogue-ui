@@ -4,7 +4,7 @@ import { conflictErrorsForFields } from '#/server/common/helpers/forms/change-co
 import { manageDataAssetAddress } from '../manage-paths.js'
 import { refusalPage } from '../manage-refusal.js'
 import { kindOf } from './fields/field-kinds.js'
-import { savedValuesOf } from './question-answers.js'
+import { answerSourceOf, savedValuesOf } from './question-answers.js'
 
 /**
  * What a question page says when the API doesn't just save the answer
@@ -53,6 +53,30 @@ export function mustStayCompleteErrors(question) {
     errorSummary: [{ text, href: `#${first.id}` }],
     fieldErrors: { [first.id]: { text } }
   }
+}
+
+/**
+ * The page that explains a refusal, for a code the page says is one: nothing on
+ * its form is wrong, so it is a page, not an error message (UI-PAGES.md section
+ * 5.18). A page lists its own in `refusals`, by the API's code, each a function
+ * of the page's context that gives the words and the links.
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @param {import('#/server/common/helpers/catalogue-api/errors.js').CatalogueApiError} error
+ * @param {{ refusals?: Record<string, (context: object) => object> }} question
+ * @param {object} context - the page's context: the data asset's identifier and
+ * title
+ * @returns {object|null} null when the page has no refusal for any of the
+ * error's codes
+ */
+export function refusalPageFor(h, error, question, context) {
+  const refusals = question.refusals ?? {}
+  const code = Object.keys(refusals).find((candidate) =>
+    error.hasCode(candidate)
+  )
+
+  return code === undefined
+    ? null
+    : refusalPage(h, refusals[code](context), statusCodes.conflict)
 }
 
 /**
@@ -109,6 +133,7 @@ export function pageErrorsOf(error, question, details) {
 export function conflictErrorsOf({ question, posted, fresh }) {
   const saved = savedValuesOf(question, fresh)
   const hasSavedAnswers = question.hasSavedAnswers !== false
+  const source = answerSourceOf(question, fresh)
 
   return conflictErrorsForFields({
     title: conflictTitle,
@@ -118,8 +143,8 @@ export function conflictErrorsOf({ question, posted, fresh }) {
       const { label, html } = hasSavedAnswers
         ? kind.describe(field, {
             values: saved,
-            data: fresh.data,
-            included: fresh.included,
+            data: source.data,
+            included: source.included,
             choices: fresh.choices[field.id]
           })
         : {}

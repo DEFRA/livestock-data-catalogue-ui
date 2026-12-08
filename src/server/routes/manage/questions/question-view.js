@@ -1,6 +1,6 @@
 import { formPageOf } from '#/server/common/helpers/forms/field-view.js'
 import { errorTargetOf, kindOf } from './fields/field-kinds.js'
-import { leadsTo, questionAddress } from './question-address.js'
+import { backTo, questionAddress } from './question-address.js'
 import { noticeFor } from './question-notice.js'
 
 /**
@@ -59,17 +59,22 @@ function noteOf(note, isAdministrator) {
  * @param {Record<string, unknown>} options.values - the answers to show: the
  * saved ones, or what the user typed
  * @param {object|null} options.formErrors
- * @param {string|undefined} options.returnTo - `publish`, or nothing
+ * @param {import('./question-address.js').Flow} options.flow - how the user
+ * came to the page: from "Check before you publish", and whether they are
+ * going through the steps of adding something
+ * @param {Record<string, string>} options.params - the address's parameters,
+ * such as the ID of the distribution the page is about
  * @param {number} options.revision - the revision the form carries
  * @param {boolean} options.isAdministrator
- * @param {(path: string) => string|null} options.links - from `linksFor`
+ * @param {(path: string, params?: Record<string, string>) => string|null} options.links - from `linksFor`
  */
 export function buildQuestionView({
   question,
   context,
   values,
   formErrors,
-  returnTo,
+  flow,
+  params,
   revision,
   isAdministrator,
   links
@@ -88,13 +93,14 @@ export function buildQuestionView({
 
   return {
     pageTitle: question.heading,
-    caption: title,
+    caption: question.caption ?? title,
     ...(isSingle ? {} : { heading: question.heading }),
-    backHref: leadsTo({ identifier, question, returnTo, links }),
+    backHref: backTo({ identifier, question, flow, params, links }),
     formAction: questionAddress(identifier, question),
     submitText: question.submitText ?? 'Save and continue',
     revision,
-    returnTo,
+    returnTo: flow.returnTo,
+    isAdding: flow.isAdding,
     ...noticeFor(state, question.fields),
     beforeFields: noteOf(question.beforeFields, isAdministrator),
     afterFields: noteOf(question.afterFields, isAdministrator),
