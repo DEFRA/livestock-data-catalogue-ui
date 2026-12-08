@@ -3,14 +3,19 @@
 // variables only and never print their values.
 
 const localEnvironment = 'local'
-const allowedLogLevels = ['warn', 'info', 'debug', 'trace']
+const allowedLogLevels = new Set(['warn', 'info', 'debug', 'trace'])
+
+const millisecondsInHour = 60 * 60 * 1000
+const MAX_ABSOLUTE_SESSION_HOURS = 21
+const MAX_SIGN_IN_STATE_HOURS = 1
 
 // The longest the time settings can be. WCAG 2.2.1 only allows a limit that
 // can't be extended when it is over 20 hours, so a session never lasts longer
 // than the 21 hours the plan decides, and the state kept before sign-in, which
 // anyone can create without an account, never lasts longer than an hour.
-export const maxSessionAbsoluteTtlMs = 21 * 60 * 60 * 1000
-export const maxSignInStateTtlMs = 60 * 60 * 1000
+export const maxSessionAbsoluteTtlMs =
+  MAX_ABSOLUTE_SESSION_HOURS * millisecondsInHour
+export const maxSignInStateTtlMs = MAX_SIGN_IN_STATE_HOURS * millisecondsInHour
 
 /**
  * Lists the time settings that are longer than they may be, in any
@@ -63,7 +68,7 @@ export function findEnvironmentProblems(appConfig, env = process.env) {
     problems.push('LOG_ENABLED must not be false')
   }
 
-  if (!allowedLogLevels.includes(appConfig.get('log.level'))) {
+  if (!allowedLogLevels.has(appConfig.get('log.level'))) {
     problems.push('LOG_LEVEL must be warn, info, debug or trace')
   }
 

@@ -69,7 +69,7 @@ function safeMessage(message, error) {
     return rule.replacement
   }
 
-  return error && message === error.message ? withoutMessage : message
+  return message === error?.message ? withoutMessage : message
 }
 
 /**

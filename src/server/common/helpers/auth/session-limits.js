@@ -13,7 +13,7 @@ const sessionConfig = config.get('session')
  */
 export function absoluteTimeLeftMs(signedInAt, now = Date.now()) {
   const signedInMs =
-    typeof signedInAt === 'string' ? Date.parse(signedInAt) : NaN
+    typeof signedInAt === 'string' ? Date.parse(signedInAt) : Number.NaN
   if (Number.isNaN(signedInMs)) {
     return 0
   }
