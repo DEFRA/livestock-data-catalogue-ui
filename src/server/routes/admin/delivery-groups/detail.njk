@@ -1,0 +1,46 @@
+{#
+  One delivery group (UI-PAGES.md section 6.3): a summary list with a Change
+  link for the name and the description. Its organisation never changes (S04),
+  so that row has no link.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "partials/admin-message.njk" import appAdminMessage %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ appAdminMessage(message) }}
+
+      <span class="govuk-caption-xl">Delivery group</span>
+      <h1 class="govuk-heading-xl">{{ name }}</h1>
+
+      {% set summaryRows = [] %}
+      {% for row in rows %}
+        {% set summaryRows = summaryRows.concat([{
+          key: { text: row.key },
+          value: { text: row.text },
+          actions: {
+            items: [{
+              href: row.changeHref,
+              text: "Change",
+              visuallyHiddenText: row.key | lower
+            }]
+          } if row.changeHref
+        }]) %}
+      {% endfor %}
+
+      {{ govukSummaryList({ rows: summaryRows }) }}
+    </div>
+  </div>
+{% endblock %}

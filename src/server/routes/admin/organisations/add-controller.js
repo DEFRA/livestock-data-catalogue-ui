@@ -1,8 +1,9 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { formErrorsFrom } from '#/server/common/helpers/catalogue-api/form-errors.js'
+import { dropRecordNames } from '#/server/common/helpers/catalogue-api/record-names.js'
 import { organisationDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
+import { formField } from '../admin-form.js'
+import { renderForm } from '../admin-form-page.js'
+import { addRecord, finishSave } from '../admin-record.js'
 import { adminOptions } from '../admin-route.js'
-import { checkForm, formField } from '../admin-form.js'
 import {
   allowListsOf,
   loadOrganisationChoices
@@ -18,7 +19,6 @@ import {
   organisationsAddress,
   organisationsPath
 } from './organisation-paths.js'
-import { finishSave } from './organisation-saved.js'
 
 const addAddress = `${organisationsAddress}/add`
 const addTitle = 'Add an organisation'
@@ -28,21 +28,24 @@ const formFields = Object.fromEntries(
 )
 
 function showForm(h, { values, formErrors, choices }) {
-  const view = h.view('admin/organisations/form', {
-    pageTitle: addTitle,
-    heading: addTitle,
-    formAction: addAddress,
-    backHref: organisationsAddress,
-    submitText: 'Save organisation',
-    ...buildFormPage({
-      fieldIds: organisationFieldIds,
-      values,
-      formErrors,
-      choices,
-      isPageHeading: false
-    })
-  })
-  return formErrors ? view.code(statusCodes.badRequest) : view
+  return renderForm(
+    h,
+    {
+      pageTitle: addTitle,
+      heading: addTitle,
+      formAction: addAddress,
+      backHref: organisationsAddress,
+      submitText: 'Save organisation',
+      ...buildFormPage({
+        fieldIds: organisationFieldIds,
+        values,
+        formErrors,
+        choices,
+        isPageHeading: false
+      })
+    },
+    formErrors
+  )
 }
 
 /**
@@ -62,13 +65,6 @@ export const addOrganisationPageController = {
   }
 }
 
-async function createOrganisation(client, values) {
-  return client.post(organisationsPath, {
-    body: createDocument(values),
-    schema: organisationDocument
-  })
-}
-
 /**
  * Adds an organisation. The answers are checked against what the page offered,
  * then the API checks them again; a problem with an answer shows the page again
@@ -79,37 +75,27 @@ export const addOrganisationController = {
   path: addAddress,
   options: adminOptions({ form: formFields }),
   async handler(request, h) {
-    const client = request.catalogueApi
-    const choices = await loadOrganisationChoices(client, asksEverything)
-    const { values, formErrors } = checkForm(
-      organisationRules(allowListsOf(choices)),
-      request.payload,
-      organisationFieldIds
+    const choices = await loadOrganisationChoices(
+      request.catalogueApi,
+      asksEverything
     )
-    if (formErrors) {
-      return showForm(h, { values: request.payload, formErrors, choices })
-    }
 
-    try {
-      await createOrganisation(client, values)
-    } catch (error) {
-      const apiErrors = formErrorsFrom(
-        error,
-        apiFieldsFor(organisationFieldIds)
-      )
-      if (!apiErrors) {
-        throw error
-      }
-      return showForm(h, {
-        values: request.payload,
-        formErrors: apiErrors,
-        choices
-      })
-    }
-
-    return finishSave(request, h, {
-      message: `Organisation added. Its name is ${values.name}`,
-      address: organisationsAddress
+    return addRecord({
+      request,
+      rules: organisationRules(allowListsOf(choices)),
+      fieldIds: organisationFieldIds,
+      path: organisationsPath,
+      createBody: createDocument,
+      schema: organisationDocument,
+      apiFields: apiFieldsFor(organisationFieldIds),
+      showForm: (formErrors) =>
+        showForm(h, { values: request.payload, formErrors, choices }),
+      finish: (values) =>
+        finishSave(request, h, {
+          message: `Organisation added. Its name is ${values.name}`,
+          address: organisationsAddress,
+          dropCache: () => dropRecordNames(organisationsPath)
+        })
     })
   }
 }

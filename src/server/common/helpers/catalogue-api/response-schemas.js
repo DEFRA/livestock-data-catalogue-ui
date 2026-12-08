@@ -86,23 +86,29 @@ export const listDocument = Joi.object({
   meta: Joi.object().unknown(true)
 }).unknown(true)
 
+// A reference value: its code is its ID, and it has a name
+const referenceValueResource = resource.keys({
+  id: Joi.string().pattern(looseCodePattern).required(),
+  attributes: Joi.object({
+    name: Joi.string().min(1).max(maxNameLength).required()
+  })
+    .unknown(true)
+    .required()
+})
+
 /**
  * A reference list: each value has a code and a name.
  */
 export const referenceListDocument = Joi.object({
-  data: Joi.array()
-    .items(
-      resource.keys({
-        id: Joi.string().pattern(looseCodePattern).required(),
-        attributes: Joi.object({
-          name: Joi.string().min(1).max(maxNameLength).required()
-        })
-          .unknown(true)
-          .required()
-      })
-    )
-    .max(maxListLength)
-    .required()
+  data: Joi.array().items(referenceValueResource).max(maxListLength).required()
+}).unknown(true)
+
+/**
+ * One reference value, as the API sends it when it has been added (POST of
+ * each of the 13 lists that take new values).
+ */
+export const referenceValueDocument = Joi.object({
+  data: referenceValueResource.required()
 }).unknown(true)
 
 const dataAssetIdentifier = Joi.string().pattern(dataAssetIdentifierPattern)
@@ -322,6 +328,45 @@ export const organisationDocument = Joi.object({
  */
 export const organisationListDocument = Joi.object({
   data: Joi.array().items(organisationResource).max(maxListLength).required(),
+  meta: pageMeta
+}).unknown(true)
+
+// What the administration pages read from a delivery group (UI-PAGES.md
+// section 6.3): its name and description, and the one organisation it is in
+const deliveryGroupResource = resource.keys({
+  type: Joi.string().valid('deliveryGroups').required(),
+  id: uuid.required(),
+  attributes: Joi.object({ name: name.min(1).required(), description })
+    .unknown(true)
+    .required(),
+  relationships: Joi.object({
+    organisation: Joi.object({
+      data: Joi.object({
+        type: Joi.string().valid('organisations').required(),
+        id: uuid.required()
+      })
+        .unknown(true)
+        .required()
+    })
+      .unknown(true)
+      .required()
+  })
+    .unknown(true)
+    .required()
+})
+
+/**
+ * One delivery group (GET, POST and PATCH /v1/delivery-groups).
+ */
+export const deliveryGroupDocument = Joi.object({
+  data: deliveryGroupResource.required()
+}).unknown(true)
+
+/**
+ * One page of delivery groups (GET /v1/delivery-groups).
+ */
+export const deliveryGroupListDocument = Joi.object({
+  data: Joi.array().items(deliveryGroupResource).max(maxListLength).required(),
   meta: pageMeta
 }).unknown(true)
 

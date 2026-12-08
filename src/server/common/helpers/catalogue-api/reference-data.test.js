@@ -17,6 +17,7 @@ import {
   clearReferenceDataCache,
   dropReferenceList,
   getReferenceList,
+  readReferenceListFresh,
   referenceLists
 } from './reference-data.js'
 
@@ -404,6 +405,53 @@ describe('#getReferenceList', () => {
       expect(fetchMock).not.toHaveBeenCalled()
     }
   )
+})
+
+describe('#readReferenceListFresh', () => {
+  beforeEach(() => {
+    clearReferenceDataCache()
+    stubDomains()
+  })
+
+  test('Should read the list from the API every time, even when the API allows it to be kept', async () => {
+    await readReferenceListFresh(clientFor(), 'domains')
+    await readReferenceListFresh(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(2)
+  })
+
+  test('Should read the same values as the cached list, with the code as the ID', async () => {
+    const fresh = await readReferenceListFresh(clientFor(), 'domains')
+
+    expect(fresh).toEqual([
+      expect.objectContaining({ id: 'ANIMAL', code: 'ANIMAL', name: 'Animal' }),
+      expect.objectContaining({ id: 'HOLDING', name: 'Holding' })
+    ])
+  })
+
+  test('Should neither use nor fill the cache every other page shares', async () => {
+    await getReferenceList(clientFor(), 'domains')
+    await readReferenceListFresh(clientFor(), 'domains')
+    await getReferenceList(clientFor(), 'domains')
+    expect(backendRequests()).toHaveLength(2)
+
+    clearReferenceDataCache()
+    await readReferenceListFresh(clientFor(), 'domains')
+    await getReferenceList(clientFor(), 'domains')
+    expect(backendRequests()).toHaveLength(4)
+  })
+
+  test('Should show a failure, and refuse a name that is not one of the 16 lists, without calling the API', async () => {
+    await expect(readReferenceListFresh(clientFor(), 'users')).rejects.toThrow(
+      TypeError
+    )
+    expect(backendRequests()).toHaveLength(0)
+
+    stubBackend({ 'GET /v1/domains': () => errorAnswerOf(500, 'UNEXPECTED') })
+    await expect(
+      readReferenceListFresh(clientFor(), 'domains')
+    ).rejects.toMatchObject({ kind: errorKinds.unavailable })
+  })
 })
 
 describe('#referenceLists', () => {

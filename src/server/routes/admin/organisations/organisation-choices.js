@@ -1,4 +1,6 @@
-import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
+import { nameOrUnavailable } from '../admin-names.js'
+import { loadNamedRecords } from '../admin-record.js'
+import { noParent } from './organisation-fields.js'
 import { organisationsPath } from './organisation-paths.js'
 import { getReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'
 
@@ -10,10 +12,6 @@ import { getReferenceList } from '#/server/common/helpers/catalogue-api/referenc
  * is read.
  */
 
-function isNamed({ attributes }) {
-  return typeof attributes?.name === 'string'
-}
-
 /**
  * @param {ReturnType<import('#/server/common/helpers/catalogue-api/client.js').createCatalogueApiClient>} client
  * @param {object} needs
@@ -24,14 +22,12 @@ function isNamed({ attributes }) {
 export async function loadOrganisationChoices(client, { types, parents }) {
   const [typeValues, organisations] = await Promise.all([
     types ? getReferenceList(client, 'organisationTypes') : [],
-    parents ? listAll(client, organisationsPath) : { data: [] }
+    parents ? loadNamedRecords(client, organisationsPath) : []
   ])
 
   return {
     types: typeValues.map(({ id, name }) => ({ id, name })),
-    organisations: organisations.data
-      .filter(isNamed)
-      .map(({ id, attributes }) => ({ id, name: attributes.name }))
+    organisations
   }
 }
 
@@ -44,5 +40,31 @@ export function allowListsOf({ types, organisations }) {
   return {
     typeCodes: types.map(({ id }) => id),
     organisationIds: organisations.map(({ id }) => id)
+  }
+}
+
+function nameIn(list, id) {
+  return nameOrUnavailable(
+    new Map(list.map((item) => [item.id, item.name])),
+    id
+  )
+}
+
+/**
+ * What a saved type or parent is called, for the message that says someone
+ * else changed it. Other fields are text, which is shown as it is.
+ * @param {{ id: string }} field
+ * @param {string} saved - the saved answer, as the form holds it
+ * @param {Awaited<ReturnType<typeof loadOrganisationChoices>>} choices
+ * @returns {string|undefined}
+ */
+export function savedChoiceName(field, saved, choices) {
+  switch (field.id) {
+    case 'organisationType':
+      return nameIn(choices.types, saved)
+    case 'parentOrganisation':
+      return saved === noParent ? 'None' : nameIn(choices.organisations, saved)
+    default:
+      return undefined
   }
 }

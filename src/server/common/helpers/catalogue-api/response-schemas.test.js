@@ -8,6 +8,8 @@ import {
   checkAgainst,
   dataAssetDocument,
   dataAssetListDocument,
+  deliveryGroupDocument,
+  deliveryGroupListDocument,
   directoryUserListDocument,
   errorDocument,
   listDocument,
@@ -16,6 +18,7 @@ import {
   personDocument,
   personListDocument,
   referenceListDocument,
+  referenceValueDocument,
   signedInUserDocument
 } from './response-schemas.js'
 
@@ -568,6 +571,99 @@ describe('#organisationDocument and #organisationListDocument', () => {
     delete body.meta.page
 
     expect(checkAgainst(organisationListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#deliveryGroupDocument and #deliveryGroupListDocument', () => {
+  function deliveryGroup() {
+    return structuredClone(example('/v1/delivery-groups').data[0])
+  }
+
+  test("Should accept the contract's examples", () => {
+    expect(
+      checkAgainst(deliveryGroupListDocument, example('/v1/delivery-groups'))
+        .isValid
+    ).toBe(true)
+    expect(
+      checkAgainst(deliveryGroupDocument, { data: deliveryGroup() }).isValid
+    ).toBe(true)
+  })
+
+  test('Should accept a delivery group with no description', () => {
+    const resource = deliveryGroup()
+    delete resource.attributes.description
+
+    expect(
+      checkAgainst(deliveryGroupDocument, { data: resource }).isValid
+    ).toBe(true)
+  })
+
+  test.each([
+    ['another type', (resource) => (resource.type = 'organisations')],
+    ['an ID that is not a GUID', (resource) => (resource.id = 'dg')],
+    ['no name', (resource) => delete resource.attributes.name],
+    [
+      'a name of more than 200 characters',
+      (resource) => (resource.attributes.name = 'n'.repeat(201))
+    ],
+    [
+      'a description of more than 2,000 characters',
+      (resource) => (resource.attributes.description = 'd'.repeat(2001))
+    ],
+    [
+      'no organisation',
+      (resource) => delete resource.relationships.organisation
+    ],
+    [
+      'an organisation that is not one',
+      (resource) => (resource.relationships.organisation.data.type = 'people')
+    ],
+    [
+      'no organisation to link to',
+      (resource) => (resource.relationships.organisation.data = null)
+    ]
+  ])('Should refuse a delivery group with %s', (_name, change) => {
+    const resource = deliveryGroup()
+    change(resource)
+
+    expect(
+      checkAgainst(deliveryGroupDocument, { data: resource }).isValid
+    ).toBe(false)
+  })
+
+  test('Should refuse a list with no page counts', () => {
+    const body = example('/v1/delivery-groups')
+    delete body.meta.page
+
+    expect(checkAgainst(deliveryGroupListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#referenceValueDocument', () => {
+  function added() {
+    return structuredClone(
+      exampleResponse('/v1/data-asset-types', 'post', 201).body
+    )
+  }
+
+  test("Should accept the contract's example of a value that has been added", () => {
+    expect(checkAgainst(referenceValueDocument, added()).isValid).toBe(true)
+  })
+
+  test.each([
+    ['no code', (body) => delete body.data.id],
+    ['a code that is not a code', (body) => (body.data.id = 'not a code!')],
+    ['no name', (body) => delete body.data.attributes.name],
+    [
+      'a name of more than 200 characters',
+      (body) => (body.data.attributes.name = 'n'.repeat(201))
+    ],
+    ['no data', (body) => delete body.data]
+  ])('Should refuse a value with %s', (_name, change) => {
+    const body = added()
+    change(body)
+
+    expect(checkAgainst(referenceValueDocument, body).isValid).toBe(false)
   })
 })
 

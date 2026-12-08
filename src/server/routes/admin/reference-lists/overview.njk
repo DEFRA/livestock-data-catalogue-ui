@@ -1,0 +1,35 @@
+{#
+  Every reference list (UI-PAGES.md section 6.5): one GOV.UK summary card for
+  each of the 16 lists, with its number of values and whether values can be
+  added. The name in the card's title links to the list. A table would run off
+  a 320 px screen (WCAG 1.4.10). Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">Reference lists</h1>
+
+      {% for list in lists %}
+        {% set nameLink %}<a class="govuk-link" href="{{ list.href }}">{{ list.name }}</a>{% endset %}
+
+        {{ govukSummaryList({
+          card: { title: { html: nameLink } },
+          rows: [
+            {
+              key: { text: "Values" },
+              value: { text: list.count }
+            },
+            {
+              key: { text: "Can values be added" },
+              value: { text: list.canAdd }
+            }
+          ]
+        }) }}
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}
