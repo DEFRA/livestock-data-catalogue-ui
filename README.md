@@ -181,7 +181,7 @@ reached by its address.
 | `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                                                                                                                                         | `feedback@example.gov.uk` (a placeholder) locally    | In production |
 | `BACKEND_API_URL`                     | The catalogue backend's address. Outside `local` it must be the backend's CDP address, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`; when `local`, a host on this machine (`localhost`, `127.0.0.1`, `[::1]` or `host.docker.internal`) | `http://localhost:3001` locally, none in production  | In production |
 | `BACKEND_API_TIMEOUT_MILLISECONDS`    | How long to wait for each call to the backend, in milliseconds, from 1 to 60000                                                                                                                                                                                         | 5000                                                 | No            |
-| `REFERENCE_DATA_CACHE_SECONDS`        | How long the reference lists stay in each instance's memory, in seconds, from 1 to 3600                                                                                                                                                                                 | 300                                                  | No            |
+| `REFERENCE_DATA_CACHE_SECONDS`        | How long the reference lists, and the names of organisations and delivery groups, stay in each instance's memory, in seconds, from 1 to 3600                                                                                                                            | 300                                                  | No            |
 | `USER_PERMISSIONS_CACHE_SECONDS`      | How long a user's catalogue roles stay in their server-side session, in seconds, from 1 to 3600                                                                                                                                                                         | 300                                                  | No            |
 | `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                                                                                                                                                      | None. The dev scripts and `compose.yml` set `local`  | Always        |
 
@@ -537,6 +537,11 @@ try {
   API's `Cache-Control: public, max-age=300` allows. It is not kept in Redis, which CDP frontends use for short-lived
   session state only, and the lists hold no personal data. Users who ask for a list that isn't kept at the same moment share one fetch; a user who saw the shared fetch fail asks again with their own token, so one user's refused token is never another's error. `dropReferenceList(name)` drops a list from this instance after
   an administrator adds a value, and other instances show it within 5 minutes.
+- `getRecordNames(client, '/v1/organisations')` (and `/v1/delivery-groups`) gives the names of every organisation or
+  delivery group by ID, read to the end of the paged list. They are kept for the same `REFERENCE_DATA_CACHE_SECONDS` in
+  each instance's memory, shared by every user and shared between users who ask at the same moment, in the same way
+  (`shared-cache.js`). Names are not personal data, and every catalogue user may read the lists. Callers get a copy of
+  the `Map`. `dropRecordNames(path)` drops a list after an administrator changes it.
 
 ### The navigation and the user's capabilities
 
@@ -632,16 +637,17 @@ The page reads only these parameters, and ignores the rest: `q`, `type`, `domain
   same search, with a 303.
 
 Results, counts and options come from the API's `meta.total` and `meta.facets`, so the UI works out no count itself.
-Names come from the reference lists (kept for 5 minutes) and from `GET /v1/organisations` and `GET /v1/delivery-groups`,
-which are read to the end of their pages.
+Names come from the reference lists and from `GET /v1/organisations` and `GET /v1/delivery-groups`, which are read to
+the end of their pages. All are kept for 5 minutes and shared by every user.
 
 ### Data asset
 
 `/data-assets/{identifier}` shows one published or deprecated data asset with its distributions. The identifier is checked
 against `^DA[1-9A-HJKM-Z]{5}$` by the route (`dataAssetIdentifierSchema`) before anything else, and anything else is
 "Page not found" with no API call. The page makes one call, `GET /v1/data-assets/{identifier}` with `include` for
-everything it shows (never `approvedBy`), together with the 13 reference lists it names things from and
-`GET /v1/organisations`, so a page waits for at most one timeout.
+everything it shows (never `approvedBy`). Only when that succeeds, and the data asset is published or deprecated, does
+it read the 13 reference lists it names things from and the organisations (kept for 5 minutes, so most visits make no
+call for them), so a draft, an unknown identifier or a failure costs one call.
 
 - **Who sees it.** Anyone signed in, for published and deprecated data assets only. A draft or retired data asset is
   "Page not found", even for its managers, who use the preview (a later pull request). So are `NOT_FOUND`, `FORBIDDEN`

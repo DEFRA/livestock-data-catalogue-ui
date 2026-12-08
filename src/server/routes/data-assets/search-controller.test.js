@@ -1035,6 +1035,19 @@ describe('#searchController', () => {
       expect(selectedFilters($)[0].text).toBe('Second Agency')
     })
 
+    test('Should read the organisations and delivery groups once for several searches, because their names are kept for everyone (UD11)', async () => {
+      await search()
+      await search('?q=animal')
+
+      const paths = backendRequests().map(({ url }) => new URL(url).pathname)
+      expect(paths.filter((path) => path === '/v1/organisations')).toHaveLength(
+        1
+      )
+      expect(
+        paths.filter((path) => path === '/v1/delivery-groups')
+      ).toHaveLength(1)
+    })
+
     test('Should send someone who is not signed in to sign in, keeping the search, without calling the API', async () => {
       const response = await server.inject({
         method: 'GET',

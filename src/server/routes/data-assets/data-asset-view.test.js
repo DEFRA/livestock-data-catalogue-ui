@@ -3,7 +3,7 @@ import {
   ids,
   includedRecord
 } from '#/test-helpers/data-asset-fixtures.js'
-import { buildDataAssetPage } from './data-asset-view.js'
+import { buildDataAssetPage, isVisibleDataAsset } from './data-asset-view.js'
 
 const today = '2026-12-08'
 
@@ -69,11 +69,25 @@ describe('#buildDataAssetPage', () => {
   })
 
   test.each(['DRAFT', 'RETIRED'])(
-    'Should give nothing for a %s data asset, which is Page not found',
+    'Should say a %s data asset is not visible, so it is Page not found',
     (state) => {
-      expect(pageFor(dataAssetDocument({ state }))).toBeNull()
+      expect(isVisibleDataAsset(dataAssetDocument({ state }))).toBe(false)
     }
   )
+
+  test.each(['PUBLISHED', 'DEPRECATED'])(
+    'Should say a %s data asset is visible',
+    (state) => {
+      expect(isVisibleDataAsset(dataAssetDocument({ state }))).toBe(true)
+    }
+  )
+
+  test('Should say a data asset with no publication state is not visible, because it fails closed', () => {
+    const document = dataAssetDocument()
+    delete document.data.relationships.publicationState
+
+    expect(isVisibleDataAsset(document)).toBe(false)
+  })
 
   describe('A record the API sent with no attributes', () => {
     test('Should leave out a distribution’s rows, and show it by a fixed name', () => {

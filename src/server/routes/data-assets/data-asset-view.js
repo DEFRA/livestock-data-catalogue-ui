@@ -21,21 +21,27 @@ const deprecatedState = 'DEPRECATED'
 const manageAddress = '/manage/data-assets'
 
 /**
+ * Whether catalogue users can see a data asset: it is published or deprecated.
+ * A draft or retired one shows "Page not found" even to its managers, who use
+ * the preview instead, and so does one with no publication state, because the
+ * page fails closed.
  * @param {object} document - the API's answer, checked against
  * dataAssetDocument
+ * @returns {boolean}
+ */
+export function isVisibleDataAsset(document) {
+  return isVisibleState(relatedId(document.data, 'publicationState'))
+}
+
+/**
+ * @param {object} document - the API's answer, checked against
+ * dataAssetDocument, for a data asset that isVisibleDataAsset
  * @param {Record<string, Map<string, object>>} lists - from loadDataAssetLists
  * @param {string} [today] - the date in London, for who is responsible now
- * @returns {object|null} null for a data asset that catalogue users can't see:
- * a draft or retired one, which shows "Page not found" even to its managers,
- * who use the preview instead
  */
 export function buildDataAssetPage(document, lists, today = todayInLondon()) {
   const { data } = document
   const state = relatedId(data, 'publicationState')
-  if (!isVisibleState(state)) {
-    return null
-  }
-
   const context = { data, included: indexIncluded(document), lists, today }
   const sections = buildSections(context)
   const distributions = buildDistributionCards(context)

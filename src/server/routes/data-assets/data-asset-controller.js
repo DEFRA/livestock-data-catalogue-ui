@@ -7,7 +7,7 @@ import {
 } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { dataAssetDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
 import { loadDataAssetLists } from './data-asset-lists.js'
-import { buildDataAssetPage } from './data-asset-view.js'
+import { buildDataAssetPage, isVisibleDataAsset } from './data-asset-view.js'
 
 // Everything the page shows, in one call. Not `approvedBy`, which the API gives
 // to managers only and which the page never shows or asks for
@@ -56,18 +56,20 @@ export const dataAssetController = {
   async handler(request, h) {
     const client = request.catalogueApi
 
-    const [{ body }, lists] = await Promise.all([
-      client.get(dataAssetPath(request.params.identifier), {
+    const { body } = await client.get(
+      dataAssetPath(request.params.identifier),
+      {
         query: { include },
         schema: dataAssetDocument
-      }),
-      loadDataAssetLists(client)
-    ])
-
-    const page = buildDataAssetPage(body, lists)
-    if (page === null) {
+      }
+    )
+    // Nothing else is read for a data asset the user may not see
+    if (!isVisibleDataAsset(body)) {
       return pageNotFound()
     }
+
+    const lists = await loadDataAssetLists(client)
+    const page = buildDataAssetPage(body, lists)
 
     return h.view('data-assets/data-asset', {
       ...page,

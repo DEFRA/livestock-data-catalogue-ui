@@ -1,4 +1,4 @@
-import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
+import { getRecordNames } from '#/server/common/helpers/catalogue-api/record-names.js'
 import { getReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'
 
 /**
@@ -31,14 +31,12 @@ export async function referenceNames(client, listName) {
 
 /**
  * The names of every organisation or delivery group, which are paged lists
- * that the API doesn't keep as reference lists (UD24).
+ * that the API doesn't keep as reference lists (UD24). They are kept in memory
+ * for the reference data cache time, shared by every user (UD11).
  * @param {ReturnType<import('#/server/common/helpers/catalogue-api/client.js').createCatalogueApiClient>} client
- * @param {string} path - such as /v1/organisations
+ * @param {string} path - /v1/organisations or /v1/delivery-groups
  * @returns {Promise<Map<string, string>>}
  */
-export async function recordNames(client, path) {
-  const { data } = await listAll(client, path)
-  return nameMap(
-    data.map(({ id, attributes }) => ({ id, name: attributes?.name }))
-  )
+export function recordNames(client, path) {
+  return getRecordNames(client, path)
 }

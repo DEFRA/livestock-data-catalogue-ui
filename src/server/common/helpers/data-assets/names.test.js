@@ -57,6 +57,10 @@ describe('#referenceNames', () => {
 })
 
 describe('#recordNames', () => {
+  beforeEach(() => {
+    clearReferenceDataCache()
+  })
+
   test('Should give the names of every record in a paged list, by ID', async () => {
     stubBackend(
       catalogueHandlers({

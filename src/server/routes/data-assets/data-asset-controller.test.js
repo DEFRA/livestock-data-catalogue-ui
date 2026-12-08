@@ -1462,6 +1462,64 @@ describe('#dataAssetController', () => {
     })
   })
 
+  describe('Reading the lists of names (UD11)', () => {
+    function listCalls() {
+      return backendRequests()
+        .map(({ url }) => new URL(url).pathname)
+        .filter(
+          (path) => path !== '/v1/me' && !path.startsWith('/v1/data-assets')
+        )
+    }
+
+    test('Should start reading the lists only after the data asset call has succeeded', async () => {
+      const order = []
+      stubBackend(
+        catalogueHandlers({
+          [handlerKey]: () => {
+            order.push('data asset')
+            return answerWith(dataAssetDocument())
+          },
+          'GET /v1/domains': () => {
+            order.push('lists')
+            return catalogueHandlers()['GET /v1/domains']()
+          }
+        })
+      )
+
+      await load()
+
+      expect(order).toEqual(['data asset', 'lists'])
+    })
+
+    test.each([
+      ['a draft', () => answerWith(dataAssetDocument({ state: 'DRAFT' }))],
+      [
+        'a retired data asset',
+        () => answerWith(dataAssetDocument({ state: 'RETIRED' }))
+      ],
+      [
+        'an unknown data asset',
+        () => errorAnswer('/v1/data-assets/{dataAssetIdentifier}', 404)
+      ],
+      ['a failure', () => apiError(500, 'UNEXPECTED')]
+    ])('Should read no list for %s', async (_scenario, answer) => {
+      stubDataAsset(dataAssetDocument(), { [handlerKey]: answer })
+
+      await load()
+
+      expect(listCalls()).toEqual([])
+    })
+
+    test('Should read the organisations once for several visits, because their names are kept for everyone', async () => {
+      await load()
+      await load()
+
+      expect(
+        listCalls().filter((path) => path === '/v1/organisations')
+      ).toHaveLength(1)
+    })
+  })
+
   describe('When something goes wrong', () => {
     test.each([
       [
