@@ -526,22 +526,25 @@ describe('The review frequency kind (UI-PAGES.md sections 1 and 5.5, MNT-AC-045,
     }
   )
 
-  test('Should give the whole number to send, or null for none', () => {
+  test('Should give the months as text to send as a number, or nothing, which removes it', () => {
     expect(
       check(frequencyField, field, { [field.id]: '12 months' }).values
-    ).toEqual({ [field.id]: 12 })
+    ).toEqual({ [field.id]: '12' })
     expect(check(frequencyField, field, { [field.id]: '' }).values).toEqual({
-      [field.id]: null
+      [field.id]: ''
     })
     // A form with no such field, which a browser never sends, is no answer
     expect(check(frequencyField, field, {}).values).toEqual({
-      [field.id]: null
+      [field.id]: ''
     })
     expect(frequencyField.describe(field, { values: {} })).toEqual({
       label: undefined
     })
-    expect(frequencyField.document(field, null)).toEqual({
+    expect(frequencyField.document(field, '')).toEqual({
       attributes: { reviewFrequencyMonthQuantity: null }
+    })
+    expect(frequencyField.document(field, '12')).toEqual({
+      attributes: { reviewFrequencyMonthQuantity: 12 }
     })
     expect(
       check(frequencyField, field, { [field.id]: '1.5' }).formErrors

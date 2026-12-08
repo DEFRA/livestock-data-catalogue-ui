@@ -62,20 +62,29 @@ export const frequencyField = {
 
   read: (field, values) => values[field.id] ?? '',
 
+  // Always gives the months as text, empty for none, or throws the words of
+  // the problem, which the `any.custom` message shows as they are
   rule: (field) =>
-    Joi.any().custom((answer, helpers) => {
-      const outcome = readFrequency(answer)
+    Joi.any()
+      .custom((answer) => {
+        const outcome = readFrequency(answer)
 
-      if (outcome.status === 'invalid') {
-        return helpers.message(field.messages.NOT_A_WHOLE_NUMBER)
-      }
-      if (outcome.status === 'tooHigh') {
-        return helpers.message(field.messages.REVIEW_FREQUENCY_TOO_HIGH)
-      }
-      return outcome.status === 'valid' ? outcome.months : null
-    }),
+        if (outcome.status === 'invalid') {
+          throw new Error(field.messages.NOT_A_WHOLE_NUMBER)
+        }
+        if (outcome.status === 'tooHigh') {
+          throw new Error(field.messages.REVIEW_FREQUENCY_TOO_HIGH)
+        }
+        return outcome.status === 'valid' ? String(outcome.months) : ''
+      })
+      .messages({ 'any.custom': '{{#error.message}}' }),
 
-  document: (field, value) => ({ attributes: { [field.member]: value } }),
+  // A blank answer removes the old one
+  document: (field, value) => ({
+    attributes: {
+      [field.member]: value === '' ? null : Number.parseInt(value, radix)
+    }
+  }),
 
   view: textFieldView,
 

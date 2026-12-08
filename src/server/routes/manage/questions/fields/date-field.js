@@ -36,19 +36,22 @@ export const dateField = {
 
   read: boxesIn,
 
+  // Always gives the date as text, or throws the words of the problem, which
+  // the `any.custom` message shows as they are
   rule: (field) =>
     Joi.any()
-      .custom((boxes, helpers) => {
+      .custom((boxes) => {
         const outcome = readDate(boxes, field.dateName)
 
         if (outcome.status === 'invalid') {
-          return helpers.message(outcome.message)
+          throw new Error(outcome.message)
         }
         if (outcome.status === 'blank' && field.isRequired) {
-          return helpers.message(`Enter ${field.dateName}`)
+          throw new Error(`Enter ${field.dateName}`)
         }
         return outcome.status === 'valid' ? outcome.iso : ''
       })
+      .messages({ 'any.custom': '{{#error.message}}' })
       .required(),
 
   document: (field, value) => ({

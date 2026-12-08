@@ -13,13 +13,16 @@ describe('#escapeHtml', () => {
 
   test.each([
     [42, '42'],
-    [null, 'null'],
-    [undefined, 'undefined'],
-    [['<a>'], '&lt;a&gt;']
-  ])(
-    'Should make %s text first, so a value that is not text never throws or escapes',
-    (value, expected) => {
-      expect(escapeHtml(value)).toBe(expected)
+    [null, ''],
+    [undefined, '']
+  ])('Should make %s text, and nothing the empty text', (value, expected) => {
+    expect(escapeHtml(value)).toBe(expected)
+  })
+
+  test.each([[{}], [['<a>']], [true], [() => {}]])(
+    'Should refuse %s, which would become "[object Object]" or other text nobody meant',
+    (value) => {
+      expect(() => escapeHtml(value)).toThrow(TypeError)
     }
   )
 })

@@ -127,7 +127,7 @@ export const keywordsField = {
    * sent. Each new one is found or added with `POST /v1/keywords`, a few at a
    * time, so one save never asks for more than a small batch at once.
    */
-  async prepare(field, names, { client, data, included }) {
+  async prepare(_field, names, { client, data, included }) {
     const idByName = new Map(
       relatedResources(data, 'keywords', included)
         .filter(({ attributes }) => typeof attributes?.name === 'string')
@@ -166,7 +166,7 @@ export const keywordsField = {
       .join('\n'),
 
   /** The saved keywords, with those in another language marked (WCAG 3.1.2) */
-  describe(field, { data, included }) {
+  describe(_field, { data, included }) {
     const items = namesOf(data, included)
     return {
       label: items.map(({ text }) => text).join(listSeparator) || undefined,
