@@ -295,6 +295,8 @@ Every response, including error pages, redirects, files and the health check, se
 - `Permissions-Policy`, which turns off the browser features the service doesn't use (camera, microphone, geolocation,
   payment, USB and the others listed in `src/server/plugins/security-headers.js`)
 - `X-Robots-Tag: noindex, nofollow`, because the service is for signed-in staff and has nothing to index
+- a CSRF cookie (`crumb`) that is `HttpOnly` and `SameSite=Strict`, set explicitly in `src/server/plugins/csrf.js`: the
+  token reaches forms from the server-rendered page, not from JavaScript
 - a `Content-Security-Policy` (`src/server/plugins/content-security-policy.js`) that allows only this service's own
   scripts, styles, images, fonts and connections: `connect-src` is `'self'` only, with no `wss` and no `data:`.
   `form-action` is `'self'` and Entra ID's login origin (`https://login.microsoftonline.com`, taken from the sign-in

@@ -21,7 +21,14 @@ export const csrf = {
     cookieOptions: {
       // Only set Secure flag in production (HTTPS).
       // In development (HTTP), Secure cookies won't be sent.
-      isSecure: config.get('isProduction')
+      isSecure: config.get('isProduction'),
+      // The token reaches forms from the server-rendered page (the hidden
+      // `crumb` field), never from JavaScript, so scripts don't need to read
+      // the cookie, and it is only sent on requests from this site. hapi
+      // defaults to both, but they are set here so a change of default can't
+      // weaken them.
+      isHttpOnly: true,
+      isSameSite: 'Strict'
     }
   }
 }
