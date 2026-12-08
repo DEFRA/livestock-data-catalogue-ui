@@ -1,5 +1,5 @@
+import { nameOrUnavailable } from '../admin-names.js'
 import { listPageTitle, listPagination } from '../admin-pages.js'
-import { nameNotAvailable } from '../organisations/organisation-list-view.js'
 import { readDeliveryGroup } from './delivery-group-documents.js'
 import { deliveryGroupFields } from './delivery-group-fields.js'
 import {
@@ -14,10 +14,6 @@ import {
  */
 
 const notGiven = 'Not given'
-
-function organisationName(id, names) {
-  return names.get(id) ?? nameNotAvailable
-}
 
 /**
  * @param {object} options
@@ -39,9 +35,9 @@ export function buildListView({ body, organisationNames, page, message }) {
       return {
         href: deliveryGroupAddress(resource.id),
         name: values.name,
-        organisationName: organisationName(
-          values.organisation,
-          organisationNames
+        organisationName: nameOrUnavailable(
+          organisationNames,
+          values.organisation
         ),
         description: values.description
       }
@@ -62,7 +58,7 @@ export function buildDetailView({ resource, organisationNames, message }) {
   const values = readDeliveryGroup(resource)
   const shown = {
     name: values.name,
-    organisation: organisationName(values.organisation, organisationNames),
+    organisation: nameOrUnavailable(organisationNames, values.organisation),
     description: values.description === '' ? notGiven : values.description
   }
   const address = deliveryGroupAddress(resource.id)

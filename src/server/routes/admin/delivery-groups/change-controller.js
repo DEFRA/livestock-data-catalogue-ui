@@ -11,7 +11,7 @@ import {
 import { deliveryGroupDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
 import { checkForm, formField, revisionField } from '../admin-form.js'
 import { adminOptions } from '../admin-route.js'
-import { conflictErrors } from '../organisations/change-conflict.js'
+import { conflictErrors } from '../change-conflict.js'
 import { finishSave, readDeliveryGroupToChange } from './delivery-group-api.js'
 import {
   changeDocument,

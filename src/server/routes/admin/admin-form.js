@@ -16,6 +16,13 @@ import Joi from 'joi'
 export const formField = Joi.string().allow('')
 
 /**
+ * The API's own rule for a web address (BQ24): `https` or `http`, an ASCII
+ * host, and no spaces. A test compares it with the pinned contract's.
+ */
+export const webAddressPattern =
+  /^https?:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?([/?#][\x21-\x7E]*)?$/
+
+/**
  * The revision a change page was opened at, kept in a hidden field and sent
  * back as `If-Match` (UD6): a whole number from 1, of at most 15 digits.
  */

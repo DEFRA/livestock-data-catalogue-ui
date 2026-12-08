@@ -5,7 +5,7 @@ import { deliveryGroupDocument } from '#/server/common/helpers/catalogue-api/res
 import { dropRecordNames } from '#/server/common/helpers/catalogue-api/record-names.js'
 import { rememberMessage } from '../admin-message.js'
 import { redirectTo } from '../admin-pages.js'
-import { organisationsPath } from '../organisations/organisation-paths.js'
+import { organisationsPath } from '../admin-paths.js'
 import { deliveryGroupsPath } from './delivery-group-paths.js'
 
 /**

@@ -11,10 +11,11 @@ import {
 import { organisationDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
 import { checkForm, formField, revisionField } from '../admin-form.js'
 import { adminOptions } from '../admin-route.js'
-import { conflictErrors } from './change-conflict.js'
+import { conflictErrors } from '../change-conflict.js'
 import {
   allowListsOf,
-  loadOrganisationChoices
+  loadOrganisationChoices,
+  savedChoiceName
 } from './organisation-choices.js'
 import { changeDocument, readOrganisation } from './organisation-documents.js'
 import {
@@ -35,6 +36,8 @@ import { finishSave } from './organisation-saved.js'
  */
 
 const submitText = 'Save organisation'
+const conflictTitle =
+  'Someone else changed this organisation after you opened this page'
 
 function needsOf(field) {
   return {
@@ -110,7 +113,8 @@ async function refusedPage({ error, request, h, field, answer, page }) {
         field,
         answer,
         saved: saved[field.id],
-        choices: page.choices
+        savedLabel: savedChoiceName(field, saved[field.id], page.choices),
+        title: conflictTitle
       })
     : formErrorsFrom(
         error,

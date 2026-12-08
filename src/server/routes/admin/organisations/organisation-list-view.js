@@ -1,3 +1,4 @@
+import { nameOrUnavailable } from '../admin-names.js'
 import { listPagination, listPageTitle } from '../admin-pages.js'
 import { noParent } from './organisation-fields.js'
 import { readOrganisation } from './organisation-documents.js'
@@ -12,16 +13,12 @@ import {
  * there says so, and a code is never shown.
  */
 
-export const nameNotAvailable = 'Name not available'
-
 /**
  * @param {string} parentId - an organisation's ID, or `none`
  * @param {Map<string, string>} names - the names of every organisation
  */
 export function parentName(parentId, names) {
-  return parentId === noParent
-    ? 'None'
-    : (names.get(parentId) ?? nameNotAvailable)
+  return parentId === noParent ? 'None' : nameOrUnavailable(names, parentId)
 }
 
 /**
@@ -29,7 +26,7 @@ export function parentName(parentId, names) {
  * @param {Map<string, string>} typeNames
  */
 export function typeName(code, typeNames) {
-  return typeNames.get(code) ?? nameNotAvailable
+  return nameOrUnavailable(typeNames, code)
 }
 
 /**

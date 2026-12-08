@@ -3,6 +3,7 @@ import {
   relatedOne
 } from '#/server/common/helpers/catalogue-api/json-api.js'
 import { buildMailtoLink } from '#/server/common/helpers/mailto-link.js'
+import { nameNotAvailable } from '../admin-names.js'
 import { listPageTitle, listPagination } from '../admin-pages.js'
 import { findAddress, peopleAddress } from './people-paths.js'
 
@@ -13,7 +14,6 @@ import { findAddress, peopleAddress } from './people-paths.js'
  * copy of them. Where the directory can't answer, the page says so.
  */
 
-const nameNotAvailable = 'Name not available'
 const noLongerInDirectory = 'No longer in Microsoft Entra ID'
 
 function nameOf(person) {

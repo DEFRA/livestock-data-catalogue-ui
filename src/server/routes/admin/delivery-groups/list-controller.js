@@ -8,7 +8,7 @@ import {
   redirectTo
 } from '../admin-pages.js'
 import { adminOptions } from '../admin-route.js'
-import { organisationsPath } from '../organisations/organisation-paths.js'
+import { organisationsPath } from '../admin-paths.js'
 import {
   deliveryGroupsAddress,
   deliveryGroupsPath

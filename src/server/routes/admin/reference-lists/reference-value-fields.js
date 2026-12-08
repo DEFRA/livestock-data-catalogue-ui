@@ -2,8 +2,7 @@ import {
   maxReferenceCodeLength,
   referenceCodePattern
 } from '#/server/common/helpers/catalogue-api/path-patterns.js'
-import { textRule } from '../admin-form.js'
-import { webAddressPattern } from '../organisations/organisation-fields.js'
+import { textRule, webAddressPattern } from '../admin-form.js'
 
 /**
  * The questions on the page to add a reference value (UI-PAGES.md section

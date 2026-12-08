@@ -1,4 +1,6 @@
-import { textRule, choiceRule } from '../admin-form.js'
+import { textRule, choiceRule, webAddressPattern } from '../admin-form.js'
+
+export { webAddressPattern }
 
 /**
  * The questions about an organisation (UI-PAGES.md section 6.2): each field's
@@ -16,10 +18,6 @@ const personalDataHint =
 const parentMessage = 'Select the parent organisation, or select None'
 const parentLabel = 'Parent organisation'
 const typeMessage = 'Select the type of organisation'
-// The API's own rule for a web address (BQ24): `https` or `http`, an ASCII
-// host, and no spaces. A test compares it with the pinned contract's
-export const webAddressPattern =
-  /^https?:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?([/?#][\x21-\x7E]*)?$/
 
 const attributePointer = (name) => `/data/attributes/${name}`
 const relationshipPointers = (name) => [
