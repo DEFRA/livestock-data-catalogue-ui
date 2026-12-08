@@ -7,6 +7,7 @@ import { authPaths } from '#/server/common/constants/auth-paths.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { entraDiscoveryUri } from '#/server/common/helpers/auth/entra.js'
 import { safeReturnPath } from '#/server/common/helpers/auth/return-path.js'
+import { formatDuration } from '#/server/common/helpers/format-duration.js'
 import {
   keepReturnPath,
   takeReturnPath
@@ -200,6 +201,22 @@ export const signedOutController = {
     return h.view('auth/signed-out', {
       pageTitle: 'You have signed out',
       signInPath: authPaths.signIn
+    })
+  }
+}
+
+// Where a user lands when their session has ended without them signing out,
+// because they were idle for too long or reached the absolute limit
+export const timedOutController = {
+  options: {
+    auth: false
+  },
+  handler(_request, h) {
+    return h.view('auth/timed-out', {
+      pageTitle: 'For your security, we signed you out',
+      signInPath: authPaths.signIn,
+      idleTime: formatDuration(config.get('session.cookie.ttl')),
+      absoluteTime: formatDuration(config.get('session.absoluteTtl'))
     })
   }
 }

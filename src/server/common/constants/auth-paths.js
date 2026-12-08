@@ -3,5 +3,6 @@ export const authPaths = {
   callback: '/auth/callback',
   signedIn: '/auth/signed-in',
   signOut: '/auth/sign-out',
-  signedOut: '/auth/signed-out'
+  signedOut: '/auth/signed-out',
+  timedOut: '/auth/timed-out'
 }

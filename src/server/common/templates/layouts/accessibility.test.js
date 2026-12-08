@@ -19,6 +19,7 @@ const pages = [
   { name: 'the accessibility statement', url: '/accessibility-statement' },
   { name: 'the report a problem page', url: '/report-a-problem' },
   { name: 'the signed out page', url: '/auth/signed-out' },
+  { name: 'the timed out page', url: '/auth/timed-out' },
   { name: 'the sign out page', url: '/auth/sign-out' },
   { name: 'the page not found page', url: '/no-such-page', expected: 404 }
 ]

@@ -134,8 +134,13 @@ browser.
 ### Routes that do not need sign-in
 
 `/health`, static assets (`/public/...` and `/favicon.ico`), `/auth/sign-in`, `/auth/callback`, `/auth/signed-out`,
-`/auth/sign-out`, the support pages (`/report-a-problem`, `/accessibility-statement`, `/cookies` and `/privacy`), and
+`/auth/timed-out`, `/auth/sign-out` (the page and the POST, which both need nothing but the CSRF token), the support
+pages (`/report-a-problem`, `/accessibility-statement`, `/cookies` and `/privacy`), and
 error pages. The footer links to the four support pages on every page, so they must work without signing in.
+
+`/auth/timed-out` says "For your security, we signed you out" and why (the idle and absolute limits), and has a
+"Sign in" button. The timeout warning that sends users there before their session ends, and the "We did not save your
+answer" version for a form posted after the limit, come with the timeout warning pull request.
 
 ### Environment variables
 
