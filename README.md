@@ -98,8 +98,9 @@ There is no client secret: the service proves who it is to Entra ID with a short
    `/auth/sign-in?next=%2Fabout`.
 2. `/auth/sign-in` stores the return path in the session store (yar), if it is a path on this service, and sends the
    user to Entra ID. The request uses the authorisation code flow with PKCE and asks for these scopes:
-   `api://<ENTRA_CLIENT_ID>/<ENTRA_API_SCOPE> openid profile email offline_access user.read`. The API scope comes first,
-   so the access token is for the backend API.
+   `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE> openid profile email offline_access user.read`. The API scope is the
+   one the backend API's own App Registration exposes, so it is built from `ENTRA_API_CLIENT_ID`, not `ENTRA_CLIENT_ID`.
+   It comes first, so the access token is for the backend API. `offline_access` gets a refresh token.
 3. Entra ID sends the user back to `/auth/callback`. When deployed this is a form POST (`form_post`). The service checks
    the state and PKCE values, exchanges the code for tokens and creates a session under a new random ID. The user's
    details and tokens are stored server-side in Redis, and the browser gets a cookie holding only the session ID.
@@ -129,8 +130,9 @@ browser.
 | Name                                  | Purpose                                                                                                                                     | Default                                              | Required      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------- |
 | `ENTRA_TENANT_ID`                     | Entra ID tenant (directory) ID. Used to find Entra ID at `https://login.microsoftonline.com/<tenant>/v2.0/.well-known/openid-configuration` | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_CLIENT_ID`                     | Application (client) ID of the App Registration shared with the backend                                                                     | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_API_SCOPE`                     | Name of the API scope the App Registration exposes for the backend                                                                          | `access_as_user`                                     | No            |
+| `ENTRA_CLIENT_ID`                     | Application (client) ID of this service's own App Registration. The backend checks it as the token's `azp` claim                            | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_API_CLIENT_ID`                 | Application (client) ID of the backend API's App Registration, which exposes the API scope the UI asks for                                  | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_API_SCOPE`                     | Name of the API scope the backend API's App Registration exposes, requested as `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE>`              | `access_as_user`                                     | No            |
 | `APP_BASE_URL`                        | Public address of this service, used for the callback and signed-out addresses. Must use `https://` in production                           | `http://localhost:3000` locally, none in production  | In production |
 | `ENTRA_RESPONSE_MODE`                 | How Entra ID returns the sign-in response: `form_post` or `query`                                                                           | `form_post` in production, `query` locally           | No            |
 | `ENTRA_TOKEN_PROVIDER`                | Where the federated credential token comes from: `web-identity` or `mock`. Production refuses `mock`                                        | `web-identity` in production, `mock` locally         | No            |
@@ -143,7 +145,7 @@ browser.
 | `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                      | 4 hours                                              | No            |
 
 In production (`NODE_ENV=production`, which includes every CDP environment) the service refuses to start if
-`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `APP_BASE_URL` or `SESSION_COOKIE_PASSWORD` is missing, if `APP_BASE_URL`
+`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL` or `SESSION_COOKIE_PASSWORD` is missing, if `APP_BASE_URL`
 doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOKIE_SECURE` or
 `ENTRA_STATE_COOKIE_SECURE` is `false`. The error names the variables but never prints their values.
 
@@ -151,7 +153,7 @@ doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOK
 
 ### CDP configuration
 
-- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID` and `APP_BASE_URL` for each environment in the CDP Portal. They aren't
+- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID` and `APP_BASE_URL` for each environment in the CDP Portal. They aren't
   secrets. For dev, `APP_BASE_URL` is `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`.
 - Make sure `SESSION_COOKIE_PASSWORD` is set as a secret for each environment in the CDP Portal (Secrets tab) before
   deploying. The service won't start without it.
@@ -168,21 +170,34 @@ doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOK
 
 ### App Registration settings
 
-The UI needs these on the App Registration it shares with the backend. Use the `O365_DefraDev` tenant for local and
-lower environments and the `Defra` tenant for higher environments, including production; CCoE makes the changes.
+There are 2 App Registrations, as in the backend's README: the UI's, which this service signs users in with
+(`ENTRA_CLIENT_ID`), and the backend API's, which exposes the API scope and holds the app roles (`ENTRA_API_CLIENT_ID`).
+Use the `O365_DefraDev` tenant for local and lower environments and the `Defra` tenant for higher environments,
+including production; CCoE makes the changes.
+
+On the UI's App Registration (`ENTRA_CLIENT_ID`):
 
 - Web redirect URIs, for each environment: `<APP_BASE_URL>/auth/callback` and `<APP_BASE_URL>/auth/signed-out`. For
   dev: `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud/auth/callback` and
   `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud/auth/signed-out`.
-- An exposed API scope named `ENTRA_API_SCOPE` (default `access_as_user`), with the Application ID URI
-  `api://<ENTRA_CLIENT_ID>`.
-- The Microsoft Graph `User.Read` delegated permission, with admin consent. Without it users can't finish signing in.
-- The app roles `Administrator`, `DataSteward` and `DataOwner`. The service stores the user's roles but doesn't check
-  them yet, so anyone Entra ID lets sign in can use every page.
+- The API permission for the backend API's scope (`ENTRA_API_SCOPE`, default `access_as_user`), with admin consent.
+- The Microsoft Graph `offline_access`, `openid`, `profile`, `email` and `User.Read` delegated permissions, with admin
+  consent. Without `User.Read` users can't finish signing in, and without `offline_access` there is no refresh token.
+- A federated credential for each environment (see [CDP configuration](#cdp-configuration)).
 - "Assignment required" turned on for the Enterprise Application, with only the staff (or security groups) who need
   the catalogue assigned. Without it, any account in the tenant, including guest accounts, can sign in.
 - The optional `login_hint` claim in the ID token, so sign-out can skip Entra ID's account picker.
 - No front-channel logout URL: the service doesn't support it yet.
+
+On the backend API's App Registration (`ENTRA_API_CLIENT_ID`):
+
+- An exposed API scope named `ENTRA_API_SCOPE` (default `access_as_user`), with the Application ID URI
+  `api://<ENTRA_API_CLIENT_ID>`, and consent "Admins only".
+- The UI's App Registration as the scope's only authorised client application.
+- The app roles. The UI doesn't read them from the ID token, which won't carry them, so it doesn't store roles in the
+  session. The backend checks them, and `GET /v1/me` tells the UI which roles the user has.
+
+The backend's `ENTRA_ALLOWED_CLIENT_IDS` holds the same value as this service's `ENTRA_CLIENT_ID`.
 
 ### Signing in locally
 
@@ -196,7 +211,7 @@ Vite development server's asset route also needs sign-in.
 
 ### Personal data
 
-While a user is signed in, Redis holds their Entra ID object ID, name, email address, app roles, login hint, and
+While a user is signed in, Redis holds their Entra ID object ID, name, email address, login hint, and
 access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the session was last saved, and deleted when
 the user signs out. Logs never contain tokens, names, email addresses or object IDs.
 

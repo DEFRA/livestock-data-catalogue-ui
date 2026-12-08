@@ -301,14 +301,21 @@ export const config = convict({
       env: 'ENTRA_TENANT_ID'
     },
     clientId: {
-      doc: 'Application (client) ID of the Entra ID App Registration shared with the backend. Required in production',
+      doc: "Application (client) ID of this service's own Entra ID App Registration. The backend checks it as the azp claim. Required in production",
       format: guidFormat,
       nullable: true,
       default: isProduction ? null : placeholderEntraId,
       env: 'ENTRA_CLIENT_ID'
     },
+    apiClientId: {
+      doc: "Application (client) ID of the backend API's Entra ID App Registration, which exposes the API scope. Required in production",
+      format: guidFormat,
+      nullable: true,
+      default: isProduction ? null : placeholderEntraId,
+      env: 'ENTRA_API_CLIENT_ID'
+    },
     apiScope: {
-      doc: 'Name of the API scope the App Registration exposes for the backend, requested as api://<client ID>/<scope>',
+      doc: "Name of the API scope the backend API's App Registration exposes, requested as api://<API client ID>/<scope>",
       format: scopeNameFormat,
       default: 'access_as_user',
       env: 'ENTRA_API_SCOPE'
@@ -374,6 +381,7 @@ function findProductionProblems(appConfig) {
   const requiredVariables = {
     ENTRA_TENANT_ID: authConfig.tenantId,
     ENTRA_CLIENT_ID: authConfig.clientId,
+    ENTRA_API_CLIENT_ID: authConfig.apiClientId,
     APP_BASE_URL: authConfig.externalBaseUrl,
     SESSION_COOKIE_PASSWORD: appConfig.get('session.cookie.password')
   }

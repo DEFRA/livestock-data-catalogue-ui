@@ -39,7 +39,7 @@ export const authOidc = {
       externalBaseUrl: authConfig.externalBaseUrl,
       loginCallbackUri: authPaths.callback,
       responseMode: authConfig.responseMode,
-      scope: entraScope(authConfig.clientId, authConfig.apiScope),
+      scope: entraScope(authConfig.apiClientId, authConfig.apiScope),
       authProvider: createTokenProvider(
         authConfig.tokenProvider,
         authConfig.federatedCredentialAudience

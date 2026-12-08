@@ -379,7 +379,6 @@ describe('Signing in with Microsoft Entra ID', () => {
         id: fakeUserId,
         displayName: 'Test User',
         email: 'test.user@example.com',
-        roles: ['DataSteward'],
         loginHint: 'fake-login-hint',
         accessToken: 'fake-access-token',
         refreshToken: 'fake-refresh-token',
@@ -387,13 +386,15 @@ describe('Signing in with Microsoft Entra ID', () => {
       })
     })
 
-    test('stores no roles when the user has none', async () => {
-      oidc.callback.mockResolvedValue(fakeCredentials({ roles: undefined }))
+    test('stores no roles, even when the ID token has them', async () => {
+      oidc.callback.mockResolvedValue(
+        fakeCredentials({ roles: ['DataSteward'] })
+      )
       const saveSession = vi.spyOn(server.userSessionCache, 'set')
 
       await postCallback(server)
 
-      expect(saveSession.mock.calls[0][1].roles).toEqual([])
+      expect(saveSession.mock.calls[0][1]).not.toHaveProperty('roles')
     })
 
     test('starts a new session store after sign in so an earlier one cannot be reused', async () => {
@@ -508,7 +509,7 @@ describe('Signing in with Microsoft Entra ID', () => {
       ).toContain('Sign out')
     })
 
-    test('stay signed in with new tokens and roles when their access token is refreshed', async () => {
+    test('stay signed in with new tokens, and no roles, when their access token is refreshed', async () => {
       const saveSession = vi.spyOn(server.userSessionCache, 'set')
       const { jar } = await signIn(server)
       const [sessionId] = saveSession.mock.calls[0]
@@ -534,13 +535,14 @@ describe('Signing in with Microsoft Entra ID', () => {
       })
 
       expect(response.statusCode).toBe(statusCodes.ok)
-      expect(await server.userSessionCache.get(sessionId)).toMatchObject({
+      const refreshedSession = await server.userSessionCache.get(sessionId)
+      expect(refreshedSession).toMatchObject({
         id: fakeUserId,
-        roles: ['DataOwner'],
         accessToken: 'fake-refreshed-access-token',
         refreshToken: 'fake-refreshed-refresh-token',
         expiresAt: expect.any(String)
       })
+      expect(refreshedSession).not.toHaveProperty('roles')
     })
 
     test('keep their details and refresh token when a refresh returns only a new access token', async () => {
@@ -562,7 +564,6 @@ describe('Signing in with Microsoft Entra ID', () => {
       expect(await server.userSessionCache.get(sessionId)).toMatchObject({
         id: fakeUserId,
         displayName: 'Test User',
-        roles: ['DataSteward'],
         accessToken: 'fake-refreshed-access-token',
         refreshToken: 'fake-refresh-token',
         expiresAt: null
