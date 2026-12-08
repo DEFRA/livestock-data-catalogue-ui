@@ -78,24 +78,19 @@ export const searchApiFields = {
 
 /**
  * Where the API's errors about registering are shown, for `formErrorsFrom`: a
- * person already registered is shown on the list of people found, because
- * that is where they were chosen; a problem with the organisation on the
- * organisation question.
- * @param {string} name - the person's name, for "[Name] is already registered"
- * @returns {Record<string, object>}
+ * problem with the organisation, on the organisation question. A person who is
+ * already registered, or no longer in Microsoft Entra ID, is a page that
+ * explains, not an error on a question.
  */
-export function registerApiFields(name) {
-  const organisation = {
-    id: organisationFieldId,
-    messages: {
-      REQUIRED: selectOrganisation,
-      UNKNOWN_ORGANISATION: selectOrganisation
-    }
+const organisationErrors = {
+  id: organisationFieldId,
+  messages: {
+    REQUIRED: selectOrganisation,
+    UNKNOWN_ORGANISATION: selectOrganisation
   }
+}
 
-  return {
-    '/data/attributes/entraObjectId': { id: personFieldId, values: { name } },
-    '/data/relationships/organisation': organisation,
-    '/data/relationships/organisation/data': organisation
-  }
+export const registerApiFields = {
+  '/data/relationships/organisation': organisationErrors,
+  '/data/relationships/organisation/data': organisationErrors
 }

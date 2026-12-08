@@ -54,13 +54,13 @@ describe('People fields', () => {
     expect(searchApiFields['/data/attributes/searchText'].id).toBe('name')
   })
 
-  test('Should show "[Name] is already registered" on the person, and a problem with the organisation on the organisation', () => {
-    const fields = registerApiFields('Example Person')
+  test('Should show a problem with the organisation on the organisation, and nothing about the person on a question', () => {
+    const fields = registerApiFields
 
-    expect(fields['/data/attributes/entraObjectId']).toEqual({
-      id: 'entraObjectId',
-      values: { name: 'Example Person' }
-    })
+    expect(Object.keys(fields)).toEqual([
+      '/data/relationships/organisation',
+      '/data/relationships/organisation/data'
+    ])
     expect(fields['/data/relationships/organisation'].id).toBe('organisation')
     expect(fields['/data/relationships/organisation/data'].id).toBe(
       'organisation'

@@ -12,7 +12,9 @@
 
       <p class="govuk-body">{{ explanation }}</p>
 
-      <p class="govuk-body"><a class="govuk-link" href="{{ linkHref }}">{{ linkText }}</a></p>
+      {% for link in links %}
+        <p class="govuk-body"><a class="govuk-link" href="{{ link.href }}">{{ link.text }}</a></p>
+      {% endfor %}
     </div>
   </div>
 {% endblock %}

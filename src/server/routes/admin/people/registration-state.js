@@ -1,21 +1,27 @@
 /**
  * What the administrator's registration of a person keeps between pages
  * (UI-PAGES.md section 6.4, UD10, UD23), in their server-side session and
- * nowhere else:
+ * nowhere else, and no more than the next page needs:
  *
- * - the name they typed, and the people Microsoft Entra ID found, with their
- *   Object IDs, names and email addresses, from the search until the person is
- *   registered, a new search replaces them, or the session ends (signing out
- *   or in resets it). The chosen person must be one of these, so an Object ID
- *   in a form is never trusted on its own;
- * - the name of the person just registered, for the outcome page, which shows
- *   it once.
+ * - from the search to the choice: the name they typed, and the people
+ *   Microsoft Entra ID found, with their Object IDs, names and email
+ *   addresses. The chosen person must be one of these, so an Object ID in a
+ *   form is never trusted on its own;
+ * - from the choice to the registration: only the person chosen, with their
+ *   Object ID and name. The search and the other people found are forgotten
+ *   as soon as one is chosen;
+ * - after registering: the name of the person just registered, for the outcome
+ *   page, which shows it once.
  *
- * The name goes from the browser to the UI in a POST form and from the UI to
- * the API in a POST body, so it is in no address and no log.
+ * Starting a new search, reaching the page to find someone, registering, and a
+ * person who can't be registered all forget what came before, and the session
+ * ends with signing out or in. The name goes from the browser to the UI in a
+ * POST form and from the UI to the API in a POST body, so it is in no address
+ * and no log.
  */
 
 const searchKey = 'peopleSearch'
+const chosenKey = 'personChosen'
 const registeredKey = 'personRegistered'
 
 /**
@@ -34,20 +40,22 @@ function isFoundPerson(person) {
 }
 
 /**
- * Keeps the words typed and the people found, in place of any earlier search.
+ * Keeps the words typed and the people found, in place of anything kept
+ * before.
  * @param {import('@hapi/hapi').Request} request
  * @param {object} search
  * @param {string} search.searchText
  * @param {FoundPerson[]} search.results
  */
 export function rememberSearch(request, { searchText, results }) {
-  request.yar.set(searchKey, { searchText, results, chosenId: null })
+  request.yar.clear(chosenKey)
+  request.yar.set(searchKey, { searchText, results })
 }
 
 /**
  * The search kept for this user, or null when there is none.
  * @param {import('@hapi/hapi').Request} request
- * @returns {{ searchText: string, results: FoundPerson[], chosenId: string|null }|null}
+ * @returns {{ searchText: string, results: FoundPerson[] }|null}
  */
 export function readSearch(request) {
   const search = request.yar.get(searchKey)
@@ -56,43 +64,59 @@ export function readSearch(request) {
     Array.isArray(search.results) &&
     search.results.every(isFoundPerson)
 
-  return isUsable ? { ...search, chosenId: search.chosenId ?? null } : null
+  return isUsable
+    ? { searchText: search.searchText, results: search.results }
+    : null
 }
 
 /**
- * Keeps which of the people found the user chose. Only one of them can be
- * chosen: anything else keeps no choice.
+ * Keeps which of the people found the user chose, and only that person: the
+ * search and the others are forgotten. Anyone who wasn't found keeps nothing.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} id - an Object ID
  */
 export function rememberChoice(request, id) {
-  const search = readSearch(request)
-  if (search === null) {
+  const person = readSearch(request)?.results.find(
+    (candidate) => candidate.id === id
+  )
+  if (person === undefined) {
     return
   }
 
-  const isFound = search.results.some((person) => person.id === id)
-  request.yar.set(searchKey, { ...search, chosenId: isFound ? id : null })
+  request.yar.clear(searchKey)
+  request.yar.set(chosenKey, { id: person.id, name: person.name })
 }
 
 /**
- * The person the user chose from the people found, or null.
+ * The person the user chose, or null.
  * @param {import('@hapi/hapi').Request} request
- * @returns {FoundPerson|null}
+ * @returns {{ id: string, name: string }|null}
  */
 export function readChosen(request) {
-  const search = readSearch(request)
-  return search?.results.find((person) => person.id === search.chosenId) ?? null
+  const chosen = request.yar.get(chosenKey)
+  return typeof chosen?.id === 'string' && typeof chosen.name === 'string'
+    ? { id: chosen.id, name: chosen.name }
+    : null
 }
 
 /**
- * Forgets the search and keeps the name of the person registered, for the
- * outcome page to show once.
+ * Forgets the search and the person chosen: when the user starts again, or
+ * the person can't be registered and what was found is out of date.
+ * @param {import('@hapi/hapi').Request} request
+ */
+export function forgetPeople(request) {
+  request.yar.clear(searchKey)
+  request.yar.clear(chosenKey)
+}
+
+/**
+ * Forgets the search and the person chosen, and keeps the name of the person
+ * registered, for the outcome page to show once.
  * @param {import('@hapi/hapi').Request} request
  * @param {string} name
  */
 export function rememberRegistered(request, name) {
-  request.yar.clear(searchKey)
+  forgetPeople(request)
   request.yar.set(registeredKey, { name })
 }
 
@@ -105,13 +129,4 @@ export function rememberRegistered(request, name) {
 export function takeRegistered(request) {
   const registered = request.yar.get(registeredKey, true)
   return typeof registered?.name === 'string' ? registered.name : null
-}
-
-/**
- * Forgets the search, for when the person can't be registered (not in the
- * directory any more) and the results are out of date.
- * @param {import('@hapi/hapi').Request} request
- */
-export function forgetSearch(request) {
-  request.yar.clear(searchKey)
 }

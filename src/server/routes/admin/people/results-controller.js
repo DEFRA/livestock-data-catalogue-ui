@@ -10,7 +10,7 @@ const resultsTitle = 'Choose the person'
 // The most the API returns from one search. At the limit there may be more
 export const maxDirectoryMatches = 25
 
-function radiosFor(search, { fieldErrors, chosenId }) {
+function radiosFor(search, { fieldErrors }) {
   return {
     idPrefix: personFieldId,
     name: personFieldId,
@@ -24,7 +24,6 @@ function radiosFor(search, { fieldErrors, chosenId }) {
     items: search.results.map(({ id, name, emailAddress }) => ({
       value: id,
       text: name,
-      checked: id === chosenId,
       ...(emailAddress ? { hint: { text: emailAddress } } : {})
     })),
     ...(fieldErrors ? { errorMessage: fieldErrors[personFieldId] } : {})
@@ -41,22 +40,20 @@ function radiosFor(search, { fieldErrors, chosenId }) {
  * @param {NonNullable<ReturnType<typeof readSearch>>} page.search
  * @param {import('../admin-form.js').FormErrors|null} page.formErrors
  */
-export function showResults(h, { search, formErrors }) {
+function showResults(h, { search, formErrors }) {
+  const hasResults = search.results.length > 0
   const view = h.view('admin/people/results', {
     pageTitle: resultsTitle,
     hasErrors: formErrors !== null,
     errorSummary: formErrors?.errorSummary ?? [],
     searchText: search.searchText,
-    hasResults: search.results.length > 0,
+    hasResults,
     isLimited: search.results.length >= maxDirectoryMatches,
     maxMatches: maxDirectoryMatches,
     formAction: resultsAddress,
     backHref: findAddress,
     findHref: findAddress,
-    radios: radiosFor(search, {
-      fieldErrors: formErrors?.fieldErrors,
-      chosenId: search.chosenId
-    })
+    radios: radiosFor(search, { fieldErrors: formErrors?.fieldErrors })
   })
   return formErrors ? view.code(statusCodes.badRequest) : view
 }

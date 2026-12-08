@@ -1,6 +1,6 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { CatalogueApiError } from '#/server/common/helpers/catalogue-api/errors.js'
-import { findAddress } from './people-paths.js'
+import { findAddress, peopleAddress } from './people-paths.js'
 
 /**
  * What the user sees when Microsoft Entra ID can't help (UI-PAGES.md sections
@@ -60,8 +60,31 @@ export function notInDirectoryPage(h) {
       heading: notInDirectoryTitle,
       explanation:
         'They may have left Defra, or their account may have changed. Nobody has been registered.',
-      linkText: 'Find a person',
-      linkHref: findAddress
+      links: [{ text: 'Find a person', href: findAddress }]
     })
     .code(statusCodes.unprocessableEntity)
+}
+
+/**
+ * The refusal page for a person who is registered already, whom the user chose
+ * from the people found: there is nothing to correct on a form, and what was
+ * found is forgotten, so the page links to find someone else, or to the list.
+ * @param {import('@hapi/hapi').ResponseToolkit} h
+ * @param {string} name - the person's name
+ */
+export function alreadyRegisteredPage(h, name) {
+  const heading = `${name} is already registered`
+
+  return h
+    .view('admin/people/refusal', {
+      pageTitle: heading,
+      heading,
+      explanation:
+        'You do not need to register them again. They can already be chosen as a data owner, data steward, creator or reviewer.',
+      links: [
+        { text: 'Find another person', href: findAddress },
+        { text: 'Go to people', href: peopleAddress }
+      ]
+    })
+    .code(statusCodes.conflict)
 }

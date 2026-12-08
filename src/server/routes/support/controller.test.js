@@ -510,7 +510,7 @@ describe('Support pages', () => {
         'The list of registered people shows each person’s name, email address and organisation to catalogue administrators.'
       )
       expect(content).toContain(
-        'the name typed, and the name, email address and object ID of each person found, are kept on our servers in the administrator’s session, until the person is registered, a new search replaces them, or the session ends, which is at most 4 hours after the administrator last uses the service. They are deleted when the administrator signs out.'
+        'the name typed, and the name, email address and object ID of each person found, are kept on our servers in the administrator’s session until the administrator chooses one of them. Then only the chosen person’s name and object ID are kept, and the rest are deleted. They are kept until the person is registered, the administrator starts a new search, or the session ends, which is at most 4 hours after the administrator last uses the service. They are deleted when the administrator signs out.'
       )
       expect(content).toContain(
         'The name of the person who has just been registered is kept until the confirmation page has been shown once. Our own logs do not hold them.'

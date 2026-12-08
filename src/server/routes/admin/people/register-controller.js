@@ -7,6 +7,7 @@ import { redirectTo } from '../admin-pages.js'
 import { adminOptions } from '../admin-route.js'
 import { loadOrganisationChoices } from '../organisations/organisation-choices.js'
 import {
+  alreadyRegisteredPage,
   directoryUnavailablePage,
   isDirectoryUnavailable,
   notInDirectoryPage
@@ -14,7 +15,6 @@ import {
 import {
   organisationFieldId,
   organisationRule,
-  personFieldId,
   registerApiFields
 } from './people-fields.js'
 import {
@@ -25,14 +25,14 @@ import {
   resultsAddress
 } from './people-paths.js'
 import {
-  forgetSearch,
+  forgetPeople,
   readChosen,
   readSearch,
   rememberRegistered
 } from './registration-state.js'
-import { showResults } from './results-controller.js'
 
 const notInDirectoryCode = 'PERSON_NOT_IN_DIRECTORY'
+const alreadyRegisteredCode = 'PERSON_ALREADY_REGISTERED'
 const asksForOrganisations = { types: false, parents: true }
 const addOrganisationAddress = '/admin/organisations/add'
 
@@ -43,7 +43,7 @@ function showRegister(h, { person, organisations, formErrors }) {
     hasErrors: formErrors !== null,
     errorSummary: formErrors?.errorSummary ?? [],
     formAction: registerAddress,
-    backHref: resultsAddress,
+    backHref: findAddress,
     hasOrganisations: organisations.length > 0,
     addOrganisationHref: addOrganisationAddress,
     radios: {
@@ -102,37 +102,35 @@ function registrationDocument(entraObjectId, organisationId) {
 
 /**
  * What to show when the API refused the registration. The directory being
- * unreachable and the person having left it are pages, not field errors, and
- * nobody has been registered in either case. A person who is already
- * registered is shown against the people found, where they were chosen.
- * Anything the page didn't expect is rethrown, as the problem page.
+ * unreachable, the person having left it and the person already being
+ * registered are pages that explain, not field errors: nothing on the form is
+ * wrong, and nobody has been registered by this save. What was found is
+ * forgotten when it is out of date. A problem with the organisation shows on
+ * its question. Anything the page didn't expect is rethrown, as the problem
+ * page.
  */
 function refusedPage({ error, request, h, person, organisations }) {
   if (isDirectoryUnavailable(error)) {
     return directoryUnavailablePage(request, h, error)
   }
   if (error instanceof CatalogueApiError && error.hasCode(notInDirectoryCode)) {
-    forgetSearch(request)
+    forgetPeople(request)
     return notInDirectoryPage(h)
   }
+  if (
+    error instanceof CatalogueApiError &&
+    error.hasCode(alreadyRegisteredCode)
+  ) {
+    forgetPeople(request)
+    return alreadyRegisteredPage(h, person.name)
+  }
 
-  const formErrors = formErrorsFrom(error, registerApiFields(person.name))
+  const formErrors = formErrorsFrom(error, registerApiFields)
   if (!formErrors) {
     throw error
   }
 
-  const personError = formErrors.fieldErrors[personFieldId]
-  return personError
-    ? showResults(h, {
-        search: readSearch(request),
-        formErrors: {
-          errorSummary: formErrors.errorSummary.filter(
-            ({ href }) => href === `#${personFieldId}`
-          ),
-          fieldErrors: { [personFieldId]: personError }
-        }
-      })
-    : showRegister(h, { person, organisations, formErrors })
+  return showRegister(h, { person, organisations, formErrors })
 }
 
 /**

@@ -15,7 +15,7 @@ import {
   peopleAddress,
   resultsAddress
 } from './people-paths.js'
-import { rememberSearch } from './registration-state.js'
+import { forgetPeople, rememberSearch } from './registration-state.js'
 
 const findTitle = 'Find a person in Microsoft Entra ID'
 const nameFieldId = 'name'
@@ -55,7 +55,9 @@ export const findPageController = {
   method: 'GET',
   path: findAddress,
   options: adminOptions(),
-  handler(_request, h) {
+  handler(request, h) {
+    // Starting again: nothing found or chosen before is kept
+    forgetPeople(request)
     return showForm(h, { value: '', formErrors: null })
   }
 }

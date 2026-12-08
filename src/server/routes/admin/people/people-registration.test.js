@@ -593,6 +593,38 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
     })
+
+    test('Should forget the other people found as soon as one is chosen', async () => {
+      const { browser } = await searched()
+      await browser.post(resultsAddress, { entraObjectId: objectId })
+
+      const results = await browser.get(resultsAddress)
+      const another = await browser.post(resultsAddress, {
+        entraObjectId: otherObjectId
+      })
+      const register = await browser.get(registerAddress)
+
+      expect(results.response.headers.location).toBe(findAddress)
+      expect(another.response.headers.location).toBe(findAddress)
+      expect(register.response.statusCode).toBe(statusCodes.ok)
+      expect(register.response.payload).toContain(personName)
+      expect(register.response.payload).not.toContain(
+        'distinctive.person.two@example.gov.uk'
+      )
+    })
+
+    test('Should forget the people found, and the person chosen, when the page to find someone is opened', async () => {
+      const found = await searched()
+      const earlier = await found.browser.get(findAddress)
+      const results = await found.browser.get(resultsAddress)
+      const browser = await chosen()
+      await browser.get(findAddress)
+      const register = await browser.get(registerAddress)
+
+      expect(earlier.response.statusCode).toBe(statusCodes.ok)
+      expect(results.response.headers.location).toBe(findAddress)
+      expect(register.response.headers.location).toBe(findAddress)
+    })
   })
 
   describe('Which organisation does the person work for', () => {
@@ -622,7 +654,7 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       expect(labels).toEqual(['Example Department', 'Example Agency'])
       expect($('input[name="organisation"]:checked')).toHaveLength(0)
       expect(normalise($('button.govuk-button').text())).toBe('Register person')
-      expect($('.govuk-back-link').attr('href')).toBe(resultsAddress)
+      expect($('.govuk-back-link').attr('href')).toBe(findAddress)
     })
 
     test('Should never put the Object ID in the form, so a form cannot change who is registered', async () => {
@@ -780,7 +812,7 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       expect(registrations()).toHaveLength(0)
     })
 
-    test('Should show "[Name] is already registered" on the people found, with the person chosen', async () => {
+    test('Should show a page, not an error message, when the person is already registered, and forget them', async () => {
       stubApi({
         'POST /v1/people': () =>
           fieldErrorAnswer(
@@ -796,12 +828,27 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
         organisation: ids.agency
       })
 
-      expect(response.statusCode).toBe(statusCodes.badRequest)
-      expect(normalise($('h1').text())).toBe('Choose the person')
-      expect(errorSummaryOf($)).toEqual([
-        [`${personName} is already registered`, '#entraObjectId']
-      ])
-      expect($('input[name="entraObjectId"]:checked').val()).toBe(objectId)
+      expect(response.statusCode).toBe(statusCodes.conflict)
+      expect($('title').text()).toContain(
+        `${personName} is already registered – Livestock`
+      )
+      expect(normalise($('h1').text())).toBe(
+        `${personName} is already registered`
+      )
+      expect(normalise($('main p').first().text())).toBe(
+        'You do not need to register them again. They can already be chosen as a data owner, data steward, creator or reviewer.'
+      )
+      expect($('main a[href="/admin/people/find"]').text()).toBe(
+        'Find another person'
+      )
+      expect($('main a[href="/admin/people"]').text()).toBe('Go to people')
+      expect($('.govuk-error-summary')).toHaveLength(0)
+      expect(
+        (await browser.get(registerAddress)).response.headers.location
+      ).toBe(findAddress)
+      expect(
+        (await browser.get(resultsAddress)).response.headers.location
+      ).toBe(findAddress)
       await expectNoAccessibilityViolations(response.payload)
     })
 

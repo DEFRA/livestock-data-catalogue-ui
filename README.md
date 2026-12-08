@@ -294,10 +294,12 @@ privacy notice says so.
 
 A catalogue administrator who registers a person (U12) is the one exception to "no copy": the name they type to find
 someone, and the Object ID, name and email address of each person Microsoft Entra ID found (at most 25), are kept in their
-server-side session, until the person is registered, a new search replaces them, or the session ends (signing out or in
-resets it), and the name of the person just registered until the confirmation page has shown it once. They are never in an
-address (the name goes in a POST form to the UI and in a POST body to the API), never in a log, and the chosen Object ID
-is always one of those kept, never one from a form. The privacy notice says so.
+server-side session only until they choose one. Then only the chosen person's Object ID and name are kept (no email
+address, and none of the others), until the person is registered, a new search or opening the page to find someone
+forgets them, or the session ends (signing out or in resets it). The name of the person just registered is kept until the
+confirmation page has shown it once. They are never in an address (the name goes in a POST form to the UI and in a POST
+body to the API), never in a log, and the chosen Object ID is always one of those kept, never taken from a form alone. The
+privacy notice says so.
 
 The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
 so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
@@ -746,11 +748,12 @@ questions, their words and their checks are in `organisation-fields.js`.
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
   most 25 people (the page asks for more of the name when it gets 25). The name must be 2 to 100 characters, in Unicode
   NFC, of the characters the API accepts (a test compares the pattern with the pinned contract). The people found are
-  kept in the user's session (`registration-state.js`, see [Personal data](#personal-data)): the chosen Object ID has to
-  be one of them, and it is never in a form. Registering sends `POST /v1/people`. `DIRECTORY_UNAVAILABLE` (on the search
+  kept in the user's session (`registration-state.js`, see [Personal data](#personal-data)) only until one is chosen,
+  which has to be one of them; then only that person's Object ID and name are kept. Opening the page to find someone, or a
+  new search, forgets both. Registering sends `POST /v1/people`. `DIRECTORY_UNAVAILABLE` (on the search
   or on registering) is the problem page with "We could not reach Microsoft Entra ID. Nobody has been registered. Try
-  again later." and status 503; `PERSON_NOT_IN_DIRECTORY` is a page that explains it (status 422, no error summary) and
-  forgets the search; `PERSON_ALREADY_REGISTERED` is "[Name] is already registered" on the people found. The outcome page
+  again later." and status 503; `PERSON_NOT_IN_DIRECTORY` and `PERSON_ALREADY_REGISTERED` are pages that explain them
+  (status 422 and 409, no error summary, because nothing on the form is wrong) and forget the person. The outcome page
   takes its panel title from the session, shows once, and otherwise sends the user to the list.
 - **Matches show no organisation.** The directory search gives only a person's Object ID, name and email address
   (`DirectoryUser` in the contract), so the matches have the name and the email address; the organisation is chosen on the
