@@ -890,6 +890,8 @@ describe('The keywords kind (UI-PAGES.md section 5.5, S14, REG-AC-046)', () => {
 describe('The registry of kinds', () => {
   test('Should give each type of question its kind', () => {
     expect(Object.keys(fieldKinds).sort()).toEqual([
+      'address',
+      'bytes',
       'checkboxes',
       'date',
       'frequency',
