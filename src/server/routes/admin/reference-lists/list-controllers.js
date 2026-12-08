@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { getReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'
+import { readReferenceListFresh } from '#/server/common/helpers/catalogue-api/reference-data.js'
 import { adminOptions } from '../admin-route.js'
 import { takeMessage } from '../admin-message.js'
 import {
@@ -13,9 +13,10 @@ import { buildListView, buildOverviewView } from './reference-list-view.js'
 
 /**
  * Every reference list, with how many values it has and whether values can be
- * added (UI-PAGES.md section 6.5). The lists are kept for 5 minutes in each
- * instance's memory (UD11), so this makes few calls to the API, and the 16 it
- * needs are asked for at the same time.
+ * added (UI-PAGES.md section 6.5). An administrator always sees the latest
+ * values, so the lists are read from the API, not from the 5-minute memory
+ * cache that every other page uses (UD11), and the 16 are asked for at the
+ * same time.
  */
 export const referenceListsController = {
   method: 'GET',
@@ -26,7 +27,7 @@ export const referenceListsController = {
     const lists = await Promise.all(
       referenceListPages.map(async (page) => ({
         page,
-        count: (await getReferenceList(client, page.key)).length
+        count: (await readReferenceListFresh(client, page.key)).length
       }))
     )
 
@@ -47,7 +48,7 @@ export const referenceListController = {
   }),
   async handler(request, h) {
     const page = pageForSlug(request.params.list)
-    const values = await getReferenceList(request.catalogueApi, page.key)
+    const values = await readReferenceListFresh(request.catalogueApi, page.key)
 
     return h.view(
       'admin/reference-lists/list',

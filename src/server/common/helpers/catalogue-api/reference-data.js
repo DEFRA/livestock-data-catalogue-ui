@@ -63,6 +63,12 @@ function readValues(body) {
   )
 }
 
+function assertReferenceList(name) {
+  if (!Object.hasOwn(referenceLists, name)) {
+    throw new TypeError(`${String(name)} is not a reference list`)
+  }
+}
+
 async function fetchList(client, name) {
   const { body, cacheControl } = await client.get(referenceLists[name], {
     schema: referenceListDocument
@@ -88,11 +94,24 @@ async function fetchList(client, name) {
  * @returns {Promise<readonly object[]>}
  */
 export async function getReferenceList(client, name) {
-  if (!Object.hasOwn(referenceLists, name)) {
-    throw new TypeError(`${String(name)} is not a reference list`)
-  }
+  assertReferenceList(name)
 
   return cache.get(name, () => fetchList(client, name))
+}
+
+/**
+ * A reference list read from the API each time, never from the cache, and not
+ * put in it. For the administration pages (UI-PAGES.md section 6.5), so an
+ * administrator always sees the latest values, including one another instance
+ * has just added. Every other page uses `getReferenceList`.
+ * @param {ReturnType<import('./client.js').createCatalogueApiClient>} client
+ * @param {keyof typeof referenceLists} name - for example domains
+ * @returns {Promise<readonly object[]>}
+ */
+export async function readReferenceListFresh(client, name) {
+  assertReferenceList(name)
+
+  return (await fetchList(client, name)).value
 }
 
 /**

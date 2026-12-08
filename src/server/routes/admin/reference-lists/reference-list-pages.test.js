@@ -1,6 +1,7 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import {
   clearReferenceDataCache,
+  getReferenceList,
   referenceLists
 } from '#/server/common/helpers/catalogue-api/reference-data.js'
 import { createServer } from '#/server/server.js'
@@ -135,7 +136,7 @@ describe('Reference lists (S02, S08 to S13, S15 to S17, S19 to S23, S25)', () =>
       )
     })
 
-    test('Should read every list once, at the same time, and keep them', async () => {
+    test('Should read every list from the API each time, never from the cache, so an administrator sees the latest values', async () => {
       const browser = createBrowser(server)
       await browser.get(listAddress)
       await browser.get(listAddress)
@@ -143,7 +144,40 @@ describe('Reference lists (S02, S08 to S13, S15 to S17, S19 to S23, S25)', () =>
       const listCalls = backendRequests().filter((request) =>
         Object.values(referenceLists).includes(new URL(request.url).pathname)
       )
-      expect(listCalls).toHaveLength(listCount)
+      expect(listCalls).toHaveLength(listCount * 2)
+    })
+
+    test('Should show a value another instance has just added, although this instance has the list in its cache', async () => {
+      const values = [
+        referenceValueResource('domains', { code: 'ANIMAL', name: 'Animal' })
+      ]
+      stubBackend(
+        administratorHandlers({
+          'GET /v1/domains': () => referenceListAnswer(values)
+        })
+      )
+      const browser = createBrowser(server)
+      const client = {
+        get: async () => ({
+          body: { data: values },
+          cacheControl: 'public, max-age=300'
+        })
+      }
+      await getReferenceList(client, 'domains')
+      values.push(
+        referenceValueResource('domains', { code: 'HOLDING', name: 'Holding' })
+      )
+
+      const overview = await browser.get(listAddress)
+      const list = await browser.get(`${listAddress}/domains`)
+
+      expect(
+        cardsOf(overview.$).find(({ title }) => title === 'Domains').rows.Values
+      ).toBe('2')
+      expect(cardsOf(list.$).map(({ title }) => title)).toEqual([
+        'Animal',
+        'Holding'
+      ])
     })
 
     test.each([

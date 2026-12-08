@@ -1,5 +1,10 @@
+import { vi } from 'vitest'
+
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { clearReferenceDataCache } from '#/server/common/helpers/catalogue-api/reference-data.js'
+import {
+  clearReferenceDataCache,
+  getReferenceList
+} from '#/server/common/helpers/catalogue-api/reference-data.js'
 import { createServer } from '#/server/server.js'
 import {
   administratorHandlers,
@@ -475,16 +480,10 @@ describe('Add a reference value (S02, S08 to S13, S15 to S17, S19 to S23, S25)',
       })
     })
 
-    test('Should show the new value on the list at once, without waiting for the list to expire (UD11)', async () => {
+    test('Should show the new value on the list at once, because an administrator reads the list from the API (UD11)', async () => {
       const values = [
         referenceValueResource('domains', { code: 'ANIMAL', name: 'Animal' })
       ]
-      const listReads = () =>
-        backendRequests().filter(
-          (request) =>
-            request.method === 'GET' &&
-            new URL(request.url).pathname === '/v1/domains'
-        ).length
       stubApi('domains', 'domains', {
         'GET /v1/domains': () => referenceListAnswer(values),
         'POST /v1/domains': async (request) => {
@@ -495,16 +494,13 @@ describe('Add a reference value (S02, S08 to S13, S15 to S17, S19 to S23, S25)',
       })
       const browser = createBrowser(server)
 
-      await browser.get(`${listAddress}/domains`)
       const before = await browser.get(`${listAddress}/domains`)
-      expect(listReads()).toBe(1)
       expect(before.$('.govuk-summary-card')).toHaveLength(1)
 
       await browser.get(`${listAddress}/domains/add`)
       await browser.post(`${listAddress}/domains/add`, validAnswers)
       const after = await browser.get(`${listAddress}/domains`)
 
-      expect(listReads()).toBe(2)
       expect(
         after
           .$('.govuk-summary-card__title')
@@ -513,41 +509,47 @@ describe('Add a reference value (S02, S08 to S13, S15 to S17, S19 to S23, S25)',
       ).toEqual(['Animal', 'Livestock Unit'])
     })
 
-    test('Should drop only the list that changed from the cache', async () => {
-      const browser = createBrowser(server)
-      await browser.get(listAddress)
-      await browser.get(`${listAddress}/domains/add`)
-      await browser.post(`${listAddress}/domains/add`, validAnswers)
-      await browser.get(listAddress)
+    test('Should drop the list from the cache every other page shares, so the new value shows there at once (UD11)', async () => {
+      const calls = vi.fn(async () => ({
+        body: { data: [referenceValueResource('domains', validAnswers)] },
+        cacheControl: 'public, max-age=300'
+      }))
+      await getReferenceList({ get: calls }, 'domains')
+      await getReferenceList({ get: calls }, 'domains')
+      expect(calls).toHaveBeenCalledTimes(1)
 
-      const readsOf = (path) =>
-        backendRequests().filter(
-          (request) =>
-            request.method === 'GET' && new URL(request.url).pathname === path
-        ).length
-      expect(readsOf('/v1/domains')).toBe(2)
-      expect(readsOf('/v1/categories')).toBe(1)
-      expect(readsOf('/v1/licences')).toBe(1)
+      await add('domains', validAnswers)
+      await getReferenceList({ get: calls }, 'domains')
+
+      expect(calls).toHaveBeenCalledTimes(2)
+    })
+
+    test('Should drop only the list that changed from that cache', async () => {
+      const calls = vi.fn(async () => ({
+        body: { data: [referenceValueResource('domains', validAnswers)] },
+        cacheControl: 'public, max-age=300'
+      }))
+      await getReferenceList({ get: calls }, 'domains')
+      await getReferenceList({ get: calls }, 'categories')
+
+      await add('domains', validAnswers)
+      await getReferenceList({ get: calls }, 'domains')
+      await getReferenceList({ get: calls }, 'categories')
+
+      expect(calls).toHaveBeenCalledTimes(3)
     })
 
     test('Should keep the cached list when the value is refused', async () => {
-      const reads = () =>
-        backendRequests().filter(
-          (request) =>
-            request.method === 'GET' &&
-            new URL(request.url).pathname === '/v1/domains'
-        ).length
-      const browser = createBrowser(server)
-      await browser.get(`${listAddress}/domains`)
-      await browser.get(`${listAddress}/domains/add`)
+      const calls = vi.fn(async () => ({
+        body: { data: [referenceValueResource('domains', validAnswers)] },
+        cacheControl: 'public, max-age=300'
+      }))
+      await getReferenceList({ get: calls }, 'domains')
 
-      await browser.post(`${listAddress}/domains/add`, {
-        ...validAnswers,
-        name: ''
-      })
-      await browser.get(`${listAddress}/domains`)
+      await add('domains', { ...validAnswers, name: '' })
+      await getReferenceList({ get: calls }, 'domains')
 
-      expect(reads()).toBe(1)
+      expect(calls).toHaveBeenCalledTimes(1)
     })
   })
 

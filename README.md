@@ -734,13 +734,14 @@ questions, their words and their checks are in `organisation-fields.js`. The del
 - **After a save** the cached names of the organisations, or of the delivery groups, are dropped (`dropRecordNames`), so
   the change shows at once on this instance (others within 5 minutes), the success message is kept in the user's server-side session for the next page
   only (never in an address), and the user is redirected with a 303.
-- **Reference lists (`reference-lists/`).** `GET /v1/{list}` for the 16 lists, through the 5-minute memory cache
-  (UD11); the overview reads all 16 at the same time. The 13 lists that take new values have an "Add a value" page and
+- **Reference lists (`reference-lists/`).** `GET /v1/{list}` for the 16 lists, read from the API each time
+  (`readReferenceListFresh`), never from the 5-minute memory cache (UD11) that every other page uses, so an
+  administrator always sees the latest values; the overview reads all 16 at the same time. The 13 lists that take new values have an "Add a value" page and
   `POST /v1/{list}`; the 3 code lists (update frequencies, relationship types and security classifications) are read
   only, with inset text, and the address of their add page is "Page not found". A test compares each list with the
   pinned contract: whether it takes new values, its JSON:API type and the members of its values. After a value is added
-  `dropReferenceList(list)` drops only that list, so the value shows at once on this instance (others within 5
-  minutes). A code typed in lower case is saved in capitals: only the letters a to z are changed (so a space, a
+  `dropReferenceList(list)` drops only that list from the shared cache, so the value shows at once on this instance's
+  other pages (others within 5 minutes). A code typed in lower case is saved in capitals: only the letters a to z are changed (so a space, a
   symbol or a letter such as "ß" or "é" is refused with "Code must be capital letters, numbers, underscores or
   hyphens", never repaired), then the code is checked against the API's pattern and 50 characters. A vocabulary,
   jurisdiction or licence address is an `https` or `http` address, and shows as a link only when it is `https`
