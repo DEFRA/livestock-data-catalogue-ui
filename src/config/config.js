@@ -9,6 +9,7 @@ import { findEnvironmentProblems } from './start-up-checks.js'
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const fourHoursMs = 14400000
+const oneSecondMs = 1000
 // WCAG 2.2.1 only allows a limit that can't be extended when it is over 20 hours
 const twentyOneHoursMs = 75600000
 const tenMinutesMs = 600000
@@ -46,7 +47,7 @@ function scopeNameFormat(value) {
 }
 
 function wholeSecondsFormat(value) {
-  if (!Number.isInteger(value) || value <= 0 || value % 1000 !== 0) {
+  if (!Number.isInteger(value) || value <= 0 || value % oneSecondMs !== 0) {
     throw new Error(
       'must be a whole number of seconds above 0, written in milliseconds'
     )
