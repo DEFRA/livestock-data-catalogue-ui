@@ -43,6 +43,7 @@
       {% if errorSummary | length %}
         {{ govukErrorSummary({
           titleText: errorSummaryTitle or "There is a problem",
+          classes: "govuk-!-text-break-word",
           errorList: errorSummary
         }) }}
       {% endif %}

@@ -10,6 +10,7 @@ import { searchFilters } from '#/server/common/helpers/data-assets/search-filter
  */
 
 const pageTitle = 'Search data assets'
+const breakLongWords = 'govuk-!-text-break-word'
 const byName = (first, second) => first.name.localeCompare(second.name, 'en-GB')
 
 /**
@@ -61,6 +62,9 @@ function buildFilterGroups(facets, names, selected) {
         ({ value, name, count }) => ({
           value,
           text: count === undefined ? name : `${name} (${count})`,
+          // A name can be one long word, which the GOV.UK utility breaks at
+          // the edge of a narrow screen (WCAG 1.4.10)
+          label: { classes: breakLongWords },
           checked: selected[filter.parameter].includes(value)
         })
       )

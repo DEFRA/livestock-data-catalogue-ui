@@ -524,6 +524,30 @@ describe('#searchController', () => {
       ])
     })
 
+    test('Should let a long name break in the filters, the selected filters and each result, so nothing is wider than a 320 px screen (WCAG 1.4.10)', async () => {
+      const { $ } = await search('?domain=ANIMAL')
+
+      expect(
+        $('.govuk-checkboxes__label.govuk-\\!-text-break-word')
+      ).toHaveLength($('.govuk-checkboxes__label').length)
+      expect($('.govuk-checkboxes__label').length).toBeGreaterThan(0)
+      expect(
+        $('#results .govuk-list > li h2')
+          .first()
+          .hasClass('govuk-!-text-break-word')
+      ).toBe(true)
+      expect(
+        $('#results .govuk-list > li p.govuk-body-s')
+          .first()
+          .hasClass('govuk-!-text-break-word')
+      ).toBe(true)
+      expect(
+        $('#results ul.govuk-list li')
+          .first()
+          .hasClass('govuk-!-text-break-word')
+      ).toBe(true)
+    })
+
     test('Should use small checkboxes with small legends, named for the address parameters', async () => {
       const { $ } = await search()
 

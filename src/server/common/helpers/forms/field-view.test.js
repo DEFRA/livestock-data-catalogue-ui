@@ -89,7 +89,10 @@ describe('#textFieldView', () => {
     )
 
     expect(params.hint).toEqual({ text: 'A hint' })
-    expect(params.errorMessage).toEqual({ text: 'Enter a name' })
+    expect(params.errorMessage).toEqual({
+      text: 'Enter a name',
+      classes: 'govuk-!-text-break-word'
+    })
   })
 })
 
@@ -134,7 +137,10 @@ describe('#radiosFieldView and #checkboxesFieldView', () => {
       text: 'Choice',
       classes: 'govuk-fieldset__legend--m'
     })
-    expect(params.errorMessage).toEqual({ text: 'Select one' })
+    expect(params.errorMessage).toEqual({
+      text: 'Select one',
+      classes: 'govuk-!-text-break-word'
+    })
   })
 })
 
@@ -190,7 +196,10 @@ describe('#dateFieldView (the Date input)', () => {
       'govuk-input--width-2 govuk-input--error',
       'govuk-input--width-4'
     ])
-    expect(marked.params.errorMessage).toEqual({ text: 'Bad' })
+    expect(marked.params.errorMessage).toEqual({
+      text: 'Bad',
+      classes: 'govuk-!-text-break-word'
+    })
     expect(
       unmarked.params.items.some(({ classes }) => classes.includes('error'))
     ).toBe(false)
