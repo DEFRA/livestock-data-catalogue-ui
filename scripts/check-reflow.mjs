@@ -59,7 +59,8 @@ const pages = [
   'responsibility-withdraw-custodian.html',
   'responsibility-add-owner-error.html',
   'responsibility-change-owner-error.html',
-  'responsibility-withdraw-error.html'
+  'responsibility-withdraw-error.html',
+  'cookies.html'
 ]
 const browsers = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
@@ -95,7 +96,8 @@ execFileSync(
     'vitest',
     'run',
     'src/server/routes/admin/reflow-pages.test.js',
-    'src/server/routes/manage/reflow-pages.test.js'
+    'src/server/routes/manage/reflow-pages.test.js',
+    'src/server/routes/cookies/reflow-pages.test.js'
   ],
   {
     env: {

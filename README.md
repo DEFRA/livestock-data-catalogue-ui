@@ -792,6 +792,14 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   of 70 characters with no hyphen, each measured `content 320 px`: fits. The first run measured `content 379 px` for the
   pages with person radios (the hint is a flex item that stays as wide as its longest word) and `content 358 px` for the
   summary (the table's columns), so the hint and the table's cells have the class `app-break-anywhere`.
+  Measured on 8 December 2026, in the same 320 px frame, for the summary with its table of previous assignments open
+  (long names, an email address of 70 characters, an Action column): table cells with the GOV.UK utility
+  `govuk-!-text-break-word` measured `content 458 px` (too wide: `overflow-wrap: break-word` doesn't lower a table
+  column's smallest width, so the columns stay as wide as their longest words), and with `app-break-anywhere`
+  `content 320 px` (fits), so the table keeps `app-break-anywhere`, and so does a radio's hint. The cookies page (its
+  table of 3 columns, `cookies.html`, added to the check) measured `content 332 px` with its name cells breaking with
+  `govuk-!-text-break-word` only: too wide; with `app-break-anywhere` on every cell it measures `content 320 px`.
+  The home page's 2 tables (domains and organisations) were not measured in this change.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at

@@ -5,6 +5,9 @@ import { formatDuration } from '#/server/common/helpers/format-duration.js'
 const signInStateCookieName = 'hapi-auth-oidc'
 const crumbCookieName = 'crumb'
 const textBreak = 'govuk-!-text-break-word'
+// A table keeps each column as wide as its longest word, so a cell may break a
+// word anywhere to fit a 320 px screen (WCAG 1.4.10, see components/_break-anywhere.scss)
+const breakAnywhere = 'app-break-anywhere'
 const millisecondsInSecond = 1000
 
 /**
@@ -44,9 +47,9 @@ function buildCookieRows() {
       'When you close your browser'
     ]
   ].map(([name, purpose, expires]) => [
-    { text: name, classes: textBreak },
-    { text: purpose },
-    { text: expires }
+    { text: name, classes: `${textBreak} ${breakAnywhere}` },
+    { text: purpose, classes: breakAnywhere },
+    { text: expires, classes: breakAnywhere }
   ])
 }
 
