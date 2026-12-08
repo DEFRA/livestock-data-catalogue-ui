@@ -149,8 +149,8 @@ error pages. The footer links to the four support pages on every page, so they m
 | `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address             | `feedback@example.gov.uk` (a placeholder) locally    | In production |
 
 In production (`NODE_ENV=production`, which includes every CDP environment) the service refuses to start if
-`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD` or `FEEDBACK_EMAIL` is
-missing, if `APP_BASE_URL`
+`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD` or
+`FEEDBACK_EMAIL` is missing, if `FEEDBACK_EMAIL` is the placeholder `feedback@example.gov.uk`, if `APP_BASE_URL`
 doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOKIE_SECURE` or
 `ENTRA_STATE_COOKIE_SECURE` is `false`. The error names the variables but never prints their values.
 

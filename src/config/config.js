@@ -377,6 +377,12 @@ function findProductionProblems(appConfig) {
     problems.push('ENTRA_TOKEN_PROVIDER must not be mock')
   }
 
+  if (
+    appConfig.get('feedbackEmail')?.toLowerCase() === placeholderFeedbackEmail
+  ) {
+    problems.push('FEEDBACK_EMAIL must not be the placeholder address')
+  }
+
   if (!appConfig.get('session.cookie.secure')) {
     problems.push('SESSION_COOKIE_SECURE must be true')
   }

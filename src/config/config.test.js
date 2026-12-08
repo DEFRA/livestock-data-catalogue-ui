@@ -77,6 +77,25 @@ describe('#config authentication settings', () => {
       )
     })
 
+    test('refuses to start with the placeholder feedback address', async () => {
+      stubProductionEnv({ FEEDBACK_EMAIL: placeholderFeedbackEmail })
+
+      await expect(loadConfig()).rejects.toThrow(
+        'FEEDBACK_EMAIL must not be the placeholder address'
+      )
+    })
+
+    test('refuses the placeholder feedback address in any letter case, without printing the address', async () => {
+      stubProductionEnv({ FEEDBACK_EMAIL: 'Feedback@Example.GOV.uk' })
+
+      const error = await loadConfig().catch((loadError) => loadError)
+
+      expect(error.message).toContain(
+        'FEEDBACK_EMAIL must not be the placeholder address'
+      )
+      expect(error.message).not.toMatch(/feedback@/i)
+    })
+
     test('reads the feedback address from the environment, with no placeholder', async () => {
       stubProductionEnv()
 
