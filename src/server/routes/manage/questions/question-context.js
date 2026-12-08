@@ -86,6 +86,25 @@ export function resolveQuestion(definition, details) {
 }
 
 /**
+ * Whether the user may use the page for this data asset, from what the API
+ * sent: "Page not found" for anyone who doesn't manage it, and, for a page only
+ * a catalogue administrator may use, for anyone the API says can't assign roles
+ * on it. A retired data asset is for its own page ("You cannot change it"), so
+ * it isn't asked about roles. The one check for reading a page, and for reading
+ * it again after a change someone else made first.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {{ isAdministratorOnly?: boolean }} definition
+ * @param {{ data: object }} document - a data asset the API sent
+ */
+export function assertCanUse(request, definition, document) {
+  assertCanManage(request, document)
+  const state = relatedId(document.data, 'publicationState')
+  if (definition.isAdministratorOnly && state !== publicationStates.retired) {
+    assertCanAssignRoles(request, document)
+  }
+}
+
+/**
  * The page and its context. It is "Page not found" for anyone who doesn't
  * manage the data asset, or, for a page only a catalogue administrator may
  * use, can't assign roles on it.
@@ -103,12 +122,7 @@ export async function readQuestionContext(request, definition) {
   )
   // Only for someone who may use the page, so what it offers (every person,
   // every organisation) is never read for anyone else
-  assertCanManage(request, document)
-  const state = relatedId(document.data, 'publicationState')
-  if (definition.isAdministratorOnly && state !== publicationStates.retired) {
-    // A retired data asset has its own page: nothing about it can change
-    assertCanAssignRoles(request, document)
-  }
+  assertCanUse(request, definition, document)
 
   const question = resolveQuestion(definition, {
     data: document.data,

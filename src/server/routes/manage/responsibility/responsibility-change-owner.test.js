@@ -513,5 +513,20 @@ describe('Change the data owner (UI-PAGES.md section 5.6)', () => {
 
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
+
+    test('Should show "Page not found" when the API no longer says the user can assign roles when it is read again after the conflict, and show nothing of the saved answers', async () => {
+      stubResponsibilityApi({
+        answer: (_request, state) => {
+          state.document = responsibilityDocument({
+            permissions: { canManage: true, canAssignRoles: false }
+          })
+          return apiError(412, 'REVISION_MISMATCH')
+        }
+      })
+
+      const { response } = await submitForm(server, address, handOver)
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+    })
   })
 })

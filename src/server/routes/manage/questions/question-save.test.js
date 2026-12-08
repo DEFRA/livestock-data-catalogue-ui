@@ -11,7 +11,7 @@ import {
   saveTargetOf,
   savedValuesOf
 } from './question-answers.js'
-import { resolveQuestion } from './question-context.js'
+import { assertCanUse, resolveQuestion } from './question-context.js'
 import { conflictErrorsOf, pageErrorsOf } from './question-failures.js'
 import { noticeFor } from './question-notice.js'
 import { buildQuestionView } from './question-view.js'
@@ -362,5 +362,58 @@ describe('A page of a question view that has its own words', () => {
       text: 'Register a person',
       href: '/admin/people/find'
     })
+  })
+})
+
+describe('#assertCanUse: who may use a page for a data asset', () => {
+  const request = () => ({ logger: { warn: vi.fn() } })
+  const documentOf = (state, permissions) => ({
+    data: {
+      relationships: {
+        publicationState: { data: { type: 'publicationStates', id: state } }
+      },
+      meta: { permissions }
+    }
+  })
+  const manager = { canManage: true, canAssignRoles: false }
+  const administrator = { canManage: true, canAssignRoles: true }
+
+  test('Should let a manager use any page that is not for administrators only, in any state', () => {
+    for (const state of ['DRAFT', 'PUBLISHED', 'DEPRECATED', 'RETIRED']) {
+      expect(() =>
+        assertCanUse(request(), {}, documentOf(state, manager))
+      ).not.toThrow()
+    }
+  })
+
+  test('Should refuse someone who does not manage the data asset, whatever the page', () => {
+    const permissions = { canManage: false, canAssignRoles: true }
+
+    for (const definition of [{}, { isAdministratorOnly: true }]) {
+      expect(() =>
+        assertCanUse(request(), definition, documentOf('DRAFT', permissions))
+      ).toThrow()
+    }
+  })
+
+  test('Should let only someone the API says can assign roles use a page for administrators only', () => {
+    const definition = { isAdministratorOnly: true }
+
+    expect(() =>
+      assertCanUse(request(), definition, documentOf('DRAFT', administrator))
+    ).not.toThrow()
+    expect(() =>
+      assertCanUse(request(), definition, documentOf('DRAFT', manager))
+    ).toThrow()
+  })
+
+  test('Should leave a retired data asset to its own page, so it is not asked about roles', () => {
+    expect(() =>
+      assertCanUse(
+        request(),
+        { isAdministratorOnly: true },
+        documentOf('RETIRED', manager)
+      )
+    ).not.toThrow()
   })
 })

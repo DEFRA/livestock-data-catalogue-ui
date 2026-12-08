@@ -15,11 +15,7 @@ import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
 import { rememberDraftAgain } from '../manage-message.js'
 import { mayHaveSaved, mayNotHaveSavedPage } from '../manage-problem.js'
-import {
-  assertCanManage,
-  assignRolesOptions,
-  dataAssetOptions
-} from '../manage-route.js'
+import { assignRolesOptions, dataAssetOptions } from '../manage-route.js'
 import { kindOf } from './fields/field-kinds.js'
 import { leadsTo, returnToPublish } from './question-address.js'
 import {
@@ -31,6 +27,7 @@ import {
   savedValuesOf
 } from './question-answers.js'
 import {
+  assertCanUse,
   contextFrom,
   readDataAsset,
   readQuestionContext,
@@ -141,8 +138,8 @@ async function conflictPage(failure) {
     definition.include
   )
   // The permissions may have changed since the page was opened, and the saved
-  // answers are only for someone who manages the data asset
-  assertCanManage(request, document)
+  // answers are only for someone who may use the page
+  assertCanUse(request, definition, document)
   const question = resolveQuestion(definition, {
     data: document.data,
     included: indexIncluded(document),
