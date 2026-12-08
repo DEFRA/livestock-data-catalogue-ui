@@ -158,20 +158,110 @@ export const dataAssetListDocument = Joi.object({
     .required()
 }).unknown(true)
 
+// Longest values the contract gives for what the data asset page shows: names
+// and titles 200, descriptions 2,000, addresses 2,048 characters. The contract
+// gives no limit for a person's name or email address, which Microsoft Entra
+// ID gives (a display name is at most 256 characters, an email address 320)
+const maxDescriptionText = 2000
+const maxAddressLength = 2048
+const maxPersonNameLength = 256
+const maxEmailLength = 320
+// The longest BCP 47 language tag worth reading; the page checks its shape
+const maxLanguageTagLength = 35
+const maxDateLength = 10
+
+const text = (max) => Joi.string().max(max)
+const name = text(maxNameLength)
+const description = text(maxDescriptionText)
+const address = text(maxAddressLength)
+
+// Each type of included record, with the attributes the page writes into
+// markup, bounded. A member the page doesn't read is let through
+const includedAttributes = {
+  people: {
+    name: text(maxPersonNameLength).allow(null),
+    emailAddressReference: text(maxEmailLength).allow(null)
+  },
+  organisations: { name },
+  deliveryGroups: { name },
+  informationAssets: { name, retentionPeriodDescription: description },
+  keywords: { name, languageCode: text(maxLanguageTagLength).allow('') },
+  distributions: {
+    name,
+    description,
+    accessReference: address,
+    downloadReference: address,
+    brokerReference: address,
+    topicName: name,
+    versionNumber: name,
+    byteSizeQuantity: Joi.number().integer().min(0)
+  },
+  dataServices: { titleName: name, endpointReference: address },
+  dataAssetRelationships: {
+    targetResourceIdentifier: address,
+    description
+  },
+  dataAssetGovernanceAssignments: {
+    effectiveFromDate: text(maxDateLength),
+    effectiveToDate: text(maxDateLength).allow(null),
+    withdrawnFlag: Joi.boolean()
+  },
+  dataAssetCustodians: {
+    effectiveFromDate: text(maxDateLength),
+    effectiveToDate: text(maxDateLength).allow(null),
+    withdrawnFlag: Joi.boolean()
+  },
+  dataAssets: { titleName: name }
+}
+
+function includedSchema(type, attributes) {
+  return resource.keys({
+    type: Joi.string().valid(type).required(),
+    attributes: Joi.object(attributes).unknown(true),
+    meta: Joi.object({
+      directoryStatus: Joi.string().valid('found', 'notFound', 'unavailable')
+    }).unknown(true)
+  })
+}
+
+// A record of any other type has only the general checks. Chained, because an
+// array's item list would accept a record that fails its own type's schema
+// by matching a looser one
+const includedRecord = Object.entries(includedAttributes).reduceRight(
+  (otherwise, [type, attributes]) =>
+    Joi.alternatives().conditional(
+      Joi.object({ type: Joi.valid(type) }).unknown(true),
+      { then: includedSchema(type, attributes), otherwise }
+    ),
+  resource
+)
+
+// What a data asset's own page reads from it
+const dataAssetDocumentAttributes = Joi.object({
+  titleName: name.min(1).required(),
+  description,
+  accessRightsDescription: description,
+  provenanceDescription: description,
+  spatialCoverageDescription: description,
+  versionNumber: name
+}).unknown(true)
+
 /**
  * One data asset with the records included with it (GET
- * /v1/data-assets/{identifier}). It checks what every page reads; the page's
- * view reads the rest, leaving out what a record doesn't have.
+ * /v1/data-assets/{identifier}). It checks what every page reads, and bounds
+ * the text the page writes into markup; the page's view reads the rest,
+ * leaving out what a record doesn't have.
  */
 export const dataAssetDocument = Joi.object({
   data: dataAssetResource
     .keys({
+      attributes: dataAssetDocumentAttributes.required(),
       meta: Joi.object({
         permissions: Joi.object({ canManage: Joi.boolean() }).unknown(true)
       }).unknown(true)
     })
     .required(),
-  included: Joi.array().items(resource).max(maxListLength)
+  included: Joi.array().items(includedRecord).max(maxListLength)
 }).unknown(true)
 
 /**

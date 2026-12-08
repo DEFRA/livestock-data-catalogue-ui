@@ -589,6 +589,59 @@ describe('#dataAssetController', () => {
       }
     )
 
+    test.each([
+      'x" onmouseover="alert(1)',
+      'cy cy',
+      '<b>',
+      '',
+      'c',
+      'english-language-tag-too-long-1234',
+      'cy-',
+      'cy-abcdefghi'
+    ])(
+      'Should leave a keyword unmarked when its language tag is %j, never writing it into lang',
+      async (languageCode) => {
+        const document = dataAssetDocument()
+        includedRecord(
+          document,
+          'keywords',
+          ids.welshKeyword
+        ).attributes.languageCode = languageCode
+        stubDataAsset(document)
+
+        const { response, $ } = await load()
+
+        expect(response.statusCode).toBe(statusCodes.ok)
+        expect($('li[lang]')).toHaveLength(0)
+        expect(response.payload).not.toContain('onmouseover')
+      }
+    )
+
+    test('Should mark a keyword with a language tag that has a region or script', async () => {
+      const document = dataAssetDocument()
+      includedRecord(
+        document,
+        'keywords',
+        ids.welshKeyword
+      ).attributes.languageCode = 'cy-GB'
+      stubDataAsset(document)
+
+      const { $ } = await load()
+
+      expect($('li[lang="cy-GB"]').text()).toBe('Symudiad')
+    })
+
+    test('Should show the problem page when a value the page would write into markup is longer than the contract allows', async () => {
+      const document = dataAssetDocument()
+      includedRecord(document, 'keywords', ids.keyword).attributes.name =
+        'a'.repeat(201)
+      stubDataAsset(document)
+
+      const { response } = await load()
+
+      expect(response.statusCode).toBe(statusCodes.badGateway)
+    })
+
     test('Should leave a keyword with no language unmarked', async () => {
       const document = dataAssetDocument()
       delete includedRecord(document, 'keywords', ids.welshKeyword).attributes

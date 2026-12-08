@@ -30,16 +30,28 @@ import {
 
 // Languages other than the page's, which need a lang attribute (WCAG 3.1.2)
 const pageLanguage = 'en'
+// The shape of a BCP 47 language tag: a language of 2 to 8 letters and up to 3
+// more parts of 1 to 8 letters or numbers. Only a tag of this shape is written
+// into a lang attribute; anything else leaves the keyword unmarked
+const languageTagPattern = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8}){0,3}$/
 
 function namesOf(list, codes) {
   return codes.map((code) => nameIn(list, code)).filter(Boolean)
+}
+
+function isOtherLanguage(languageCode) {
+  return (
+    typeof languageCode === 'string' &&
+    languageTagPattern.test(languageCode) &&
+    languageCode !== pageLanguage
+  )
 }
 
 function keywordItems({ data, included }) {
   return relatedResources(data, 'keywords', included)
     .filter(({ attributes }) => typeof attributes?.name === 'string')
     .map(({ attributes: { name, languageCode } }) =>
-      languageCode && languageCode !== pageLanguage
+      isOtherLanguage(languageCode)
         ? { text: name, lang: languageCode }
         : { text: name }
     )

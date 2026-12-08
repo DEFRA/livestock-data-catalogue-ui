@@ -1,3 +1,8 @@
+import {
+  dataAssetDocument as fixtureDocument,
+  ids,
+  includedRecord
+} from '#/test-helpers/data-asset-fixtures.js'
 import { exampleResponse } from '#/test-helpers/openapi.js'
 import {
   checkAgainst,
@@ -212,6 +217,221 @@ describe('#dataAssetDocument', () => {
     change(asset)
 
     expect(checkAgainst(dataAssetDocument, asset).isValid).toBe(false)
+  })
+})
+
+describe('#dataAssetDocument bounds on what the data asset page writes into markup', () => {
+  const overlong = (max) => 'a'.repeat(max + 1)
+
+  // [what, where it is, the longest allowed length]
+  const bounded = [
+    ['a person’s name', ['people', ids.owner], 'name', 256],
+    [
+      'a person’s email address',
+      ['people', ids.owner],
+      'emailAddressReference',
+      320
+    ],
+    ['an organisation’s name', ['organisations', ids.agency], 'name', 200],
+    [
+      'a delivery group’s name',
+      ['deliveryGroups', ids.deliveryGroup],
+      'name',
+      200
+    ],
+    [
+      'an information asset’s name',
+      ['informationAssets', ids.informationAsset],
+      'name',
+      200
+    ],
+    [
+      'a retention period',
+      ['informationAssets', ids.informationAsset],
+      'retentionPeriodDescription',
+      2000
+    ],
+    ['a keyword', ['keywords', ids.keyword], 'name', 200],
+    [
+      'a distribution’s name',
+      ['distributions', ids.apiDistribution],
+      'name',
+      200
+    ],
+    [
+      'a distribution’s description',
+      ['distributions', ids.apiDistribution],
+      'description',
+      2000
+    ],
+    [
+      'an access address',
+      ['distributions', ids.apiDistribution],
+      'accessReference',
+      2048
+    ],
+    [
+      'a download address',
+      ['distributions', ids.apiDistribution],
+      'downloadReference',
+      2048
+    ],
+    [
+      'a broker reference',
+      ['distributions', ids.streamDistribution],
+      'brokerReference',
+      2048
+    ],
+    [
+      'a topic name',
+      ['distributions', ids.streamDistribution],
+      'topicName',
+      200
+    ],
+    [
+      'a distribution’s version',
+      ['distributions', ids.apiDistribution],
+      'versionNumber',
+      200
+    ],
+    [
+      'a data service’s title',
+      ['dataServices', ids.dataService],
+      'titleName',
+      200
+    ],
+    [
+      'a data service’s address',
+      ['dataServices', ids.dataService],
+      'endpointReference',
+      2048
+    ],
+    [
+      'a related data asset’s title',
+      ['dataAssets', 'DA11112'],
+      'titleName',
+      200
+    ],
+    [
+      'a relationship’s target',
+      ['dataAssetRelationships', '00000000-0000-4000-8000-000000000902'],
+      'targetResourceIdentifier',
+      2048
+    ],
+    [
+      'a relationship’s description',
+      ['dataAssetRelationships', '00000000-0000-4000-8000-000000000902'],
+      'description',
+      2000
+    ]
+  ]
+
+  test('Should accept the fixture’s full document, with every kind of included record', () => {
+    expect(
+      checkAgainst(dataAssetDocument, fixtureDocument({ canManage: true }))
+        .isValid
+    ).toBe(true)
+  })
+
+  test.each(bounded)(
+    'Should accept %s at its longest and refuse it one character longer',
+    (_what, [type, id], member, max) => {
+      const atMax = fixtureDocument()
+      includedRecord(atMax, type, id).attributes[member] = 'a'.repeat(max)
+      const tooLong = fixtureDocument()
+      includedRecord(tooLong, type, id).attributes[member] = overlong(max)
+
+      expect(checkAgainst(dataAssetDocument, atMax).isValid).toBe(true)
+      expect(checkAgainst(dataAssetDocument, tooLong).isValid).toBe(false)
+    }
+  )
+
+  test.each([
+    ['title', 'titleName', 200],
+    ['description', 'description', 2000],
+    ['access rights', 'accessRightsDescription', 2000],
+    ['provenance', 'provenanceDescription', 2000],
+    ['spatial coverage', 'spatialCoverageDescription', 2000],
+    ['version', 'versionNumber', 200]
+  ])(
+    'Should refuse a data asset’s %s over %d characters',
+    (_what, member, max) => {
+      const document = fixtureDocument()
+      document.data.attributes[member] = overlong(max)
+
+      expect(checkAgainst(dataAssetDocument, document).isValid).toBe(false)
+    }
+  )
+
+  test('Should accept a person the directory gave no name or email address for', () => {
+    const document = fixtureDocument()
+    const owner = includedRecord(document, 'people', ids.owner)
+    owner.attributes = { name: null, emailAddressReference: null }
+    owner.meta.directoryStatus = 'unavailable'
+
+    expect(checkAgainst(dataAssetDocument, document).isValid).toBe(true)
+  })
+
+  test.each([
+    [
+      'a directory status it does not know',
+      (document) => {
+        includedRecord(document, 'people', ids.owner).meta.directoryStatus =
+          'maybe'
+      }
+    ],
+    [
+      'a keyword language tag over 35 characters',
+      (document) => {
+        includedRecord(
+          document,
+          'keywords',
+          ids.keyword
+        ).attributes.languageCode = overlong(35)
+      }
+    ],
+    [
+      'a negative size',
+      (document) => {
+        includedRecord(
+          document,
+          'distributions',
+          ids.apiDistribution
+        ).attributes.byteSizeQuantity = -1
+      }
+    ],
+    [
+      'a withdrawn flag that is not true or false',
+      (document) => {
+        includedRecord(
+          document,
+          'dataAssetCustodians',
+          '00000000-0000-4000-8000-000000000801'
+        ).attributes.withdrawnFlag = 'no'
+      }
+    ],
+    [
+      'a person’s name that is not text',
+      (document) => {
+        includedRecord(document, 'people', ids.owner).attributes.name = { a: 1 }
+      }
+    ]
+  ])('Should refuse %s', (_scenario, change) => {
+    const document = fixtureDocument()
+    change(document)
+
+    expect(checkAgainst(dataAssetDocument, document).isValid).toBe(false)
+  })
+
+  test('Should check a record of a kind it does not know only in general, and let its other members through', () => {
+    const document = fixtureDocument()
+    document.included.push({
+      type: 'somethingNew',
+      id: 'X1',
+      attributes: { anything: overlong(5000) }
+    })
+
+    expect(checkAgainst(dataAssetDocument, document).isValid).toBe(true)
   })
 })
 
