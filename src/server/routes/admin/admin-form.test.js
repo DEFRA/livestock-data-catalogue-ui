@@ -45,6 +45,17 @@ describe('#checkForm', () => {
     expect(values).toEqual({ name: 'ab', note: '', kind: 'a' })
   })
 
+  test('Should make a browser line break (\\r\\n or \\r) a \\n before counting and keeping it', () => {
+    const { values, formErrors } = checkForm(
+      { note: textRule({ max: 7, tooLongMessage: 'Note is too long' }) },
+      { note: 'a\r\nb\rc\nd' },
+      ['note']
+    )
+
+    expect(formErrors).toBeNull()
+    expect(values.note).toBe('a\nb\nc\nd')
+  })
+
   test('Should accept an optional answer that was not sent', () => {
     const { formErrors } = checkForm(rules, { name: 'ab', kind: 'b' }, order)
 

@@ -349,6 +349,21 @@ describe('Change an organisation (S01, S02)', () => {
       })
     })
 
+    test('Should count a line break as one character and send it as \\n', async () => {
+      const description = `${'line\r\n'.repeat(399)}lines`
+
+      const { response } = await change('description', { description })
+      const tooLong = await change('description', {
+        description: `${description}!`
+      })
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(sent.body.data.attributes.description).toBe(
+        `${'line\n'.repeat(399)}lines`
+      )
+      expect(tooLong.response.statusCode).toBe(statusCodes.badRequest)
+    })
+
     test('Should forget the cached organisation names, so the change shows at once', async () => {
       const browser = createBrowser(server)
       const nameReads = () =>

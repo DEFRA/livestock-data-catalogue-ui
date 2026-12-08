@@ -15,12 +15,17 @@ import Joi from 'joi'
  */
 export const formField = Joi.string().allow('')
 
+// A browser sends a line break in a text box as `\r\n` (or, in old ones, `\r`),
+// but the API counts and keeps it as `\n`, and so does the character count
+const lineBreakPattern = /\r\n?/g
+
 /**
  * The rule for an answer typed in a box.
  * @param {object} options
  * @param {boolean} [options.isRequired]
  * @param {string} [options.requiredMessage] - for an answer that is missing
- * @param {number} options.max - the most characters, after trimming
+ * @param {number} options.max - the most characters, after trimming and after
+ * a browser's line breaks (`\r\n`) are made `\n`, as the API counts them
  * @param {string} options.tooLongMessage
  * @returns {import('joi').StringSchema}
  */
@@ -31,6 +36,7 @@ export function textRule({
   tooLongMessage
 }) {
   const rule = Joi.string()
+    .replace(lineBreakPattern, '\n')
     .trim()
     .max(max)
     .messages({ 'string.max': tooLongMessage })
