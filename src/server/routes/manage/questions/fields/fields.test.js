@@ -12,6 +12,7 @@ import {
 import {
   keywordsField,
   keywordsIn,
+  batchSize,
   maxKeywordLength,
   maxKeywords
 } from './keywords-field.js'
@@ -643,37 +644,139 @@ describe('The keywords kind (UI-PAGES.md section 5.5, S14, REG-AC-046)', () => {
     split.mockRestore()
   })
 
-  test('Should find or add every keyword at the same time, in English, and give their IDs in the order of the lines', async () => {
-    let inFlight = 0
-    let mostInFlight = 0
-    const client = {
-      post: vi.fn(async (_path, { body }) => {
-        inFlight += 1
-        mostInFlight = Math.max(mostInFlight, inFlight)
-        await new Promise((resolve) => setTimeout(resolve, 5))
-        inFlight -= 1
-        return {
-          body: {
-            data: {
-              type: 'keywords',
-              id: `id-for-${body.data.attributes.name}`
+  describe('Finding or adding the keywords', () => {
+    const noKeywords = { data: { relationships: {} }, included: new Map() }
+    let inFlight
+    let mostInFlight
+
+    function fakeClient(idOf = (name) => `id-for-${name}`) {
+      return {
+        post: vi.fn(async (_path, { body }) => {
+          inFlight += 1
+          mostInFlight = Math.max(mostInFlight, inFlight)
+          await new Promise((resolve) => setTimeout(resolve, 2))
+          inFlight -= 1
+          return {
+            body: {
+              data: { type: 'keywords', id: idOf(body.data.attributes.name) }
             }
           }
-        }
-      })
+        })
+      }
     }
 
-    const ids = await keywordsField.prepare(field, ['a', 'b', 'c'], client)
+    beforeEach(() => {
+      inFlight = 0
+      mostInFlight = 0
+    })
 
-    expect(ids).toEqual(['id-for-a', 'id-for-b', 'id-for-c'])
-    expect(mostInFlight).toBe(3)
-    expect(client.post).toHaveBeenCalledWith(
-      '/v1/keywords',
-      expect.objectContaining({
-        body: { data: { type: 'keywords', attributes: { name: 'a' } } }
+    test('Should add each new keyword in English, and give the IDs in the order of the lines', async () => {
+      const client = fakeClient()
+
+      const ids = await keywordsField.prepare(field, ['a', 'b', 'c'], {
+        client,
+        ...noKeywords
       })
-    )
-    expect(JSON.stringify(client.post.mock.calls)).not.toContain('languageCode')
+
+      expect(ids).toEqual(['id-for-a', 'id-for-b', 'id-for-c'])
+      expect(client.post).toHaveBeenCalledWith(
+        '/v1/keywords',
+        expect.objectContaining({
+          body: { data: { type: 'keywords', attributes: { name: 'a' } } }
+        })
+      )
+      expect(JSON.stringify(client.post.mock.calls)).not.toContain(
+        'languageCode'
+      )
+    })
+
+    test('Should ask for a few at a time, one batch after another, never all at once', async () => {
+      const names = Array.from({ length: 12 }, (_, index) => `k${index}`)
+      const client = fakeClient()
+
+      const ids = await keywordsField.prepare(field, names, {
+        client,
+        ...noKeywords
+      })
+
+      expect(batchSize).toBe(5)
+      expect(client.post).toHaveBeenCalledTimes(12)
+      expect(mostInFlight).toBe(batchSize)
+      expect(ids).toEqual(names.map((name) => `id-for-${name}`))
+    })
+
+    test('Should keep the ID of a keyword the data asset already has, by name and ignoring case, and add only the new ones', async () => {
+      const data = {
+        relationships: {
+          keywords: {
+            data: [
+              { type: 'keywords', id: 'existing-1' },
+              { type: 'keywords', id: 'existing-2' },
+              { type: 'keywords', id: 'existing-3' }
+            ]
+          }
+        }
+      }
+      const included = new Map([
+        [
+          'keywords:existing-1',
+          { type: 'keywords', id: 'existing-1', attributes: { name: 'Cattle' } }
+        ],
+        [
+          'keywords:existing-2',
+          { type: 'keywords', id: 'existing-2', attributes: { name: 'Sheep' } }
+        ]
+        // existing-3 is not included, so it has no name to match
+      ])
+      const client = fakeClient()
+
+      const ids = await keywordsField.prepare(
+        field,
+        ['cattle', 'goats', 'SHEEP'],
+        { client, data, included }
+      )
+
+      expect(ids).toEqual(['existing-1', 'id-for-goats', 'existing-2'])
+      expect(client.post).toHaveBeenCalledTimes(1)
+      expect(client.post.mock.calls[0][1].body.data.attributes.name).toBe(
+        'goats'
+      )
+    })
+
+    test('Should send nothing to the keyword list when every keyword is one the data asset has', async () => {
+      const data = {
+        relationships: {
+          keywords: { data: [{ type: 'keywords', id: 'existing-1' }] }
+        }
+      }
+      const included = new Map([
+        [
+          'keywords:existing-1',
+          { type: 'keywords', id: 'existing-1', attributes: { name: 'Cattle' } }
+        ]
+      ])
+      const client = fakeClient()
+
+      const ids = await keywordsField.prepare(field, ['CATTLE'], {
+        client,
+        data,
+        included
+      })
+
+      expect(ids).toEqual(['existing-1'])
+      expect(client.post).not.toHaveBeenCalled()
+    })
+
+    test('Should give each ID once, when the list says two names are one keyword', async () => {
+      const client = fakeClient(() => 'the-same-keyword')
+
+      const ids = await keywordsField.prepare(field, ['cat', 'kitty'], {
+        client,
+        ...noKeywords
+      })
+
+      expect(ids).toEqual(['the-same-keyword'])
+    })
   })
 
   test('Should save the list of IDs as the keywords relationship', () => {

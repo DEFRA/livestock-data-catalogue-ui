@@ -14,8 +14,9 @@ import { textField } from './text-field.js'
  *   checks
  * - `rule(field, choices)`: the Joi rule, with the page's own messages. It gives
  *   the answer as the API wants it
- * - `prepare(field, value, client)` (optional): what the answer needs to be
- *   sent, such as the IDs of keywords that are found or added first
+ * - `prepare(field, value, { client, data, included })` (optional): what the
+ *   answer needs to be sent, such as the IDs of keywords, those the data asset
+ *   has already and those that are found or added first
  * - `document(field, value)`: the attributes or relationships to send
  * - `view(field, context)`: the GOV.UK component's parameters
  * - `canonical(field, values)`: the answer in one form that can be compared,

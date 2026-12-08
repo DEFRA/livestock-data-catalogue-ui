@@ -82,7 +82,13 @@ async function saveAnswers({ request, question, context, answers }) {
         const value = answers[field.id]
         return [
           field.id,
-          kind.prepare ? await kind.prepare(field, value, client) : value
+          kind.prepare
+            ? await kind.prepare(field, value, {
+                client,
+                data: context.data,
+                included: context.included
+              })
+            : value
         ]
       })
     )

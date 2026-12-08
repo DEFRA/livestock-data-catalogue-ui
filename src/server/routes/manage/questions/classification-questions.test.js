@@ -9,6 +9,7 @@ import {
   jsonApiMediaType
 } from '#/test-helpers/catalogue-api.js'
 import { apiError, queryOf } from '#/test-helpers/catalogue-stubs.js'
+import { ids as fixtureIds } from '#/test-helpers/data-asset-fixtures.js'
 import {
   completeDocument,
   dataAssetPath
@@ -367,6 +368,41 @@ describe('The classification questions (UI-PAGES.md section 5.5)', () => {
       )
       expect(state.sent.ifMatch).toBe('"3"')
       expect(Object.keys(state.sent.document.data)).not.toContain('attributes')
+    })
+
+    test('Should keep the ID of a keyword the data asset already has, by name and ignoring case, and add only the new ones', async () => {
+      const state = stubKeywords()
+
+      const { response } = await save('classification/keywords', {
+        keywords: 'movement\r\nGoats\r\nSYMUDIAD'
+      })
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(state.created).toEqual(['Goats'])
+      expect(keywordPosts()).toHaveLength(1)
+      expect(state.sent.document.data.relationships.keywords.data).toEqual([
+        { type: 'keywords', id: fixtureIds.keyword },
+        { type: 'keywords', id: idOf(1) },
+        { type: 'keywords', id: fixtureIds.welshKeyword }
+      ])
+    })
+
+    test("Should show a keyword the API refused when it was added as an error on the keywords, with the page's words", async () => {
+      stubKeywords({
+        overrides: {
+          'POST /v1/keywords': () =>
+            fieldErrorAnswer(400, 'TOO_LONG', '/data/attributes/name')
+        }
+      })
+
+      const { response, $ } = await save('classification/keywords', {
+        keywords: 'a keyword the API will not take'
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(errorSummaryOf($)).toEqual([[tooLong, '#keywords']])
+      expect($('#keywords').val()).toBe('a keyword the API will not take')
+      expect(patches()).toHaveLength(0)
     })
 
     test('Should ignore blank lines and a repeat in another case, so "CATTLE" reuses "cattle" (REG-AC-046)', async () => {

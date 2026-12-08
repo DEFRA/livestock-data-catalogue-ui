@@ -953,8 +953,10 @@ opened. What each page does:
   page (`DATE_ORDER`, 422) says which, read from the data asset as it is now (`date-order-messages.js`).
 - **Keywords** (`keywords-field.js`): one for each line; blank lines and a repeat in another case are ignored; more than
   30, or one of more than 200 characters, is refused ("Enter 30 keywords or fewer"), and so is an answer of more than
-  6,060 characters before it is split. Each is found or added with `POST /v1/keywords` at the same time (in English, the
-  API's default; 30 is within its limit of 120 a minute), then the IDs are saved. A keyword stays in the shared list
+  6,060 characters before it is split. A keyword the data asset already has (by name, ignoring case) keeps its ID and is
+  not sent; each new one is found or added with `POST /v1/keywords` (in English, the API's default), 5 at a time, one
+  batch after another (the API's limit is 120 a minute), then the IDs, each once, are saved. A keyword the API refuses
+  (`/data/attributes/name`) shows its message on the field. A keyword stays in the shared list
   even if the save fails. A form of more than 16 KB is refused by the route (the 12,000 keywords of REG-AC-023).
 - **Review frequency** (`frequency-field.js`) ignores spaces, commas and a typed "month" or "months", and refuses what
   isn't a string of digits ("Enter the review frequency as a whole number of months"). A number over 120, however long,
