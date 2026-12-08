@@ -1,3 +1,4 @@
+import { radiosFieldView, textFieldView } from '../admin-field-view.js'
 import { noParent, organisationFields } from './organisation-fields.js'
 
 /**
@@ -6,55 +7,6 @@ import { noParent, organisationFields } from './organisation-fields.js'
  * every question with its label; a change page asks one, as the page's own
  * heading, with the user's answer kept.
  */
-
-const headingSizes = {
-  label: { page: 'govuk-label--l', form: 'govuk-label--m' },
-  legend: {
-    page: 'govuk-fieldset__legend--l',
-    form: 'govuk-fieldset__legend--m'
-  }
-}
-
-function textOf(field, isPageHeading) {
-  return isPageHeading ? field.question : field.label
-}
-
-function sizeOf(sizes, isPageHeading) {
-  return isPageHeading ? sizes.page : sizes.form
-}
-
-function commonParams(field, { fieldErrors }) {
-  return {
-    ...(field.hint ? { hint: { text: field.hint } } : {}),
-    ...(fieldErrors[field.id] ? { errorMessage: fieldErrors[field.id] } : {})
-  }
-}
-
-function labelParams(field, isPageHeading) {
-  return {
-    text: textOf(field, isPageHeading),
-    classes: sizeOf(headingSizes.label, isPageHeading),
-    isPageHeading
-  }
-}
-
-function textField(field, context) {
-  return {
-    macro: field.control === 'characterCount' ? 'characterCount' : 'input',
-    params: {
-      id: field.id,
-      name: field.id,
-      value: context.values[field.id],
-      label: labelParams(field, context.isPageHeading),
-      // Only an acronym or an address is never a word to check
-      ...(field.hasSpellcheck === false ? { spellcheck: false } : {}),
-      ...(field.control === 'characterCount'
-        ? { maxlength: field.maxLength, rows: 5 }
-        : {}),
-      ...commonParams(field, context)
-    }
-  }
-}
 
 function radioItems(field, { values, choices }) {
   const chosen = values[field.id]
@@ -76,25 +28,6 @@ function radioItems(field, { values, choices }) {
     { divider: 'or' },
     { value: noParent, text: 'None', checked: chosen === noParent }
   ]
-}
-
-function radiosField(field, context) {
-  return {
-    macro: 'radios',
-    params: {
-      idPrefix: field.id,
-      name: field.id,
-      fieldset: {
-        legend: {
-          text: textOf(field, context.isPageHeading),
-          classes: sizeOf(headingSizes.legend, context.isPageHeading),
-          isPageHeading: context.isPageHeading
-        }
-      },
-      items: radioItems(field, context),
-      ...commonParams(field, context)
-    }
-  }
 }
 
 /**
@@ -120,7 +53,7 @@ export function buildFormFields({
     .filter(({ id }) => fieldIds.includes(id))
     .map((field) =>
       field.control === 'radios'
-        ? radiosField(field, context)
-        : textField(field, context)
+        ? radiosFieldView(field, radioItems(field, context), context)
+        : textFieldView(field, context)
     )
 }

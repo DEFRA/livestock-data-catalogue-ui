@@ -15,6 +15,14 @@ import Joi from 'joi'
  */
 export const formField = Joi.string().allow('')
 
+/**
+ * The revision a change page was opened at, kept in a hidden field and sent
+ * back as `If-Match` (UD6): a whole number from 1, of at most 15 digits.
+ */
+export const revisionField = Joi.string()
+  .pattern(/^[1-9]\d{0,14}$/)
+  .required()
+
 // A browser sends a line break in a text box as `\r\n` (or, in old ones, `\r`),
 // but the API counts and keeps it as `\n`, and so does the character count
 const lineBreakPattern = /\r\n?/g

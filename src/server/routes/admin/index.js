@@ -1,3 +1,4 @@
+import { deliveryGroupRoutes } from './delivery-groups/index.js'
 import { landingController } from './landing-controller.js'
 import { organisationRoutes } from './organisations/index.js'
 import { peopleRoutes } from './people/index.js'
@@ -11,7 +12,12 @@ export const admin = {
   plugin: {
     name: 'admin',
     register(server) {
-      server.route([landingController, ...organisationRoutes, ...peopleRoutes])
+      server.route([
+        landingController,
+        ...organisationRoutes,
+        ...deliveryGroupRoutes,
+        ...peopleRoutes
+      ])
     }
   }
 }

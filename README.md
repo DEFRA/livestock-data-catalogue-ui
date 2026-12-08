@@ -689,24 +689,30 @@ them. A data steward or a catalogue user sees "Page not found" on every one, for
 logged (the API refuses them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). A link on `/admin` is
 added by the pull request that builds its page.
 
-| Page                 | Address                                            | Plan item | What it does                                                                                   |
-| -------------------- | -------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| Manage the catalogue | `/admin`                                           | U11       | Links to the administration pages                                                              |
-| Organisations        | `/admin/organisations`                             | U11       | Every organisation by name, 10 to a page                                                       |
-| Add                  | `/admin/organisations/add`                         | U11       | One page for every question                                                                    |
-| An organisation      | `/admin/organisations/{organisationId}`            | U11       | A summary list with a Change link for each answer                                              |
-| Change an answer     | `/admin/organisations/{organisationId}/{question}` | U11       | One question page each: `name`, `abbreviated-name`, `type`, `parent`, `website`, `description` |
-| People               | `/admin/people`                                    | U12       | Registered people with their name, email address and organisation, 10 to a page                |
-| Find a person        | `/admin/people/find`                               | U12       | The name to search Microsoft Entra ID for, in a POST form                                      |
-| Choose the person    | `/admin/people/find/results`                       | U12       | Up to 25 matches as radios: the name as the label, the email address as the hint               |
-| Organisation         | `/admin/people/register`                           | U12       | Which organisation the person works for; registers them                                        |
-| Person registered    | `/admin/people/registered`                         | U12       | The outcome page (UD23): shown once, straight after registering                                |
+| Page                 | Address                                               | Plan item | What it does                                                                                   |
+| -------------------- | ----------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| Manage the catalogue | `/admin`                                              | U11       | Links to the administration pages                                                              |
+| Organisations        | `/admin/organisations`                                | U11       | Every organisation by name, 10 to a page                                                       |
+| Add                  | `/admin/organisations/add`                            | U11       | One page for every question                                                                    |
+| An organisation      | `/admin/organisations/{organisationId}`               | U11       | A summary list with a Change link for each answer                                              |
+| Change an answer     | `/admin/organisations/{organisationId}/{question}`    | U11       | One question page each: `name`, `abbreviated-name`, `type`, `parent`, `website`, `description` |
+| Delivery groups      | `/admin/delivery-groups`                              | U22       | Every delivery group by name, with its organisation, 10 to a page                              |
+| Add                  | `/admin/delivery-groups/add`                          | U22       | Name, organisation (radios of every organisation) and description on one page                  |
+| A delivery group     | `/admin/delivery-groups/{deliveryGroupId}`            | U22       | A summary list with a Change link for the name and the description only                        |
+| Change an answer     | `/admin/delivery-groups/{deliveryGroupId}/{question}` | U22       | One question page each: `name`, `description`. The organisation never changes (S04)            |
+| People               | `/admin/people`                                       | U12       | Registered people with their name, email address and organisation, 10 to a page                |
+| Find a person        | `/admin/people/find`                                  | U12       | The name to search Microsoft Entra ID for, in a POST form                                      |
+| Choose the person    | `/admin/people/find/results`                          | U12       | Up to 25 matches as radios: the name as the label, the email address as the hint               |
+| Organisation         | `/admin/people/register`                              | U12       | Which organisation the person works for; registers them                                        |
+| Person registered    | `/admin/people/registered`                            | U12       | The outcome page (UD23): shown once, straight after registering                                |
 
 Code: `src/server/routes/admin/`. What the administration routes share is in `admin-route.js` (`adminOptions`: the
 administrator check, which runs before anything in the request is checked, the address's checks, and for a form the form
 checks), `admin-form.js` (checking the answers with the page's own words), `admin-message.js` (the success message for
-the next page) and `admin-pages.js` (the 10-to-a-page lists). The organisation pages are in `organisations/`: the
-questions, their words and their checks are in `organisation-fields.js`.
+the next page), `admin-pages.js` (the 10-to-a-page lists) and `admin-field-view.js` (how a question becomes a GOV.UK
+component, and `form.njk`, the page every add and change form uses). The organisation pages are in `organisations/`: the
+questions, their words and their checks are in `organisation-fields.js`. The delivery group pages are in
+`delivery-groups/`, built the same way (`delivery-group-fields.js`).
 
 - **Forms.** Every POST has the CSRF token. The payload is checked against an allow-list of the page's own fields, each
   text, at most 16 KB in all: anything else (a field the page doesn't have, a field sent twice, a changed form) is the
@@ -715,13 +721,13 @@ questions, their words and their checks are in `organisation-fields.js`.
   the reference list, and every organisation, read to the end of its pages). Every problem is found at once and shown
   with the GOV.UK error pattern, status 400 and the answers kept. The API checks everything again, and its field errors
   show on the same fields (`formErrorsFrom`); a code the page didn't expect is the problem page.
-- **Changing an organisation.** The page's hidden `revision` field holds the ETag the page was opened at, and the save
+- **Changing an organisation or a delivery group.** The page's hidden `revision` field holds the ETag the page was opened at, and the save
   sends it as `If-Match`. On a 412 the page is shown again with the user's answer kept and the new revision: a field
   whose saved value differs says what it is now ("Someone else changed this to … Check your answer, then save it
   again"), and the summary links to it, or to the first field when none differs. A blank optional answer is sent as
   `null`, which removes it.
-- **After a save** the cached organisation names are dropped (`dropRecordNames`), so the change shows at once on this
-  instance (others within 5 minutes), the success message is kept in the user's server-side session for the next page
+- **After a save** the cached names of the organisations, or of the delivery groups, are dropped (`dropRecordNames`), so
+  the change shows at once on this instance (others within 5 minutes), the success message is kept in the user's server-side session for the next page
   only (never in an address), and the user is redirected with a 303.
 - **Websites.** The same rule as the API's: an `https` or `http` address with an ASCII host and no spaces or user name. A
   test compares it with the pinned contract. Only `https` addresses are shown as links (UD19).
@@ -743,6 +749,7 @@ questions, their words and their checks are in `organisation-fields.js`.
   It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`, which does nothing
   unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame.
   Result on 8 December 2026: `organisations.html: content 320 px: fits` and `people.html: content 320 px: fits`.
+  `delivery-groups.html` is checked too (U22).
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at

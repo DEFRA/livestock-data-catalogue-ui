@@ -6,6 +6,8 @@ import { administratorHandlers } from '#/test-helpers/admin.js'
 import { createBrowser } from '#/test-helpers/browser.js'
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
 import {
+  deliveryGroupResource,
+  deliveryGroupsPath,
   ids,
   listAnswer,
   organisationResource,
@@ -71,9 +73,20 @@ describe.skipIf(!outDir)(
           organisation: ids.agency
         })
       )
+      const deliveryGroups = Array.from({ length: 10 }, (_, index) =>
+        deliveryGroupResource({
+          id: `00000000-0000-4000-8000-0000000006${String(index).padStart(2, '0')}`,
+          name: `Livestock Identification and Traceability Delivery Group ${index + 1}`,
+          description:
+            'A made-up description with a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways',
+          organisation: ids.agency
+        })
+      )
       stubBackend(
         administratorHandlers({
           'GET /v1/organisations': () => listAnswer(organisations),
+          'GET /v1/delivery-groups': () =>
+            listAnswer(deliveryGroups, { path: deliveryGroupsPath }),
           'GET /v1/people': () =>
             listAnswer(people, {
               path: '/v1/people',
@@ -93,6 +106,7 @@ describe.skipIf(!outDir)(
 
       for (const [file, url] of [
         ['organisations.html', '/admin/organisations'],
+        ['delivery-groups.html', '/admin/delivery-groups'],
         ['people.html', '/admin/people']
       ]) {
         const { response } = await browser.get(url)

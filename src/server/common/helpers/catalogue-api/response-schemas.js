@@ -325,6 +325,45 @@ export const organisationListDocument = Joi.object({
   meta: pageMeta
 }).unknown(true)
 
+// What the administration pages read from a delivery group (UI-PAGES.md
+// section 6.3): its name and description, and the one organisation it is in
+const deliveryGroupResource = resource.keys({
+  type: Joi.string().valid('deliveryGroups').required(),
+  id: uuid.required(),
+  attributes: Joi.object({ name: name.min(1).required(), description })
+    .unknown(true)
+    .required(),
+  relationships: Joi.object({
+    organisation: Joi.object({
+      data: Joi.object({
+        type: Joi.string().valid('organisations').required(),
+        id: uuid.required()
+      })
+        .unknown(true)
+        .required()
+    })
+      .unknown(true)
+      .required()
+  })
+    .unknown(true)
+    .required()
+})
+
+/**
+ * One delivery group (GET, POST and PATCH /v1/delivery-groups).
+ */
+export const deliveryGroupDocument = Joi.object({
+  data: deliveryGroupResource.required()
+}).unknown(true)
+
+/**
+ * One page of delivery groups (GET /v1/delivery-groups).
+ */
+export const deliveryGroupListDocument = Joi.object({
+  data: Joi.array().items(deliveryGroupResource).max(maxListLength).required(),
+  meta: pageMeta
+}).unknown(true)
+
 const directoryStatus = Joi.string().valid('found', 'notFound', 'unavailable')
 
 // A person's name and email address are Microsoft Entra ID's, so they are

@@ -1,5 +1,3 @@
-import Joi from 'joi'
-
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import {
   CatalogueApiError,
@@ -11,7 +9,7 @@ import {
   uuidSchema
 } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { organisationDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
-import { checkForm, formField } from '../admin-form.js'
+import { checkForm, formField, revisionField } from '../admin-form.js'
 import { adminOptions } from '../admin-route.js'
 import { conflictErrors } from './change-conflict.js'
 import {
@@ -37,10 +35,6 @@ import { finishSave } from './organisation-saved.js'
  */
 
 const submitText = 'Save organisation'
-// A revision: a whole number from 1, of at most 15 digits
-const revisionField = Joi.string()
-  .pattern(/^[1-9]\d{0,14}$/)
-  .required()
 
 function needsOf(field) {
   return {
@@ -52,7 +46,7 @@ function needsOf(field) {
 function showForm(h, page) {
   const { field, organisationId, name, revision, values, formErrors, choices } =
     page
-  const view = h.view('admin/organisations/form', {
+  const view = h.view('admin/form', {
     pageTitle: field.question,
     caption: name,
     formAction: `${organisationAddress(organisationId)}/${field.slug}`,

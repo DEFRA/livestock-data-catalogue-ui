@@ -28,7 +28,7 @@ const formFields = Object.fromEntries(
 )
 
 function showForm(h, { values, formErrors, choices }) {
-  const view = h.view('admin/organisations/form', {
+  const view = h.view('admin/form', {
     pageTitle: addTitle,
     heading: addTitle,
     formAction: addAddress,

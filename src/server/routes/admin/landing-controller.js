@@ -20,6 +20,12 @@ export const landingController = {
             'Add an organisation, or change its name, type or parent.'
         },
         {
+          href: '/admin/delivery-groups',
+          text: 'Delivery groups',
+          description:
+            'Add a delivery group to an organisation, or change its name or description.'
+        },
+        {
           href: '/admin/people',
           text: 'People',
           description:

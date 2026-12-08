@@ -20,6 +20,7 @@ import {
 } from '#/test-helpers/records.js'
 
 const organisationAddress = `/admin/organisations/${ids.agency}`
+const deliveryGroupAddress = `/admin/delivery-groups/${ids.deliveryGroup}`
 const adminGets = [
   '/admin',
   '/admin/organisations',
@@ -31,6 +32,11 @@ const adminGets = [
   `${organisationAddress}/parent`,
   `${organisationAddress}/website`,
   `${organisationAddress}/description`,
+  '/admin/delivery-groups',
+  '/admin/delivery-groups/add',
+  deliveryGroupAddress,
+  `${deliveryGroupAddress}/name`,
+  `${deliveryGroupAddress}/description`,
   '/admin/people',
   '/admin/people/find',
   '/admin/people/find/results',
@@ -45,6 +51,9 @@ const adminPosts = [
   `${organisationAddress}/parent`,
   `${organisationAddress}/website`,
   `${organisationAddress}/description`,
+  '/admin/delivery-groups/add',
+  `${deliveryGroupAddress}/name`,
+  `${deliveryGroupAddress}/description`,
   '/admin/people/find',
   '/admin/people/find/results',
   '/admin/people/register'
@@ -98,11 +107,16 @@ describe('Manage the catalogue (UI-PAGES.md section 6)', () => {
       const links = $('main ul.govuk-list a')
       expect(links.toArray().map((link) => normalise($(link).text()))).toEqual([
         'Organisations',
+        'Delivery groups',
         'People'
       ])
       expect(links.first().attr('href')).toBe('/admin/organisations')
       expect(normalise($('main ul.govuk-list p').first().text())).toBe(
         'Add an organisation, or change its name, type or parent.'
+      )
+      expect(links.eq(1).attr('href')).toBe('/admin/delivery-groups')
+      expect(normalise($('main ul.govuk-list p').eq(1).text())).toBe(
+        'Add a delivery group to an organisation, or change its name or description.'
       )
     })
 

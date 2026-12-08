@@ -18,7 +18,7 @@ import path from 'node:path'
 
 const viewportWidth = 320
 const viewportHeight = 900
-const pages = ['organisations.html', 'people.html']
+const pages = ['organisations.html', 'delivery-groups.html', 'people.html']
 const browsers = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'

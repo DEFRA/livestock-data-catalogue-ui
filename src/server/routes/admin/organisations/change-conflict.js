@@ -50,14 +50,22 @@ function conflictMessage(field, saved, choices) {
  * @param {string} options.answer - what the user answered
  * @param {string} options.saved - what is saved now, as the form holds it
  * @param {{ types: object[], organisations: object[] }} options.choices
+ * @param {string} [options.title] - the error summary's title, which names
+ * the kind of record
  * @returns {import('../admin-form.js').FormErrors & { summaryTitle: string }}
  */
-export function conflictErrors({ field, answer, saved, choices }) {
+export function conflictErrors({
+  field,
+  answer,
+  saved,
+  choices,
+  title = conflictTitle
+}) {
   const differs = answer.trim() !== saved
   const message = differs ? conflictMessage(field, saved, choices) : checkAgain
 
   return {
-    summaryTitle: conflictTitle,
+    summaryTitle: title,
     errorSummary: [{ text: message, href: `#${field.id}` }],
     fieldErrors: differs ? { [field.id]: { text: message } } : {}
   }

@@ -1,0 +1,55 @@
+{#
+  The list of delivery groups (UI-PAGES.md section 6.3): one GOV.UK summary card
+  for each delivery group, 10 to a page, with GOV.UK pagination. The name in
+  the card's title links to the delivery group. A table would run off a 320 px
+  screen (WCAG 1.4.10), and a summary list stacks its keys and values and
+  breaks long words, with no custom styles. Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "partials/admin-message.njk" import appAdminMessage %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ appAdminMessage(message) }}
+
+      <h1 class="govuk-heading-xl">Delivery groups</h1>
+
+      {{ govukButton({
+        text: "Add a delivery group",
+        href: addHref
+      }) }}
+
+      {% if deliveryGroups | length %}
+        {% for deliveryGroup in deliveryGroups %}
+          {% set nameLink %}<a class="govuk-link" href="{{ deliveryGroup.href }}">{{ deliveryGroup.name }}</a>{% endset %}
+          {% set rows = [{
+            key: { text: "Organisation" },
+            value: { text: deliveryGroup.organisationName }
+          }] %}
+          {% if deliveryGroup.description %}
+            {% set rows = rows.concat([{
+              key: { text: "Description" },
+              value: { text: deliveryGroup.description }
+            }]) %}
+          {% endif %}
+
+          {{ govukSummaryList({
+            card: { title: { html: nameLink } },
+            rows: rows
+          }) }}
+        {% endfor %}
+
+        {% if pagination %}
+          {{ govukPagination(pagination) }}
+        {% endif %}
+      {% else %}
+        <p class="govuk-body">No delivery groups have been added yet.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

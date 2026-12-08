@@ -10,11 +10,14 @@ export const ids = {
   agency: '00000000-0000-4000-8000-000000000001',
   department: '00000000-0000-4000-8000-000000000002',
   inspectorate: '00000000-0000-4000-8000-000000000003',
+  deliveryGroup: '00000000-0000-4000-8000-000000000101',
+  otherDeliveryGroup: '00000000-0000-4000-8000-000000000102',
   person: '00000000-0000-4000-8000-000000000301',
   otherPerson: '00000000-0000-4000-8000-000000000302'
 }
 
 export const organisationsPath = '/v1/organisations'
+export const deliveryGroupsPath = '/v1/delivery-groups'
 
 /**
  * An organisation resource. Pass `parent: null` for none.
@@ -45,6 +48,32 @@ export function organisationResource({
       organisationType: { data: { type: 'organisationTypes', id: typeCode } }
     },
     links: { self: `${organisationsPath}/${id}` },
+    meta: {
+      systemCreatedDateTime: '2026-08-01T09:00:00.000Z',
+      systemUpdatedDateTime: '2026-08-01T09:00:00.000Z',
+      systemRevisionNumber: 1
+    }
+  }
+}
+
+/**
+ * A delivery group resource, in the organisation given.
+ * @param {object} [options]
+ */
+export function deliveryGroupResource({
+  id = ids.deliveryGroup,
+  name = 'Example Delivery Group',
+  description,
+  organisation = ids.agency
+} = {}) {
+  return {
+    type: 'deliveryGroups',
+    id,
+    attributes: { name, ...(description ? { description } : {}) },
+    relationships: {
+      organisation: { data: { type: 'organisations', id: organisation } }
+    },
+    links: { self: `${deliveryGroupsPath}/${id}` },
     meta: {
       systemCreatedDateTime: '2026-08-01T09:00:00.000Z',
       systemUpdatedDateTime: '2026-08-01T09:00:00.000Z',

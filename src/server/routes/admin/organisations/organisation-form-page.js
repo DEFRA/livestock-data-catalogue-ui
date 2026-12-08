@@ -1,3 +1,4 @@
+import { formPageOf } from '../admin-field-view.js'
 import { buildFormFields } from './organisation-form-view.js'
 
 /**
@@ -19,16 +20,14 @@ export function buildFormPage({
   choices,
   isPageHeading
 }) {
-  return {
-    fields: buildFormFields({
+  return formPageOf(
+    buildFormFields({
       fieldIds,
       values,
       fieldErrors: formErrors?.fieldErrors,
       choices,
       isPageHeading
     }),
-    errorSummary: formErrors?.errorSummary ?? [],
-    errorSummaryTitle: formErrors?.summaryTitle,
-    hasErrors: formErrors !== null && formErrors !== undefined
-  }
+    formErrors
+  )
 }

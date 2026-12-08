@@ -1,8 +1,9 @@
 {#
-  The page to add an organisation, and the page to change one answer of it
-  (UI-PAGES.md section 6.2). The questions come from organisation-form-view.js.
-  Every POST carries the CSRF token, and a change carries the revision it was
-  opened at.
+  A page of an administration form (UI-PAGES.md section 6): the page to add an
+  organisation, a delivery group or a reference value, and the page to change
+  one answer of a record. The questions come from the page's own view and are
+  drawn by admin-field-view.js's parameters. Every POST carries the CSRF
+  token, and a change carries the revision it was opened at.
 #}
 {% extends 'layouts/page.njk' %}
 
