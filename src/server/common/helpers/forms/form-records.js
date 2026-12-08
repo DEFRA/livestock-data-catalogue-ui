@@ -2,15 +2,12 @@ import { formErrorsFrom } from '#/server/common/helpers/catalogue-api/form-error
 import { invalidResponseError } from '#/server/common/helpers/catalogue-api/errors.js'
 import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
 import { recordPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
-import { logRecordSaved } from '#/server/common/helpers/logging/record-saved-event.js'
-import { checkForm } from './admin-form.js'
-import { rememberMessage } from './admin-message.js'
-import { redirectTo } from './admin-pages.js'
+import { checkForm } from './form-checks.js'
 
 /**
- * What the pages that add or change a record share (UI-PAGES.md section 6):
- * reading a record to change it, reading every record of a list for the
- * choices, adding one, and what every save does at the end.
+ * What the pages that add or change a record share (UI-PAGES.md sections 5 and
+ * 6): reading a record to change it, reading every record of a list for the
+ * choices, and adding one.
  */
 
 function isNamed({ attributes }) {
@@ -19,8 +16,8 @@ function isNamed({ attributes }) {
 
 /**
  * Every record of a paged list that has a name, for the radios of a choice:
- * read to the end of its pages (UD24), and afresh each time, so an
- * administrator never misses one that was added a moment ago.
+ * read to the end of its pages (UD24), and afresh each time, so a user never
+ * misses one that was added a moment ago.
  * @param {ReturnType<import('#/server/common/helpers/catalogue-api/client.js').createCatalogueApiClient>} client
  * @param {string} path - the list's API path, such as /v1/organisations
  * @returns {Promise<{ id: string, name: string }[]>}
@@ -103,31 +100,4 @@ export async function addRecord({
   }
 
   return finish(values, added.body)
-}
-
-/**
- * What every save does at the end: forgets the cached names or list that the
- * change makes out of date, so it shows at once, tells the next page what
- * happened, and sends the user there (post, redirect, get).
- * @param {import('@hapi/hapi').Request} request
- * @param {import('@hapi/hapi').ResponseToolkit} h
- * @param {object} saved
- * @param {string} saved.message - for the success banner
- * @param {string} saved.address - the page to go to
- * @param {() => void} saved.dropCache - drops what the change makes out of date
- * @param {{ action: string, record: Record<string, string> }} [saved.logged] -
- * what to log about the save: a fixed action and identifiers only, never what
- * was typed (see logRecordSaved)
- */
-export function finishSave(
-  request,
-  h,
-  { message, address, dropCache, logged }
-) {
-  dropCache()
-  if (logged) {
-    logRecordSaved(request, logged)
-  }
-  rememberMessage(request, message)
-  return redirectTo(h, address)
 }

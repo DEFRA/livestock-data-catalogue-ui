@@ -9,7 +9,7 @@ import {
   listQuerySchema,
   readPageNumber,
   redirectTo
-} from '../admin-pages.js'
+} from '#/server/common/helpers/forms/list-pages.js'
 import { adminOptions } from '../admin-route.js'
 import { buildListView } from './organisation-list-view.js'
 import {

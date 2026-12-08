@@ -14,26 +14,28 @@
 
 import Crumb from '@hapi/crumb'
 import { config } from '#/config/config.js'
-
-const adminPath = '/admin'
-
-function isAdministrationPath(path) {
-  return path === adminPath || path.startsWith(`${adminPath}/`)
-}
+import { capabilityNeededBy } from '#/server/common/helpers/route-options.js'
 
 /**
- * Someone who isn't a catalogue administrator sees "Page not found" for every
- * administration page, for GET and POST (UI-PAGES.md section 2), so the token
- * isn't asked of them first: a missing token would be a 403 that says the page
- * exists. They never reach a handler (the route's own check ends the request),
- * so there is nothing for a forged request to change. The user's capabilities
- * are read before this, by the user-capabilities plugin.
+ * Someone who may not use a restricted page sees "Page not found" for it, for
+ * GET and POST (UI-PAGES.md section 2), so the token isn't asked of them
+ * first: a missing token would be a 403 that says the page exists. They never
+ * reach a handler (the route's own check ends the request), so there is
+ * nothing for a forged request to change.
+ *
+ * It fails closed. Only a route that its options mark as restricted
+ * (`restrictedRouteOptions`), and that names the capability it needs, can skip
+ * the check, and only for a user who lacks that capability. Every other route,
+ * whatever its address, asks for the token. The user's capabilities are read
+ * before this, by the user-capabilities plugin.
  * @param {import('@hapi/hapi').Request} request
  */
 function skipsToken(request) {
+  const capability = capabilityNeededBy(request)
+
   return (
-    isAdministrationPath(request.path) &&
-    request.app.userCapabilities?.canAdministerCatalogue !== true
+    typeof capability === 'string' &&
+    request.app.userCapabilities?.[capability] !== true
   )
 }
 

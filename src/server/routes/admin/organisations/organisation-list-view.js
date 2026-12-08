@@ -1,5 +1,8 @@
 import { nameOrUnavailable } from '../admin-names.js'
-import { listPagination, listPageTitle } from '../admin-pages.js'
+import {
+  listPagination,
+  listPageTitle
+} from '#/server/common/helpers/forms/list-pages.js'
 import { noParent } from './organisation-fields.js'
 import { readOrganisation } from './organisation-documents.js'
 import {

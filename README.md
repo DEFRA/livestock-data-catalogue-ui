@@ -711,9 +711,9 @@ added by the pull request that builds its page.
 
 Code: `src/server/routes/admin/`. What the administration routes share is in `admin-route.js` (`adminOptions`: the
 administrator check, which runs before anything in the request is checked, the address's checks, and for a form the form
-checks), `admin-form.js` (checking the answers with the page's own words), `admin-message.js` (the success message for
-the next page), `admin-pages.js` (the 10-to-a-page lists) and `admin-field-view.js` (how a question becomes a GOV.UK
-component, and `form.njk`, the page every add and change form uses). The organisation pages are in `organisations/`: the
+checks), `admin-save.js` (what every save does at the end), `admin-message.js` (the success message for the next page)
+and `admin-form-page.js` (`form.njk`, the page every add and change form uses). The pieces that the manage pages
+share are in `src/server/common/helpers/forms/` (see [Manage pages](#manage-pages)). The organisation pages are in `organisations/`: the
 questions, their words and their checks are in `organisation-fields.js`. The delivery group pages are in
 `delivery-groups/`, built the same way (`delivery-group-fields.js`), and the reference list pages are in
 `reference-lists/` (`reference-list-catalogue.js` says which lists there are and which take new values,
@@ -770,12 +770,14 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   node scripts/check-reflow.mjs
   ```
 
-  It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`, which does nothing
-  unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
+  It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js` and
+  `src/server/routes/manage/reflow-pages.test.js`, which do nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
   Result on 8 December 2026: `organisations.html`, `delivery-groups.html`, `delivery-group.html`,
   `delivery-group-form.html`, `people.html`, `reference-lists.html`, `reference-list.html`,
-  `reference-code-list.html` and `reference-value-form.html` each measured `content 320 px` in a frame with
-  `room 320 px`: fits.
+  `reference-code-list.html`, `reference-value-form.html`, `your-data-assets.html`, `create-a-data-asset.html`,
+  `overview.html`, `preview.html`, `section-summary.html` and `review-summary.html` each
+  measured `content 320 px` in a frame with `room 320 px`: fits. The first version of `your-data-assets.html`, with the
+  plan's table of 5 columns, measured `content 571 px`: too wide, so it is a list of summary cards.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
@@ -796,6 +798,115 @@ questions, their words and their checks are in `organisation-fields.js`. The del
 - **Testing.** `createBrowser(server)` in `test-helpers/browser.js` keeps the session and CSRF cookies between requests, as
   a browser does (`get`, `post` and `submit`), and `administratorHandlers` in `test-helpers/admin.js` stubs the backend
   for a signed-in administrator. `captureLogs` records what a server logs, so a test can check no answer is in it.
+
+## Manage pages
+
+For data stewards and catalogue administrators (UI-PAGES.md section 5), under `/manage/data-assets`. "Your data assets" in
+the navigation leads to them, and shows as the current page on the list and as the active section on every page below
+it. A catalogue user sees "Page not found" on every one, for GET and POST, and a security event is logged (the API refuses
+them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). Which data assets a user manages is for the API
+to say: a page that reads a data asset checks `meta.permissions.canManage` and shows "Page not found" when it isn't true.
+
+| Page             | Address                                      | Plan item | What it does                                                                                                                                     |
+| ---------------- | -------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your data assets | `/manage/data-assets`                        | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                        |
+| Create           | `/manage/data-assets/create`                 | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                 |
+| Overview         | `/manage/data-assets/{identifier}`           | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state     |
+| Section summary  | `/manage/data-assets/{identifier}/{section}` | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it |
+| Preview          | `/manage/data-assets/{identifier}/preview`   | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                   |
+
+Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U15 to U21) add to it:
+
+- `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
+  only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
+  distributions, publishing and history are built one pull request at a time. Each entry is an address after the manage
+  address and a flag `isBuilt`; the pull request that builds a page switches its flag on and registers its route.
+  `linkToPage(identifier, path)` gives the address, or `null` when it isn't built (for a page or a section summary), and
+  every page that links to another manage page asks it (the overview's tasks and links, the Change links, the links to
+  missing answers, the "Record a review" button). A test fails if a built page or section has no route, if one that
+  isn't built has one, or if a route is in neither list.
+- `manage-sections.js`: **the one table of sections.** Each of the 10 sections of the task list has its title, group,
+  whether it is optional, the publication checks' members that belong to it, what shows it has been started, `isBuilt`
+  and, for a built one, its `summary`: what to include, which lists to name codes from, and the function that builds its
+  rows. The overview, the section summaries and (from U19) check and publish use it, so a new section summary is one
+  edit: give its entry a `summary` and set `isBuilt`. A test fails if `isBuilt` and `summary` disagree.
+- `overview/`: `task-list.js` works out each status (UD20), `overview-view.js` and `overview-actions.js` build what
+  `overview.njk` shows.
+- `sections/`: `describe-rows.js` and `dates-review-rows.js` build the rows, `answer-rows.js` makes a row with its Change
+  link (or its link to a missing answer; every row with a question has its hidden text written out), `section-view.js`
+  builds the page and the warning, and `section-controller.js` makes a route for each section that is built.
+- `preview/`: the preview is the catalogue page's own rendering (`data-assets/data-asset-page.js` reads and builds it for
+  both), so the two can't differ.
+- `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
+  a warning. A test compares them with the `x-material` members in the pinned contract.
+- `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier) and `createOptions` give a route its
+  "who may use it" check (`requireManager` or `requireDataSteward`), its address and form checks and a bounded form size.
+  They are built on `restrictedRouteOptions` in `src/server/common/helpers/route-options.js`, which the administration
+  pages use too. A test fails if any route under `/manage/data-assets` has neither check.
+- `manage-paths.js`: `manageDataAssetAddress(identifier, ...segments)` builds every address, checking the identifier.
+- `manage-message.js`: the one-time message for the next page ("Data asset created. Its identifier is DA11111"), kept in
+  the server-side session, never in the address, so a reload or an edited address can't show a false banner.
+- `manage-refusal.js` and `refusal.njk`: the pages that explain a refusal (UI-PAGES.md section 5.18).
+- `manage-problem.js`: the problem page that says a save may not have been saved (UI-PAGES.md section 3.1).
+- `src/server/common/helpers/data-assets/publication-state-tag.js`: the one map of state tag colours for the whole
+  service, used by the manage pages and, through a Nunjucks global, the catalogue pages. Green for Published, yellow for
+  Deprecated, and grey for Draft and Retired, never red (the interim decision of 8 December 2026,
+  UI-DESIGN-REVIEW.md), until the designer confirms the colours (UQ8).
+- `form.njk`: the page every manage form uses, with a back link, the error summary, a caption and heading, the
+  questions, the CSRF token and (for a change to a data asset) the revision. The questions are built by the helpers
+  that the administration forms share (below).
+- `src/server/common/helpers/forms/`: what the administration and the manage forms and lists share. `form-checks.js`
+  checks the answers with the page's own words, `form-records.js` reads a record to change it, reads every record of a
+  list for the choices and adds one, `field-view.js` turns a question into a GOV.UK component (drawn by
+  `partials/form-field.njk`), `list-pages.js` does the 10-to-a-page lists and the redirect, and `api-paths.js` has the API
+  addresses more than one area uses. `partials/success-message.njk` draws the success banner. No manage file imports from
+  `routes/admin/`, and the other way round.
+
+**Your data assets.** A GOV.UK summary card for each data asset (its title links to the overview; Identifier, State, Last
+changed and Next review follow), not the plan's table: the table with the plan's 5 columns measured 571 px wide in a 320
+px frame, so it would scroll sideways (WCAG 1.4.10, reflow). The cards fit, like the administration lists (see
+[Checking the tables at 320 px](#administration-pages)). "Create a data asset" shows only for the `DataSteward` role, so
+an administrator without it sees no button, and someone with both roles sees it.
+
+**Create a data asset.** For the `DataSteward` role only (an administrator without it sees "Page not found", for GET and
+POST). A data steward who isn't a registered person yet (no person in `GET /v1/me`) sees "You cannot create a data asset
+yet" with status 403, and the page makes no API call; so does one whom the API refuses with `PERSON_NOT_REGISTERED`.
+`IDENTIFIERS_EXHAUSTED` is "You cannot create a data asset". `TITLE_NAME_IN_USE` and `UNKNOWN_ORGANISATION` are field
+errors. A save the UI can't read the answer to says "Your data asset may not have been created. Check Your data assets
+before you try again." On success the user is sent to the new data asset's overview, with the success banner.
+
+**The overview.** `GET /v1/data-assets/{identifier}?include=governanceAssignments` and
+`GET /v1/data-assets/{identifier}/publication-checks`, with the names of the publication and lifecycle states. A task is
+"Completed" when no outstanding check's `meta.member` belongs to its section (`manage-sections.js` has the members, from
+UI-PAGES.md section 3.3), "In progress" when checks are outstanding and the section has some answers, and "Not yet
+started" when it has none. An optional section is "Completed" when it has anything in it. "Check and publish" is "Cannot
+start yet" until every required section is completed. The overview doesn't ask for `distributions`: the data asset's
+relationships hold their IDs, which is all the statuses need. A check whose member the UI doesn't know shows in no
+section and is logged with its code and member, so a new backend check never hides. In every publication state it is
+"Page not found" unless the API says `meta.permissions.canManage` is true. The actions come from `meta.permissions`
+(`canDeprecate`, `canRetire` and `canDelete`), in the order the plan gives for each state. The "draft again" banner and
+the other messages are left in the session by the page that saves, and shown once on the page the save leads to
+(`manage-message.js`). A data steward is told to ask for a data owner when the draft has no current data owner and the
+user can't assign roles (`canAssignRoles`).
+
+**The section summaries.** One route for each section that is built. A row's Change link and a required answer's link to
+its question appear only when the question's page is built (the registry), and never for a retired data asset. A
+required answer not given yet is a link in the value column with no Change link; an optional one says "Not provided". On
+a published data asset the page warns when every answer the user can change is material, or only some are (UD15); a
+page with no way to change an answer yet has no warning. The review summary asks for `approvedBy`, which the API gives
+only to those who manage the data asset and refuses to anyone else with `INVALID_QUERY_PARAMETER`, which the page shows
+as "Page not found" (every other section treats that code as a defect in the UI).
+
+**The preview.** The same page as the catalogue's (UI-PAGES.md section 4.3, the same API call and the same names), for
+the data asset's managers in every state, with a notification banner: "This is a preview. Catalogue users cannot see draft
+or retired data assets." and "Return to [title]". Related data assets are filtered as there. The catalogue page itself is
+still "Page not found" for a draft or retired data asset.
+
+**The CSRF token check on restricted pages.** A user who may not use a restricted page (an administration page, or a
+manage page) sees "Page not found" for a post with no CSRF token too, not a 403 that would say the page exists. It fails
+closed (`plugins/csrf.js`): `restrictedRouteOptions` marks a route as restricted, with the capability it needs
+(`plugins.restricted.capability`), and only a marked route skips the token check, and only for a user who lacks that
+capability. Every other route asks for the token, whatever its address.
 
 ## Local Development
 

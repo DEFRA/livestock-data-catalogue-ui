@@ -1,6 +1,6 @@
 import { feedbackContact } from '#/server/common/helpers/feedback-contact.js'
 import { adminOptions } from '../admin-route.js'
-import { redirectTo } from '../admin-pages.js'
+import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
 import {
   findAddress,
   peopleAddress,

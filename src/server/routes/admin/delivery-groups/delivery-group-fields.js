@@ -1,4 +1,7 @@
-import { textRule, choiceRule } from '../admin-form.js'
+import {
+  textRule,
+  choiceRule
+} from '#/server/common/helpers/forms/form-checks.js'
 
 /**
  * The questions about a delivery group (UI-PAGES.md section 6.3): each field's

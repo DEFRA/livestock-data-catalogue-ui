@@ -6,7 +6,7 @@ import {
   listQuerySchema,
   readPageNumber,
   redirectTo
-} from './admin-pages.js'
+} from './list-pages.js'
 
 describe('#readPageNumber', () => {
   test.each([

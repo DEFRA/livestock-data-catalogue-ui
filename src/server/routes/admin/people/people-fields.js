@@ -1,6 +1,6 @@
 import Joi from 'joi'
 
-import { choiceRule } from '../admin-form.js'
+import { choiceRule } from '#/server/common/helpers/forms/form-checks.js'
 
 /**
  * The questions on the people pages (UI-PAGES.md section 6.4): the words, and

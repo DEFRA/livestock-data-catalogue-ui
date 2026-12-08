@@ -27,7 +27,13 @@ const pages = [
   'reference-lists.html',
   'reference-list.html',
   'reference-code-list.html',
-  'reference-value-form.html'
+  'reference-value-form.html',
+  'your-data-assets.html',
+  'create-a-data-asset.html',
+  'overview.html',
+  'preview.html',
+  'section-summary.html',
+  'review-summary.html'
 ]
 const browsers = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
@@ -59,7 +65,12 @@ if (!browser) {
 const outDir = mkdtempSync(path.join(tmpdir(), 'reflow-'))
 execFileSync(
   'npx',
-  ['vitest', 'run', 'src/server/routes/admin/reflow-pages.test.js'],
+  [
+    'vitest',
+    'run',
+    'src/server/routes/admin/reflow-pages.test.js',
+    'src/server/routes/manage/reflow-pages.test.js'
+  ],
   {
     env: {
       ...process.env,

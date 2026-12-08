@@ -1,4 +1,4 @@
-import { checkForm } from '../admin-form.js'
+import { checkForm } from '#/server/common/helpers/forms/form-checks.js'
 import {
   apiFieldsFor,
   changeableFields,

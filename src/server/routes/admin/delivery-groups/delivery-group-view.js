@@ -1,5 +1,8 @@
 import { nameOrUnavailable } from '../admin-names.js'
-import { listPageTitle, listPagination } from '../admin-pages.js'
+import {
+  listPageTitle,
+  listPagination
+} from '#/server/common/helpers/forms/list-pages.js'
 import { readDeliveryGroup } from './delivery-group-documents.js'
 import { deliveryGroupFields } from './delivery-group-fields.js'
 import {

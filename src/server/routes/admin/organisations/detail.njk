@@ -6,7 +6,7 @@
 
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
-{% from "partials/admin-message.njk" import appAdminMessage %}
+{% from "partials/success-message.njk" import appSuccessMessage %}
 {% from "partials/summary-value.njk" import appSummaryValue %}
 
 {% block containerStart %}
@@ -20,7 +20,7 @@
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-      {{ appAdminMessage(message) }}
+      {{ appSuccessMessage(message) }}
 
       <span class="govuk-caption-xl">Organisation</span>
       <h1 class="govuk-heading-xl">{{ name }}</h1>

@@ -1,0 +1,66 @@
+{#
+  A data asset's overview (UI-PAGES.md section 5.3): the Complete multiple tasks
+  pattern. The success banner, if any, comes straight before the heading. The
+  task list's statuses come from the API's publication checks. Every value is
+  autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+{% from "govuk/components/task-list/macro.njk" import govukTaskList %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+{% from "partials/success-message.njk" import appSuccessMessage %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Your data assets",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ appSuccessMessage(message) }}
+
+      <span class="govuk-caption-l">Data asset {{ identifier }}</span>
+      <h1 class="govuk-heading-l">{{ title }}</h1>
+
+      <p class="govuk-body">Catalogue entry: {{ govukTag(stateTag) }}</p>
+      <p class="govuk-body">Data: {{ lifecycleName }}</p>
+
+      {% if warning %}
+        {{ govukWarningText({
+          text: warning,
+          iconFallbackText: "Warning"
+        }) }}
+      {% endif %}
+
+      {% for paragraph in paragraphs %}
+        <p class="govuk-body">{{ paragraph }}</p>
+      {% endfor %}
+
+      {% if inset %}
+        {{ govukInsetText({ text: inset }) }}
+      {% endif %}
+
+      {% for group in taskGroups %}
+        <h2 class="govuk-heading-m">{{ group.heading }}</h2>
+        {{ govukTaskList({
+          idPrefix: group.idPrefix,
+          items: group.items
+        }) }}
+      {% endfor %}
+
+      <h2 class="govuk-heading-m">Manage this data asset</h2>
+      <ul class="govuk-list">
+        {% for action in actions %}
+          <li><a class="govuk-link" href="{{ action.href }}">{{ action.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endblock %}

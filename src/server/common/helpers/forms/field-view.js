@@ -1,8 +1,9 @@
 /**
- * Builds the GOV.UK components of the administration forms as parameters, for
- * the `appAdminField` macro to draw (UI-PAGES.md section 6). Each page keeps
+ * Builds the GOV.UK components of a form as parameters, for the
+ * `appFormField` macro to draw (UI-PAGES.md sections 5 and 6). Each page keeps
  * its own questions, words and choices; this is only how a question becomes a
- * component, so every administration form looks and behaves the same.
+ * component, so every form, administration and manage, looks and behaves the
+ * same.
  *
  * A question (a "field") has an `id` (the form field's name and the element's
  * ID), a `label` for a page with several questions, a `question` for a page
@@ -98,7 +99,7 @@ export function radiosFieldView(field, items, { fieldErrors, isPageHeading }) {
 }
 
 /**
- * The parts of a form page that every administration form shares: the
+ * The parts of a form page that every form shares: the
  * components, and the error summary above them.
  * @param {{ macro: string, params: object }[]} fields
  * @param {{ errorSummary: object[], fieldErrors: object, summaryTitle?: string }|null} formErrors

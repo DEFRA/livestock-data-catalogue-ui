@@ -134,13 +134,13 @@ describe('The Defra page layout', () => {
       expect($('.govuk-service-navigation')).toHaveLength(0)
     })
 
-    test('Should have the Data assets and Sign out links for someone who is signed in, and no service name', async () => {
+    test('Should have the links the stubbed data steward may use, and Sign out, for someone who is signed in, and no service name', async () => {
       const { $ } = await load('/', signedIn)
       const links = $('.govuk-service-navigation a')
 
       expect(
         links.map((_index, link) => normalise($(link).text())).get()
-      ).toEqual(['Data assets', 'Sign out'])
+      ).toEqual(['Data assets', 'Your data assets', 'Sign out'])
       expect(links.last().attr('href')).toBe('/auth/sign-out')
       expect($('.govuk-service-navigation__service-name')).toHaveLength(0)
     })

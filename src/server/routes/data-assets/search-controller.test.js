@@ -265,7 +265,7 @@ describe('#searchController', () => {
       ).toHaveLength(2)
     })
 
-    test('Should mark a deprecated data asset with a grey Deprecated tag (journey 1 criterion 6)', async () => {
+    test('Should mark a deprecated data asset with a yellow Deprecated tag (journey 1 criterion 6)', async () => {
       stubSearch(() =>
         searchAnswer({
           change(body) {
@@ -277,7 +277,7 @@ describe('#searchController', () => {
       const { $ } = await search()
 
       expect(resultsOf($)[0].tag).toBe('Deprecated')
-      expect($('#results .govuk-tag').hasClass('govuk-tag--grey')).toBe(true)
+      expect($('#results .govuk-tag').hasClass('govuk-tag--yellow')).toBe(true)
     })
 
     test('Should leave a name out of the details when the lists cannot give it, never showing the code', async () => {

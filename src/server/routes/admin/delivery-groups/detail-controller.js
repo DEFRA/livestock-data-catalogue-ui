@@ -6,7 +6,7 @@ import { deliveryGroupDocument } from '#/server/common/helpers/catalogue-api/res
 import { recordNames } from '#/server/common/helpers/data-assets/names.js'
 import { takeMessage } from '../admin-message.js'
 import { adminOptions } from '../admin-route.js'
-import { organisationsPath } from '../admin-paths.js'
+import { organisationsPath } from '#/server/common/helpers/forms/api-paths.js'
 import { deliveryGroupsAddress } from './delivery-group-paths.js'
 import { buildDetailView } from './delivery-group-view.js'
 

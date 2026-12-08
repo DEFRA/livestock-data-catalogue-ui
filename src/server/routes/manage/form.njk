@@ -1,0 +1,60 @@
+{#
+  A page of a manage form (UI-PAGES.md sections 1 and 5): a back link, the
+  error summary, a caption and the page's heading above the questions, then the
+  form. A page that asks one question has no `heading`, because the question's
+  own label or legend is the heading. Every POST carries the CSRF token, and a
+  change to a data asset carries the revision it was opened at. The questions
+  come from the page's own view and are drawn by the administration forms'
+  field macro.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "partials/form-field.njk" import appFormField %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: backText or "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorSummary | length %}
+        {{ govukErrorSummary({
+          titleText: errorSummaryTitle or "There is a problem",
+          errorList: errorSummary
+        }) }}
+      {% endif %}
+
+      {% if caption %}
+        <span class="govuk-caption-l">{{ caption }}</span>
+      {% endif %}
+
+      {% if heading %}
+        <h1 class="govuk-heading-l">{{ heading }}</h1>
+      {% endif %}
+
+      <form method="post" action="{{ formAction }}" novalidate>
+        <input type="hidden" name="crumb" value="{{ crumb }}">
+        {% if revision %}
+          <input type="hidden" name="revision" value="{{ revision }}">
+        {% endif %}
+
+        {% for field in fields %}
+          {{ appFormField(field) }}
+        {% endfor %}
+
+        {{ govukButton({
+          text: submitText,
+          preventDoubleClick: true
+        }) }}
+      </form>
+    </div>
+  </div>
+{% endblock %}

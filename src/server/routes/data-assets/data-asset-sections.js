@@ -46,7 +46,7 @@ function isOtherLanguage(languageCode) {
   )
 }
 
-function keywordItems({ data, included }) {
+export function keywordItems({ data, included }) {
   return relatedResources(data, 'keywords', included)
     .filter(({ attributes }) => typeof attributes?.name === 'string')
     .map(({ attributes: { name, languageCode } }) =>
@@ -77,7 +77,7 @@ function aboutRows(context) {
   ])
 }
 
-function timePeriod(start, end) {
+export function timePeriod(start, end) {
   const from = formatCalendarDate(start)
   const to = formatCalendarDate(end)
 

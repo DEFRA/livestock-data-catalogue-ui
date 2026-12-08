@@ -1,4 +1,4 @@
-import { checkForm, choiceRule, formField, textRule } from './admin-form.js'
+import { checkForm, choiceRule, formField, textRule } from './form-checks.js'
 
 const tooLong = 'Name must be 5 characters or fewer'
 const required = 'Enter the name'

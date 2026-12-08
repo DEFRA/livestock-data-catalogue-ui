@@ -1,0 +1,22 @@
+{#
+  A page that explains a refusal (UI-PAGES.md section 5.18): nothing on a form
+  is wrong, so there is no error summary. It says what happened and where to
+  go on. Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-l">{{ heading }}</h1>
+
+      {% for paragraph in paragraphs %}
+        <p class="govuk-body">{{ paragraph }}</p>
+      {% endfor %}
+
+      {% for link in links %}
+        <p class="govuk-body"><a class="govuk-link" href="{{ link.href }}">{{ link.text }}</a></p>
+      {% endfor %}
+    </div>
+  </div>
+{% endblock %}

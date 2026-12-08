@@ -1,6 +1,9 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { checkForm, formField } from '../admin-form.js'
-import { redirectTo } from '../admin-pages.js'
+import {
+  checkForm,
+  formField
+} from '#/server/common/helpers/forms/form-checks.js'
+import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
 import { adminOptions } from '../admin-route.js'
 import { personFieldId, personRule } from './people-fields.js'
 import { findAddress, registerAddress, resultsAddress } from './people-paths.js'
@@ -39,7 +42,7 @@ function radiosFor(search, { fieldErrors }) {
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @param {object} page
  * @param {NonNullable<ReturnType<typeof readSearch>>} page.search
- * @param {import('../admin-form.js').FormErrors|null} page.formErrors
+ * @param {import('#/server/common/helpers/forms/form-checks.js').FormErrors|null} page.formErrors
  */
 function showResults(h, { search, formErrors }) {
   const hasResults = search.results.length > 0

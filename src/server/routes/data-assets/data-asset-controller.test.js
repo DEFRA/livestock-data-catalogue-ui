@@ -339,7 +339,7 @@ describe('#dataAssetController', () => {
     test('Should not show Manage this data asset', async () => {
       const { $ } = await load()
 
-      expect($('a[href^="/manage/"]')).toHaveLength(0)
+      expect($('main a[href^="/manage/"]')).toHaveLength(0)
       expect(normalise($('main').text())).not.toContain(
         'Manage this data asset'
       )
@@ -1229,14 +1229,14 @@ describe('#dataAssetController', () => {
       return document
     }
 
-    test('Should show a grey Deprecated tag and a warning that links to the replacement', async () => {
+    test('Should show a yellow Deprecated tag and a warning that links to the replacement', async () => {
       stubDataAsset(deprecatedDocument('PUBLISHED'))
 
       const { $ } = await load()
       const warning = $('.govuk-warning-text')
 
       expect(normalise($('main .govuk-tag').first().text())).toBe('Deprecated')
-      expect($('main .govuk-tag').first().hasClass('govuk-tag--grey')).toBe(
+      expect($('main .govuk-tag').first().hasClass('govuk-tag--yellow')).toBe(
         true
       )
       expect(normalise(warning.find('.govuk-warning-text__text').text())).toBe(
@@ -1321,7 +1321,7 @@ describe('#dataAssetController', () => {
 
       const { $ } = await load()
 
-      expect($('a[href^="/manage/"]')).toHaveLength(0)
+      expect($('main a[href^="/manage/"]')).toHaveLength(0)
     })
 
     test('Should have no problems axe can find for a manager', async () => {
@@ -1393,7 +1393,7 @@ describe('#dataAssetController', () => {
         expect($('title').text()).toBe(notFoundTitle)
         expect(normalise($('h1').text())).toBe('Page not found')
         expect(response.payload).not.toContain('Example Animal Movements')
-        expect(response.payload).not.toContain('manage')
+        expect($('main').html()).not.toContain('manage')
         await expectNoAccessibilityViolations(response.payload)
       }
     )

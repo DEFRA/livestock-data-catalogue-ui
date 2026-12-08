@@ -1,5 +1,5 @@
 import { nameOrUnavailable } from '../admin-names.js'
-import { loadNamedRecords } from '../admin-record.js'
+import { loadNamedRecords } from '#/server/common/helpers/forms/form-records.js'
 import { noParent } from './organisation-fields.js'
 import { organisationsPath } from './organisation-paths.js'
 import { getReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'

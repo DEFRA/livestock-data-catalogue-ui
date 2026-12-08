@@ -2,12 +2,12 @@ import {
   formPageOf,
   radiosFieldView,
   textFieldView
-} from '../admin-field-view.js'
+} from '#/server/common/helpers/forms/field-view.js'
 import { deliveryGroupFields } from './delivery-group-fields.js'
 
 /**
  * Builds the GOV.UK components of the delivery group forms (UI-PAGES.md
- * section 6.3) as parameters, for the `appAdminField` macro to draw. The add
+ * section 6.3) as parameters, for the `appFormField` macro to draw. The add
  * page asks every question with its label; a change page asks one, as the
  * page's own heading, with the user's answer kept.
  */

@@ -30,7 +30,7 @@ export const navigationItems = [
   {
     text: 'Your data assets',
     href: '/manage/data-assets',
-    isBuilt: false,
+    isBuilt: true,
     isVisibleTo: (capabilities) => capabilities.canManageDataAssets
   },
   {

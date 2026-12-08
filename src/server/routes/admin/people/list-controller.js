@@ -4,7 +4,7 @@ import {
   listQuerySchema,
   readPageNumber,
   redirectTo
-} from '../admin-pages.js'
+} from '#/server/common/helpers/forms/list-pages.js'
 import { adminOptions } from '../admin-route.js'
 import { buildPeopleListView } from './people-list-view.js'
 import { peopleAddress, peoplePath } from './people-paths.js'
