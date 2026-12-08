@@ -7,19 +7,25 @@ import { formField } from '#/server/common/helpers/forms/form-checks.js'
  * The review frequency, a whole number of months (UI-PAGES.md section 5.5).
  * Before checking it, the UI ignores spaces, commas and a typed "month" or
  * "months" (the Text input guidance): "1,2", "12 months" and " 12 " are 12. A
- * blank answer is sent as `null`, which removes it. Whether the number is in
- * range is for the API (`REVIEW_FREQUENCY_TOO_LOW` and
- * `REVIEW_FREQUENCY_TOO_HIGH`), which the page shows on the field.
+ * blank answer is sent as `null`, which removes it. Any string of digits is a
+ * number, however long: one over the most the API allows gets the same words as
+ * the API's `REVIEW_FREQUENCY_TOO_HIGH`, and is never sent. Whether a number
+ * is at least 1 is for the API (`REVIEW_FREQUENCY_TOO_LOW`), which the page
+ * shows on the field.
  */
 
 const ignoredCharacters = /[\s,]/g
 const typedUnit = /months?$/i
-const wholeNumber = /^\d{1,9}$/
+const wholeNumber = /^\d+$/
+const leadingZeros = /^0+(?=\d)/
+// The most the API allows (S06: 120 months)
+export const maxMonths = 120
+const maxMonthsDigits = String(maxMonths).length
 const radix = 10
 
 /**
  * @param {string} answer - what the user typed
- * @returns {{ status: 'blank' } | { status: 'valid', months: number } | { status: 'invalid' }}
+ * @returns {{ status: 'blank' } | { status: 'valid', months: number } | { status: 'tooHigh' } | { status: 'invalid' }}
  */
 export function readFrequency(answer) {
   const text = answer.replaceAll(ignoredCharacters, '').replace(typedUnit, '')
@@ -27,9 +33,19 @@ export function readFrequency(answer) {
   if (text === '') {
     return { status: 'blank' }
   }
-  return wholeNumber.test(text)
-    ? { status: 'valid', months: Number.parseInt(text, radix) }
-    : { status: 'invalid' }
+  if (!wholeNumber.test(text)) {
+    return { status: 'invalid' }
+  }
+
+  // Compared by length first, so a very long number is never made a number
+  const significant = text.replace(leadingZeros, '')
+  const months =
+    significant.length > maxMonthsDigits
+      ? Number.POSITIVE_INFINITY
+      : Number.parseInt(significant, radix)
+  return months > maxMonths
+    ? { status: 'tooHigh' }
+    : { status: 'valid', months }
 }
 
 export function monthsText(months) {
@@ -52,6 +68,9 @@ export const frequencyField = {
 
       if (outcome.status === 'invalid') {
         return helpers.message(field.messages.NOT_A_WHOLE_NUMBER)
+      }
+      if (outcome.status === 'tooHigh') {
+        return helpers.message(field.messages.REVIEW_FREQUENCY_TOO_HIGH)
       }
       return outcome.status === 'valid' ? outcome.months : null
     }),

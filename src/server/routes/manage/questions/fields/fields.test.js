@@ -487,9 +487,10 @@ describe('The review frequency kind (UI-PAGES.md sections 1 and 5.5, MNT-AC-045,
     ['12months', 12],
     ['12 Months', 12],
     ['1 month', 1],
-    ['1,200', 1200],
     ['0', 0],
-    ['121', 121]
+    ['120', 120],
+    ['000012', 12],
+    ['0000', 0]
   ])(
     'Should read "%s" as %s, ignoring spaces, commas and a typed unit',
     (answer, months) => {
@@ -504,7 +505,20 @@ describe('The review frequency kind (UI-PAGES.md sections 1 and 5.5, MNT-AC-045,
     }
   )
 
-  test.each(['1.5', '-1', 'twelve', '12 weeks', '1e3', '1234567890', '12 x'])(
+  test.each([
+    '121',
+    '1,200',
+    '1234567890',
+    '000121',
+    '99999999999999999999999999999999'
+  ])(
+    'Should read "%s" as over the most the API allows, however long the number',
+    (answer) => {
+      expect(readFrequency(answer)).toEqual({ status: 'tooHigh' })
+    }
+  )
+
+  test.each(['1.5', '-1', 'twelve', '12 weeks', '1e3', '12 x'])(
     'Should refuse "%s" as not a whole number of months',
     (answer) => {
       expect(readFrequency(answer)).toEqual({ status: 'invalid' })

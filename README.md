@@ -957,8 +957,9 @@ opened. What each page does:
   API's default; 30 is within its limit of 120 a minute), then the IDs are saved. A keyword stays in the shared list
   even if the save fails. A form of more than 16 KB is refused by the route (the 12,000 keywords of REG-AC-023).
 - **Review frequency** (`frequency-field.js`) ignores spaces, commas and a typed "month" or "months", and refuses what
-  isn't a whole number; whether it is from 1 to 120 is for the API, whose `REVIEW_FREQUENCY_TOO_LOW` and
-  `REVIEW_FREQUENCY_TOO_HIGH` are shown on the field.
+  isn't a string of digits ("Enter the review frequency as a whole number of months"). A number over 120, however long,
+  gets "Review frequency must be 120 months or fewer" without being sent; whether it is at least 1 is for the API,
+  whose `REVIEW_FREQUENCY_TOO_LOW` and `REVIEW_FREQUENCY_TOO_HIGH` are shown on the field.
 - **API errors.** A field code with a `source.pointer` (including a 404 `UNKNOWN_CODE` or `CHOOSE_REGISTERED_PERSON`) is
   an error on that field, with the page's words; `DEPRECATED_MUST_STAY_COMPLETE`, which names no member of the request,
   is on the page's first question; `RETIRED_IS_READ_ONLY` is the refusal page; `FORBIDDEN` and `NOT_FOUND` are "Page not

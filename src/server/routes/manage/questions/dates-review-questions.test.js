@@ -813,7 +813,7 @@ describe('The dates and review questions (UI-PAGES.md section 5.5)', () => {
       ['24 months', 24],
       ['24months', 24],
       ['1 month', 1],
-      ['1,200', 1200]
+      ['1,20', 120]
     ])(
       'Should accept "%s" as %s months, ignoring spaces, commas and a typed unit',
       async (typed, months) => {
@@ -855,6 +855,22 @@ describe('The dates and review questions (UI-PAGES.md section 5.5)', () => {
       }
     )
 
+    test.each(['121', '1,200', '1234567890', '9'.repeat(40)])(
+      'Should refuse "%s" as over 120 months, with the API\'s words, keep it in the box, and not send it (MNT-AC-046)',
+      async (typed) => {
+        stubQuestionApi()
+
+        const { response, $ } = await save(address, { [field]: typed })
+
+        expect(response.statusCode).toBe(statusCodes.badRequest)
+        expect(errorSummaryOf($)).toEqual([
+          ['Review frequency must be 120 months or fewer', `#${field}`]
+        ])
+        expect($(`#${field}`).val()).toBe(typed)
+        expect(patches()).toHaveLength(0)
+      }
+    )
+
     test.each([
       [
         '0',
@@ -862,7 +878,7 @@ describe('The dates and review questions (UI-PAGES.md section 5.5)', () => {
         'Review frequency must be at least 1 month'
       ],
       [
-        '121',
+        '120',
         'REVIEW_FREQUENCY_TOO_HIGH',
         'Review frequency must be 120 months or fewer'
       ]

@@ -1,3 +1,4 @@
+import { errorTable } from '#/server/common/helpers/catalogue-api/errors.js'
 import { singleQuestion } from './question-helpers.js'
 
 /**
@@ -23,7 +24,10 @@ export const reviewQuestions = [
       hint: 'Enter a number of months, for example 12',
       messages: {
         NOT_A_WHOLE_NUMBER:
-          'Enter the review frequency as a whole number of months'
+          'Enter the review frequency as a whole number of months',
+        // The range is the API's, in its words, which the UI also uses for a
+        // number it can see is too high
+        REVIEW_FREQUENCY_TOO_HIGH: errorTable.REVIEW_FREQUENCY_TOO_HIGH.message
       }
     }
   })
