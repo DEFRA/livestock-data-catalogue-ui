@@ -61,3 +61,21 @@ export function isCurrentOn(period, date) {
     notEndedBefore(period.effectiveToDate, time)
   )
 }
+
+/**
+ * Whether a responsibility has not been withdrawn and has not ended before a
+ * date: it holds on the date, or it starts after it. A date that isn't a real
+ * calendar date counts as ended, so a page fails closed.
+ * @param {{ effectiveToDate?: unknown, withdrawnFlag?: unknown }} period
+ * @param {string} date - such as 2026-12-08
+ * @returns {boolean}
+ */
+export function isOpenOn(period, date) {
+  const time = toTime(date)
+
+  return (
+    period.withdrawnFlag !== true &&
+    !Number.isNaN(time) &&
+    notEndedBefore(period.effectiveToDate, time)
+  )
+}

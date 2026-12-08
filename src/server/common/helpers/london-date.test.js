@@ -1,4 +1,4 @@
-import { isCurrentOn, todayInLondon } from './london-date.js'
+import { isCurrentOn, isOpenOn, todayInLondon } from './london-date.js'
 
 describe('#todayInLondon', () => {
   test.each([
@@ -59,5 +59,31 @@ describe('#isCurrentOn', () => {
     ]
   ])('Should not count a responsibility that %s', (_scenario, period) => {
     expect(isCurrentOn(period, today)).toBe(false)
+  })
+})
+
+describe('#isOpenOn', () => {
+  const today = '2026-12-08'
+
+  test.each([
+    ['has no end', {}],
+    ['has an empty end', { effectiveToDate: null }],
+    ['ends today', { effectiveToDate: today }],
+    ['ends in the future', { effectiveToDate: '2999-01-01' }],
+    ['has not started yet', { effectiveFromDate: '2999-01-01' }]
+  ])('Should count a responsibility that %s', (_scenario, period) => {
+    expect(isOpenOn(period, today)).toBe(true)
+  })
+
+  test.each([
+    ['ended yesterday', { effectiveToDate: '2026-12-07' }],
+    ['was withdrawn', { withdrawnFlag: true }],
+    ['has an end that is not a date', { effectiveToDate: 'later' }]
+  ])('Should not count a responsibility that %s', (_scenario, period) => {
+    expect(isOpenOn(period, today)).toBe(false)
+  })
+
+  test('Should not count any responsibility on a date that is not one', () => {
+    expect(isOpenOn({}, 'today')).toBe(false)
   })
 })

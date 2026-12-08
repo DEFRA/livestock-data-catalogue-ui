@@ -8,11 +8,17 @@ import {
 } from '#/server/common/helpers/catalogue-api/json-api.js'
 import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
 import { getReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'
+import { recordNames } from '#/server/common/helpers/data-assets/names.js'
+import {
+  deliveryGroupsPath,
+  organisationsPath
+} from '#/server/common/helpers/forms/api-paths.js'
 import {
   checkboxesFieldView,
   radiosFieldView
 } from '#/server/common/helpers/forms/field-view.js'
 import { choiceRule } from '#/server/common/helpers/forms/form-checks.js'
+import { loadNamedRecords } from '#/server/common/helpers/forms/form-records.js'
 import { describePerson } from '../../../data-assets/data-asset-people.js'
 
 /**
@@ -27,8 +33,17 @@ import { describePerson } from '../../../data-assets/data-asset-people.js'
 
 const peoplePath = '/v1/people'
 // The list of a question answered from the registered people. Every other list
-// is a reference list of that name, and each is also the type of its records
+// is a reference list of that name, and each is also the type of its records,
+// except the paged lists that follow
 export const peopleList = 'people'
+// Organisations and delivery groups are paged lists of records that the API
+// doesn't keep as reference lists. Every one is offered (UD24), read afresh
+export const organisationsList = 'organisations'
+export const deliveryGroupsList = 'deliveryGroups'
+// The radio that means "no answer is an answer": a data asset with no delivery
+// group. No ID or code is this, so it can't be mistaken for a choice
+export const noneValue = 'none'
+const noneDivider = 'or'
 const maxChoices = 1000
 const maxCodeLength = 64
 const listSeparator = ', '
@@ -69,6 +84,41 @@ async function loadPeople(client) {
     .sort((first, second) => first.text.localeCompare(second.text))
 }
 
+function byName(first, second) {
+  return first.text.localeCompare(second.text)
+}
+
+async function loadOrganisations(client) {
+  const organisations = await loadNamedRecords(client, organisationsPath)
+
+  return organisations
+    .map(({ id, name }) => ({ value: id, text: name }))
+    .sort(byName)
+}
+
+/** Every delivery group, with its organisation as the hint, as tested */
+async function loadDeliveryGroups(client) {
+  const [{ data }, organisationNames] = await Promise.all([
+    listAll(client, deliveryGroupsPath),
+    recordNames(client, organisationsPath)
+  ])
+
+  return data
+    .filter(({ attributes }) => typeof attributes?.name === 'string')
+    .map((group) => ({
+      value: group.id,
+      text: group.attributes.name,
+      hint: organisationNames.get(relatedId(group, 'organisation')) ?? ''
+    }))
+    .sort(byName)
+}
+
+const pagedLists = new Map([
+  [peopleList, loadPeople],
+  [organisationsList, loadOrganisations],
+  [deliveryGroupsList, loadDeliveryGroups]
+])
+
 /**
  * What the page offers for a field.
  * @param {object} client
@@ -76,8 +126,9 @@ async function loadPeople(client) {
  * @returns {Promise<{ value: string, text: string, hint?: string }[]>}
  */
 export async function loadChoices(client, field) {
-  if (field.list === peopleList) {
-    return loadPeople(client)
+  const loadPaged = pagedLists.get(field.list)
+  if (loadPaged) {
+    return loadPaged(client)
   }
 
   return (await getReferenceList(client, field.list)).map(listChoice)
@@ -112,17 +163,52 @@ function nameOf(choices, value) {
   return choices.find((choice) => choice.value === value)?.text ?? value
 }
 
+/**
+ * The classes that make a long word break at the edge of a narrow screen
+ * (WCAG 1.4.10): an email address or a name can be one long word. A label
+ * breaks it with the GOV.UK Frontend utility. A hint can't, because it is a
+ * flex item that stays as wide as its longest word, so it has a class of the
+ * service's own (see components/_break-anywhere.scss).
+ */
+const breakLongWords = 'govuk-!-text-break-word'
+const breakAnywhere = 'app-break-anywhere'
+
 function itemsOf(choices, chosen) {
   return choices.map(({ value, text, hint }) => ({
     value,
     text,
-    ...(hint ? { hint: { text: hint } } : {}),
+    label: { classes: breakLongWords },
+    ...(hint ? { hint: { text: hint, classes: breakAnywhere } } : {}),
     checked: chosen.includes(value)
   }))
 }
 
+/**
+ * A question that can also be answered "None" (a data asset with no delivery
+ * group): after the choices, an "or" divider and the radio that says so (the
+ * GOV.UK Radios guidance).
+ */
+function withNone(field, items, chosen) {
+  return field.noneText
+    ? [
+        ...items,
+        { divider: noneDivider },
+        {
+          value: noneValue,
+          text: field.noneText,
+          checked: chosen.includes(noneValue)
+        }
+      ]
+    : items
+}
+
 function linkage(field, id) {
   return { type: field.list, id }
+}
+
+/** What the API is sent for a choice of one: "None" removes the answer */
+function linkOf(field, value) {
+  return value === noneValue ? null : linkage(field, value)
 }
 
 export const choiceField = {
@@ -148,7 +234,10 @@ export const choiceField = {
     isMany(field)
       ? manyRule(field, choices)
       : choiceRule(
-          choices.map(({ value }) => value),
+          [
+            ...choices.map(({ value }) => value),
+            ...(field.noneText ? [noneValue] : [])
+          ],
           field.messages.REQUIRED
         ),
 
@@ -157,22 +246,25 @@ export const choiceField = {
       [field.member]: {
         data: isMany(field)
           ? [...new Set(value)].map((id) => linkage(field, id))
-          : linkage(field, value)
+          : linkOf(field, value)
       }
     }
   }),
 
   view(field, { values, fieldErrors, isPageHeading, choices }) {
     const context = { fieldErrors, isPageHeading }
-    const items = itemsOf(choices, chosenOf(field, values))
+    const chosen = chosenOf(field, values)
+    const items = itemsOf(choices, chosen)
 
     return isMany(field)
       ? checkboxesFieldView(field, items, context)
-      : radiosFieldView(field, items, context)
+      : radiosFieldView(field, withNone(field, items, chosen), context)
   },
 
+  // "None" is the same as no answer saved, so it's not a change to name
   canonical: (field, values) =>
     chosenOf(field, values)
+      .filter((value) => value !== noneValue)
       .toSorted((first, second) => first.localeCompare(second))
       .join(listSeparator),
 

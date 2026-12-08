@@ -56,33 +56,78 @@ export function mustStayCompleteErrors(question) {
 }
 
 /**
+ * The words of an error that the API gives with no member at fault, such as a
+ * list that is full or an assignment that overlaps another. A page with such
+ * errors says each in its own `pageMessages`, by the API's code: the words
+ * (text, or a function of what the user answered, for words that name the
+ * person chosen) and the field to show them on, the first by default.
+ * @typedef {object} PageMessage
+ * @property {string|((details: { answers: Record<string, unknown>, choices: Record<string, object[]> }) => string)} text
+ * @property {string} [field] - the field's ID, when not the first
+ */
+
+/**
+ * What the user sees when the API refuses an answer with a code that names no
+ * member (UI-PAGES.md section 3.2): the page's words, as a message on one
+ * field.
+ * @param {import('#/server/common/helpers/catalogue-api/errors.js').CatalogueApiError} error
+ * @param {{ fields: { id: string }[], pageMessages?: Record<string, PageMessage> }} question
+ * @param {object} details - what the user answered, and what the page offered
+ * @returns {import('#/server/common/helpers/forms/form-checks.js').FormErrors|null}
+ * null when the page has no words for any of the error's codes
+ */
+export function pageErrorsOf(error, question, details) {
+  const messages = question.pageMessages ?? {}
+  const code = Object.keys(messages).find((candidate) =>
+    error.hasCode(candidate)
+  )
+  if (code === undefined) {
+    return null
+  }
+
+  const { text, field } = messages[code]
+  const fieldId = field ?? question.fields[0].id
+  const message = typeof text === 'function' ? text(details) : text
+
+  return {
+    errorSummary: [{ text: message, href: `#${fieldId}` }],
+    fieldErrors: { [fieldId]: { text: message } }
+  }
+}
+
+/**
  * Someone else changed the data asset first (412): what each question was
  * changed to, so the user can check their answer. `posted` is what the user
- * typed, which stays in the form.
+ * typed, which stays in the form. A page that adds something has no saved
+ * answer to name, so it only says the data asset changed.
  * @param {object} options
- * @param {{ fields: object[] }} options.question
+ * @param {{ fields: object[], hasSavedAnswers?: boolean }} options.question
  * @param {Record<string, unknown>} options.posted - the form's fields
  * @param {import('./question-context.js').QuestionContext} options.fresh - the
  * data asset as it is now
  */
 export function conflictErrorsOf({ question, posted, fresh }) {
   const saved = savedValuesOf(question, fresh)
+  const hasSavedAnswers = question.hasSavedAnswers !== false
 
   return conflictErrorsForFields({
     title: conflictTitle,
     fields: question.fields.map((field) => {
       const kind = kindOf(field)
-      const { label, html } = kind.describe(field, {
-        values: saved,
-        data: fresh.data,
-        included: fresh.included,
-        choices: fresh.choices[field.id]
-      })
+      const answer = kind.canonical(field, posted)
+      const { label, html } = hasSavedAnswers
+        ? kind.describe(field, {
+            values: saved,
+            data: fresh.data,
+            included: fresh.included,
+            choices: fresh.choices[field.id]
+          })
+        : {}
 
       return {
         id: field.id,
-        answer: kind.canonical(field, posted),
-        saved: kind.canonical(field, saved),
+        answer,
+        saved: hasSavedAnswers ? kind.canonical(field, saved) : answer,
         savedLabel: label,
         savedHtml: html
       }

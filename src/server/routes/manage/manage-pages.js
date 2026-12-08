@@ -1,5 +1,26 @@
+import { uuidPattern } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { manageDataAssetAddress } from './manage-paths.js'
 import { sectionForPath, sections } from './manage-sections.js'
+
+// A part of a page's address that stands for an ID, such as {assignmentId}
+const parameterPattern = /^\{(\w{1,32})\}$/
+
+/**
+ * One part of an address: as it is, or the ID that a part in braces stands
+ * for, which must be a UUID so nothing else can become part of an address.
+ */
+function segmentOf(segment, params) {
+  const name = parameterPattern.exec(segment)?.[1]
+  if (name === undefined) {
+    return segment
+  }
+
+  const id = Object.hasOwn(params, name) ? params[name] : undefined
+  if (typeof id !== 'string' || !uuidPattern.test(id)) {
+    throw new TypeError(`The address needs a UUID for ${name}`)
+  }
+  return id
+}
 
 /**
  * The manage pages that are built, and the ones that are not yet (UI-PAGES.md
@@ -111,19 +132,26 @@ export function isPageBuilt(
  * The address of a manage page, or `null` when the page is not built, so the
  * page leaves the link out.
  * @param {string} identifier - a data asset's identifier
- * @param {string} path - after the manage address
+ * @param {string} path - after the manage address. A part in braces is an ID
+ * inside the data asset, such as `responsibility/assignments/{assignmentId}/end`
  * @param {ManagePage[]} [pages] - for tests
  * @param {import('./manage-sections.js').Section[]} [sectionTable] - for tests
+ * @param {Record<string, string>} [params] - the IDs the braces stand for,
+ * each checked as a UUID
  * @returns {string|null}
  */
 export function linkToPage(
   identifier,
   path,
   pages = managePages,
-  sectionTable = sections
+  sectionTable = sections,
+  params = {}
 ) {
   return isPageBuilt(path, pages, sectionTable)
-    ? manageDataAssetAddress(identifier, ...path.split('/'))
+    ? manageDataAssetAddress(
+        identifier,
+        ...path.split('/').map((segment) => segmentOf(segment, params))
+      )
     : null
 }
 
@@ -132,12 +160,13 @@ export function linkToPage(
  * @param {string} identifier
  * @param {ManagePage[]} [pages] - for tests
  * @param {import('./manage-sections.js').Section[]} [sectionTable] - for tests
- * @returns {(path: string) => string|null}
+ * @returns {(path: string, params?: Record<string, string>) => string|null}
  */
 export function linksFor(
   identifier,
   pages = managePages,
   sectionTable = sections
 ) {
-  return (path) => linkToPage(identifier, path, pages, sectionTable)
+  return (path, params) =>
+    linkToPage(identifier, path, pages, sectionTable, params)
 }

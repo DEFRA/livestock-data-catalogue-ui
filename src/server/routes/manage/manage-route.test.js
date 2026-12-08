@@ -3,10 +3,13 @@ import Joi from 'joi'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { describeCapabilities } from '#/server/common/helpers/catalogue-api/capabilities.js'
 import {
+  assertCanAssignRoles,
   assertCanManage,
+  assignRolesOptions,
   createOptions,
   dataAssetOptions,
   managerOptions,
+  requireAdministrator,
   requireDataSteward,
   requireManager
 } from './manage-route.js'
@@ -127,6 +130,96 @@ describe('The options of a route', () => {
       validate.params.validate({ identifier: 'DA1111I' }).error
     ).toBeDefined()
   })
+})
+
+describe('#requireAdministrator', () => {
+  test.each([
+    ['a catalogue administrator', ['Administrator']],
+    ['someone with both roles', ['DataSteward', 'Administrator']]
+  ])('Should let %s go on', (_who, roles) => {
+    expect(requireAdministrator.method(requestFor(roles), h)).toBe(h.continue)
+  })
+
+  test.each([
+    ['a data steward', ['DataSteward']],
+    ['a catalogue user', ['CatalogueUser']],
+    ['no roles', []]
+  ])(
+    'Should show "Page not found" to %s, and log a security event',
+    (_who, roles) => {
+      const request = requestFor(roles)
+
+      const error = refusedWith(requireAdministrator, request)
+
+      expect(error.output.statusCode).toBe(statusCodes.notFound)
+      expect(request.logger.warn).toHaveBeenCalledTimes(1)
+    }
+  )
+
+  test('Should show "Page not found" when the user\'s roles have not been read', () => {
+    const request = { app: {}, logger: { warn: vi.fn() } }
+
+    expect(refusedWith(requireAdministrator, request).output.statusCode).toBe(
+      statusCodes.notFound
+    )
+  })
+
+  test('Should give the routes that change who is responsible the administrator check, and the identifier check with their own', () => {
+    const options = assignRolesOptions({
+      params: { assignmentId: Joi.string().required() }
+    })
+    const { validate } = assignRolesOptions()
+
+    expect(options.ext.onPostAuth.method).toBe(requireAdministrator.method)
+    expect(options.plugins.restricted.capability).toBe('canAdministerCatalogue')
+    expect(
+      options.validate.params.validate({
+        identifier: 'DA11111',
+        assignmentId: 'a'
+      }).error
+    ).toBeUndefined()
+    expect(
+      options.validate.params.validate({ identifier: 'DA11111' }).error
+    ).toBeDefined()
+    expect(
+      validate.params.validate({ identifier: 'da11111' }).error
+    ).toBeDefined()
+  })
+})
+
+describe('#assertCanAssignRoles', () => {
+  function assertFor(data) {
+    const request = requestFor(['Administrator'])
+    try {
+      assertCanAssignRoles(request, { data })
+    } catch (error) {
+      return { error, request }
+    }
+    return { error: null, request }
+  }
+
+  test('Should let the user go on when the API says they can assign roles on the data asset', () => {
+    expect(
+      assertFor({ meta: { permissions: { canAssignRoles: true } } }).error
+    ).toBeNull()
+  })
+
+  test.each([
+    [
+      'a data asset they cannot',
+      { meta: { permissions: { canAssignRoles: false } } }
+    ],
+    ['no permissions', { meta: {} }],
+    ['no meta', {}]
+  ])(
+    'Should show "Page not found" for %s, and log a security event',
+    (_name, data) => {
+      const { error, request } = assertFor(data)
+
+      expect(error.output.statusCode).toBe(statusCodes.notFound)
+      expect(request.logger.warn).toHaveBeenCalledTimes(1)
+    }
+  )
 })
 
 describe('#assertCanManage', () => {

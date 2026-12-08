@@ -1,5 +1,7 @@
 import Joi from 'joi'
 
+import { dataAssetPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
+import { dataAssetChangedDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
 import {
   checkForm,
   revisionField
@@ -37,6 +39,12 @@ export function formRulesOf(question) {
  * @returns {Record<string, unknown>}
  */
 export function savedValuesOf(question, context) {
+  // A page that adds something has no saved answer: what the data asset has
+  // under the same name (the owning organisation, for a custodian) isn't it
+  if (question.hasSavedAnswers === false) {
+    return {}
+  }
+
   return Object.assign(
     {},
     ...question.fields.map((field) => kindOf(field).values(field, context))
@@ -75,32 +83,76 @@ export function checkAnswers(question, payload, choices) {
 }
 
 /**
+ * What saving a page does (UI-PAGES.md sections 5.5 and 5.6): by default a
+ * change to the data asset (`PATCH`). A page that adds or changes something
+ * inside it (an assignment, a custodian) says where and how in its own
+ * `save(identifier)`.
+ * @typedef {object} SaveTarget
+ * @property {'patch'|'post'} method
+ * @property {string} path - the API path
+ * @property {string} type - the JSON:API type of the document
+ * @property {string} [id] - the ID of the record that is changed
+ * @property {Record<string, object>} [relationships] - members the page
+ * always sends, such as the governance role
+ * @property {import('joi').Schema} schema - checks the API's answer
+ */
+
+/**
+ * @param {{ save?: (identifier: string) => SaveTarget }} question
+ * @param {string} identifier - a data asset's identifier
+ * @returns {SaveTarget}
+ */
+export function saveTargetOf(question, identifier) {
+  return (
+    question.save?.(identifier) ?? {
+      method: 'patch',
+      path: dataAssetPath(identifier),
+      type: 'dataAssets',
+      id: identifier,
+      schema: dataAssetChangedDocument
+    }
+  )
+}
+
+/**
  * The change to send: only the members the page asks. Blank optional answers
  * are `null`, which removes the old answer.
  * @param {{ fields: object[] }} question
- * @param {string} identifier
+ * @param {SaveTarget} target - what the page saves
  * @param {Record<string, unknown>} answers - from `checkAnswers`, with
  * anything a kind prepared
  * @returns {object} a JSON:API document
  */
-export function changeDocument(question, identifier, answers) {
+export function saveDocument(question, target, answers) {
   const parts = question.fields.map((field) =>
     kindOf(field).document(field, answers[field.id])
   )
   const attributes = Object.assign({}, ...parts.map((part) => part.attributes))
   const relationships = Object.assign(
     {},
-    ...parts.map((part) => part.relationships)
+    ...parts.map((part) => part.relationships),
+    target.relationships
   )
 
   return {
     data: {
-      type: 'dataAssets',
-      id: identifier,
+      type: target.type,
+      ...(target.id ? { id: target.id } : {}),
       ...(Object.keys(attributes).length > 0 ? { attributes } : {}),
       ...(Object.keys(relationships).length > 0 ? { relationships } : {})
     }
   }
+}
+
+/**
+ * The change to a data asset to send.
+ * @param {{ fields: object[] }} question
+ * @param {string} identifier
+ * @param {Record<string, unknown>} answers
+ * @returns {object} a JSON:API document
+ */
+export function changeDocument(question, identifier, answers) {
+  return saveDocument(question, saveTargetOf(question, identifier), answers)
 }
 
 /**

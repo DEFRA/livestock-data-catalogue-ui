@@ -204,10 +204,16 @@ describe('The choice kind', () => {
       {
         value: 'A',
         text: 'Alpha',
-        hint: { text: 'The first' },
+        label: { classes: 'govuk-!-text-break-word' },
+        hint: { text: 'The first', classes: 'app-break-anywhere' },
         checked: false
       },
-      { value: 'B', text: 'Beta', checked: true }
+      {
+        value: 'B',
+        text: 'Beta',
+        label: { classes: 'govuk-!-text-break-word' },
+        checked: true
+      }
     ])
     expect(
       choiceField.view(radios, {
@@ -889,7 +895,8 @@ describe('The registry of kinds', () => {
       'frequency',
       'keywords',
       'radios',
-      'text'
+      'text',
+      'yesNo'
     ])
     expect(kindOf({ type: 'date' })).toBe(dateField)
   })

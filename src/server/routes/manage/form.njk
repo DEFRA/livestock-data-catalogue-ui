@@ -72,6 +72,13 @@
           <input type="hidden" name="return" value="{{ returnTo }}">
         {% endif %}
 
+        {% for paragraph in beforeFields.paragraphs %}
+          <p class="govuk-body">{{ paragraph }}</p>
+        {% endfor %}
+        {% if beforeFields.link %}
+          <p class="govuk-body"><a class="govuk-link" href="{{ beforeFields.link.href }}">{{ beforeFields.link.text }}</a></p>
+        {% endif %}
+
         {% for field in fields %}
           {{ appFormField(field) }}
         {% endfor %}

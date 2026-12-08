@@ -57,6 +57,24 @@ export const requireDataSteward = {
 }
 
 /**
+ * Only catalogue administrators may say who is responsible for a data asset
+ * (UI-PAGES.md section 5.6). A data steward sees "Page not found".
+ */
+export const requireAdministrator = {
+  capability: 'canAdministerCatalogue',
+  method(request, h) {
+    if (request.app.userCapabilities?.canAdministerCatalogue === true) {
+      return h.continue
+    }
+
+    return refuse(
+      request,
+      'A user who is not a catalogue administrator asked for a page that changes who is responsible'
+    )
+  }
+}
+
+/**
  * The options of a route for managers.
  * @param {Parameters<typeof restrictedRouteOptions>[1]} [checks] - the
  * address's `params` and `query`, and a POST's `form` fields
@@ -74,6 +92,19 @@ export function managerOptions(checks) {
  */
 export function dataAssetOptions({ params = {}, ...checks } = {}) {
   return managerOptions({
+    ...checks,
+    params: { identifier: dataAssetIdentifierSchema, ...params }
+  })
+}
+
+/**
+ * The options of a route about one data asset that only a catalogue
+ * administrator may use: who is responsible for it.
+ * @param {Parameters<typeof restrictedRouteOptions>[1]} [checks]
+ * @returns {object}
+ */
+export function assignRolesOptions({ params = {}, ...checks } = {}) {
+  return restrictedRouteOptions(requireAdministrator, {
     ...checks,
     params: { identifier: dataAssetIdentifierSchema, ...params }
   })
@@ -101,6 +132,23 @@ export function assertCanManage(request, { data }) {
     refuse(
       request,
       'A user asked for a manage page of a data asset they do not manage'
+    )
+  }
+}
+
+/**
+ * The pages that change who is responsible are for the data assets the user
+ * may assign roles on, which the API says in `meta.permissions.canAssignRoles`
+ * (a catalogue administrator, and not for a retired data asset).
+ * @param {import('@hapi/hapi').Request} request
+ * @param {{ data: { meta?: { permissions?: { canAssignRoles?: boolean } } } }} document
+ * - a data asset the API sent
+ */
+export function assertCanAssignRoles(request, { data }) {
+  if (data.meta?.permissions?.canAssignRoles !== true) {
+    refuse(
+      request,
+      'A user asked for a page that changes who is responsible for a data asset they may not change it for'
     )
   }
 }
