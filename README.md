@@ -110,7 +110,10 @@ There is no client secret: the service proves who it is to Entra ID with a short
    `/auth/signed-in`. That route reads the return path, starts a new session store (to prevent session fixation) and
    sends the user to the page they asked for.
 5. On each request the session is looked up in Redis. If the access token is close to expiry it is refreshed. If the
-   refresh fails, the session is deleted and the user has to sign in again.
+   refresh fails, the session is deleted and the user has to sign in again. A session also ends 21 hours after sign-in
+   (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one with no
+   usable sign-in time is ended too (it fails closed). Redis keeps a session for the idle limit or the time left
+   before the absolute end, whichever is shorter, so it never keeps one past its end ([ADR 0002](docs/adr/0002-session-limits.md)).
 6. `/auth/sign-out` deletes the session and cookie, then sends the user to Entra ID's sign-out page, which returns them
    to `/auth/signed-out`. If Entra ID can't be reached, the user is signed out of this service and sent straight to
    `/auth/signed-out`.
@@ -146,6 +149,7 @@ error pages. The footer links to the four support pages on every page, so they m
 | `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                            | `true` in production, `false` locally                | No            |
 | `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                | 4 hours                                              | No            |
 | `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                      | 4 hours                                              | No            |
+| `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number above 0, so it can't be turned off      | 21 hours                                             | No            |
 | `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address             | `feedback@example.gov.uk` (a placeholder) locally    | In production |
 | `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                          | None. The dev scripts and `compose.yml` set `local`  | Always        |
 

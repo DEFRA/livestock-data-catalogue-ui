@@ -328,6 +328,26 @@ describe('#config authentication settings', () => {
       }
     )
 
+    test('ends sessions 21 hours after sign-in by default, and reads the limit from SESSION_ABSOLUTE_TTL', async () => {
+      const config = await loadConfig()
+
+      expect(config.get('session.absoluteTtl')).toBe(21 * 60 * 60 * 1000)
+
+      vi.stubEnv('SESSION_ABSOLUTE_TTL', '3600000')
+      const configWithLimit = await loadConfig()
+
+      expect(configWithLimit.get('session.absoluteTtl')).toBe(3600000)
+    })
+
+    test.each(['0', '-1', '1.5', 'a day', ''])(
+      'refuses to start with SESSION_ABSOLUTE_TTL set to %j, so the absolute limit can never be turned off',
+      async (value) => {
+        vi.stubEnv('SESSION_ABSOLUTE_TTL', value)
+
+        await expect(loadConfig()).rejects.toThrow('session.absoluteTtl')
+      }
+    )
+
     test('names the service once, for its log name, Redis key prefix and sign-in cookie', async () => {
       const config = await loadConfig()
 

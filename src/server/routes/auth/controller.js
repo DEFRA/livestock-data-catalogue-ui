@@ -8,7 +8,14 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { entraDiscoveryUri } from '#/server/common/helpers/auth/entra.js'
 import { safeReturnPath } from '#/server/common/helpers/auth/return-path.js'
 import { signOutRedirectUrl } from '#/server/common/helpers/auth/sign-out-redirect.js'
-import { createUserSession } from '#/server/common/helpers/auth/user-session.js'
+import {
+  createUserSession,
+  dropUserSession
+} from '#/server/common/helpers/auth/user-session.js'
+import {
+  absoluteTimeLeftMs,
+  sessionCacheTtlMs
+} from '#/server/common/helpers/auth/session-limits.js'
 
 const authConfig = config.get('auth')
 const returnPathKey = 'authReturnPath'
@@ -36,9 +43,11 @@ async function completeSignIn(request, h) {
   }
 
   const sessionId = randomUUID()
+  const userSession = createUserSession(credentials)
   await request.server.userSessionCache.set(
     sessionId,
-    createUserSession(credentials)
+    userSession,
+    sessionCacheTtlMs(absoluteTimeLeftMs(userSession.signedInAt))
   )
   request.sessionCookie.set({ sessionId })
   request.logger.info('User signed in')
@@ -48,18 +57,6 @@ async function completeSignIn(request, h) {
   // session store (yar) holding the return path can't be read here. A 303
   // turns it into a GET navigation to this service, which does carry them.
   return h.redirect(authPaths.signedIn).code(statusCodes.seeOther)
-}
-
-async function dropUserSession(request, sessionId) {
-  try {
-    await request.server.userSessionCache.drop(sessionId)
-  } catch (error) {
-    // The cookie is already cleared, so the browser no longer uses this
-    // session; the server copy expires on its own after its TTL
-    request.logger.error(
-      `Could not delete an ended server session: ${error.message}`
-    )
-  }
 }
 
 export const signInController = {

@@ -9,6 +9,8 @@ import { findEnvironmentProblems } from './start-up-checks.js'
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const fourHoursMs = 14400000
+// WCAG 2.2.1 only allows a limit that can't be extended when it is over 20 hours
+const twentyOneHoursMs = 75600000
 const oneWeekMs = 604800000
 const minimumCookiePasswordLength = 32
 
@@ -39,6 +41,12 @@ function scopeNameFormat(value) {
     throw new Error(
       'must be a single scope name of letters, numbers, dots, dashes or underscores'
     )
+  }
+}
+
+function positiveIntegerFormat(value) {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error('must be a whole number of milliseconds above 0')
   }
 }
 
@@ -170,6 +178,12 @@ export const config = convict({
     env: 'ENABLE_SECURE_CONTEXT'
   },
   session: {
+    absoluteTtl: {
+      doc: 'How long a session lasts after sign-in, in milliseconds, however active the user is. Then the user must sign in again. 21 hours by default. Redis never keeps a session past it',
+      format: positiveIntegerFormat,
+      default: twentyOneHoursMs,
+      env: 'SESSION_ABSOLUTE_TTL'
+    },
     cache: {
       engine: {
         doc: 'backend cache is written to',

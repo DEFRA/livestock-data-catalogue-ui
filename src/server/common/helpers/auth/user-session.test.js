@@ -1,6 +1,11 @@
 import { vi } from 'vitest'
 
+import { config } from '#/config/config.js'
 import { createUserSession, validateUserSession } from './user-session.js'
+
+const absoluteTtl = config.get('session.absoluteTtl')
+const idleTtl = config.get('session.cache.ttl')
+const oneHourMs = 60 * 60 * 1000
 
 describe('#validateUserSession', () => {
   test('treats a session cookie with no session ID as signed out', async () => {
@@ -40,7 +45,7 @@ describe('#createUserSession', () => {
     vi.useRealTimers()
   })
 
-  test('keeps the user, the tokens and the expiry, and no roles, even when the ID token has roles', () => {
+  test('keeps the user, the tokens, the expiry and when they signed in, and no roles, even when the ID token has roles', () => {
     vi.useFakeTimers({ now: new Date('2026-01-01T09:00:00.000Z') })
 
     const userSession = createUserSession({
@@ -63,20 +68,196 @@ describe('#createUserSession', () => {
       loginHint: 'fake-login-hint',
       accessToken: 'fake-access-token',
       refreshToken: 'fake-refresh-token',
-      expiresAt: '2026-01-01T10:00:00.000Z'
+      expiresAt: '2026-01-01T10:00:00.000Z',
+      signedInAt: '2026-01-01T09:00:00.000Z'
+    })
+  })
+})
+
+describe('#validateUserSession with the absolute session limit', () => {
+  const signedInAt = '2026-01-01T00:00:00.000Z'
+  const absoluteEnd = new Date(signedInAt).getTime() + absoluteTtl
+
+  function requestFor(userSession, overrides = {}) {
+    return {
+      server: {
+        userSessionCache: {
+          get: vi.fn().mockResolvedValue(userSession),
+          set: vi.fn(),
+          drop: vi.fn()
+        }
+      },
+      ensureValidToken: vi.fn().mockResolvedValue({ refreshed: false }),
+      logger: { warn: vi.fn(), error: vi.fn() },
+      ...overrides
+    }
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test('keeps a session that is a moment short of the limit', async () => {
+    vi.useFakeTimers({ now: absoluteEnd - 1 })
+    const request = requestFor({ id: 'fake-user-id', signedInAt })
+
+    const result = await validateUserSession(request, {
+      sessionId: 'fake-session-id'
+    })
+
+    expect(result.isValid).toBe(true)
+    expect(request.server.userSessionCache.drop).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['exactly at the limit', 0],
+    ['a moment past the limit', 1],
+    ['a day past the limit', 24 * 60 * 60 * 1000]
+  ])(
+    'ends a session that is %s, however active the user is, without asking for new tokens',
+    async (_scenario, pastLimitMs) => {
+      vi.useFakeTimers({ now: absoluteEnd + pastLimitMs })
+      const request = requestFor({ id: 'fake-user-id', signedInAt })
+
+      const result = await validateUserSession(request, {
+        sessionId: 'fake-session-id'
+      })
+
+      expect(result).toEqual({ isValid: false })
+      expect(request.ensureValidToken).not.toHaveBeenCalled()
+      expect(request.server.userSessionCache.drop).toHaveBeenCalledWith(
+        'fake-session-id'
+      )
+      expect(request.logger.warn).toHaveBeenCalledWith(
+        'The session reached its absolute limit, so the user has been signed out'
+      )
+    }
+  )
+
+  test.each([
+    ['no sign-in time', {}],
+    ['a sign-in time that is not text', { signedInAt: 1767225600000 }],
+    ['a sign-in time that is not a date', { signedInAt: 'not a date' }],
+    ['an empty sign-in time', { signedInAt: '' }]
+  ])('fails closed and ends a session with %s', async (_scenario, fields) => {
+    vi.useFakeTimers({ now: absoluteEnd - 1000 })
+    const request = requestFor({ id: 'fake-user-id', ...fields })
+
+    const result = await validateUserSession(request, {
+      sessionId: 'fake-session-id'
+    })
+
+    expect(result).toEqual({ isValid: false })
+    expect(request.ensureValidToken).not.toHaveBeenCalled()
+    expect(request.server.userSessionCache.drop).toHaveBeenCalledWith(
+      'fake-session-id'
+    )
+  })
+
+  test('treats a sign-in time in the future as the start of the absolute limit, never longer', async () => {
+    vi.useFakeTimers({ now: new Date(signedInAt).getTime() })
+    const request = requestFor(
+      { id: 'fake-user-id', signedInAt: '2026-06-01T00:00:00.000Z' },
+      {
+        ensureValidToken: vi.fn().mockResolvedValue({
+          refreshed: true,
+          token: { accessToken: 'fake-refreshed-access-token' }
+        })
+      }
+    )
+
+    await validateUserSession(request, { sessionId: 'fake-session-id' })
+
+    expect(request.server.userSessionCache.set).toHaveBeenCalledWith(
+      'fake-session-id',
+      expect.any(Object),
+      idleTtl
+    )
+  })
+
+  test('still signs the user out when the ended session cannot be deleted, without printing the failure details', async () => {
+    vi.useFakeTimers({ now: absoluteEnd })
+    const request = requestFor({ id: 'fake-user-id', signedInAt })
+    request.server.userSessionCache.drop.mockRejectedValue(
+      new Error('connection lost: fake-secret-detail')
+    )
+
+    const result = await validateUserSession(request, {
+      sessionId: 'fake-session-id'
+    })
+
+    expect(result).toEqual({ isValid: false })
+    expect(request.logger.error).toHaveBeenCalledTimes(1)
+    expect(request.logger.error.mock.calls[0][0]).not.toContain(
+      'fake-secret-detail'
+    )
+  })
+
+  describe('When a refreshed session is saved', () => {
+    function refreshingRequest(userSession) {
+      return requestFor(userSession, {
+        ensureValidToken: vi.fn().mockResolvedValue({
+          refreshed: true,
+          token: { accessToken: 'fake-refreshed-access-token' }
+        })
+      })
+    }
+
+    test('keeps it for the idle limit when the absolute end is further away', async () => {
+      vi.useFakeTimers({ now: new Date(signedInAt).getTime() + oneHourMs })
+      const request = refreshingRequest({ id: 'fake-user-id', signedInAt })
+
+      await validateUserSession(request, { sessionId: 'fake-session-id' })
+
+      expect(request.server.userSessionCache.set).toHaveBeenCalledWith(
+        'fake-session-id',
+        expect.objectContaining({ signedInAt }),
+        idleTtl
+      )
+    })
+
+    test('keeps it only for the time left when the absolute end is nearer than the idle limit', async () => {
+      const timeLeftMs = 90 * 60 * 1000
+      vi.useFakeTimers({ now: absoluteEnd - timeLeftMs })
+      const request = refreshingRequest({ id: 'fake-user-id', signedInAt })
+
+      await validateUserSession(request, { sessionId: 'fake-session-id' })
+
+      expect(request.server.userSessionCache.set).toHaveBeenCalledWith(
+        'fake-session-id',
+        expect.objectContaining({ signedInAt }),
+        timeLeftMs
+      )
+    })
+
+    test('keeps it for the whole idle limit when the time left is exactly that', async () => {
+      vi.useFakeTimers({ now: absoluteEnd - idleTtl })
+      const request = refreshingRequest({ id: 'fake-user-id', signedInAt })
+
+      await validateUserSession(request, { sessionId: 'fake-session-id' })
+
+      expect(request.server.userSessionCache.set).toHaveBeenCalledWith(
+        'fake-session-id',
+        expect.any(Object),
+        idleTtl
+      )
     })
   })
 })
 
 describe('#validateUserSession with a refreshed token', () => {
+  const signedInAt = new Date().toISOString()
+
   test('drops roles saved in the session before roles were removed', async () => {
     const set = vi.fn()
     const request = {
       server: {
         userSessionCache: {
-          get: vi
-            .fn()
-            .mockResolvedValue({ id: 'fake-user-id', roles: ['DataSteward'] }),
+          get: vi.fn().mockResolvedValue({
+            id: 'fake-user-id',
+            signedInAt,
+            roles: ['DataSteward']
+          }),
           set
         }
       },
@@ -100,7 +281,7 @@ describe('#validateUserSession with a refreshed token', () => {
     const request = {
       server: {
         userSessionCache: {
-          get: vi.fn().mockResolvedValue({ id: 'fake-user-id' }),
+          get: vi.fn().mockResolvedValue({ id: 'fake-user-id', signedInAt }),
           set
         }
       },
@@ -120,9 +301,14 @@ describe('#validateUserSession with a refreshed token', () => {
     expect(result.isValid).toBe(true)
     expect(result.credentials).toMatchObject({
       id: 'fake-user-id',
-      accessToken: 'fake-refreshed-access-token'
+      accessToken: 'fake-refreshed-access-token',
+      signedInAt
     })
     expect(result.credentials).not.toHaveProperty('roles')
-    expect(set).toHaveBeenCalledWith('fake-session-id', result.credentials)
+    expect(set).toHaveBeenCalledWith(
+      'fake-session-id',
+      result.credentials,
+      expect.any(Number)
+    )
   })
 })

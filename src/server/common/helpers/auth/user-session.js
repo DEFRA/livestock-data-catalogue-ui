@@ -1,3 +1,5 @@
+import { absoluteTimeLeftMs, sessionCacheTtlMs } from './session-limits.js'
+
 /**
  * @typedef {object} UserSession
  * @property {string} id - the user's Entra ID object ID (oid)
@@ -7,6 +9,8 @@
  * @property {string} accessToken - for the backend API; never sent to the browser
  * @property {string} refreshToken
  * @property {string|null} expiresAt - when the access token expires (ISO 8601)
+ * @property {string} signedInAt - when the user signed in (ISO 8601), where the
+ * absolute session limit counts from
  */
 
 function userFromClaims(claims) {
@@ -39,7 +43,8 @@ export function createUserSession({
     ...userFromClaims(claims),
     accessToken,
     refreshToken,
-    expiresAt: expiresAtFrom(expiresIn)
+    expiresAt: expiresAtFrom(expiresIn),
+    signedInAt: new Date().toISOString()
   }
 }
 
@@ -79,9 +84,25 @@ async function readUserSession(request, sessionId) {
 }
 
 /**
+ * Deletes a session from the store. If the store can't be reached the user is
+ * still signed out, because the cookie is cleared or no longer works; the
+ * server copy then expires on its own, at the latest at its time-to-live.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {string} sessionId
+ */
+export async function dropUserSession(request, sessionId) {
+  try {
+    await request.server.userSessionCache.drop(sessionId)
+  } catch {
+    request.logger.error('Could not delete an ended server session')
+  }
+}
+
+/**
  * Checks the session behind a session cookie, refreshing the access token
- * when it is close to expiry. Fails closed: if the session is missing or the
- * refresh fails, the session is dropped and the user is treated as signed out.
+ * when it is close to expiry. Fails closed: if the session is missing, has
+ * reached its absolute limit or can't be refreshed, the session is dropped and
+ * the user is treated as signed out.
  * @param {import('@hapi/hapi').Request} request
  * @param {{ sessionId?: string }} cookieSession
  */
@@ -96,7 +117,16 @@ export async function validateUserSession(request, cookieSession) {
     return { isValid: false }
   }
 
-  const userSessionCache = request.server.userSessionCache
+  // However active the user is, a session ends a fixed time after sign-in
+  const absoluteTimeLeft = absoluteTimeLeftMs(userSession.signedInAt)
+  if (absoluteTimeLeft <= 0) {
+    request.logger.warn(
+      'The session reached its absolute limit, so the user has been signed out'
+    )
+    await dropUserSession(request, sessionId)
+    return { isValid: false }
+  }
+
   try {
     const { token, refreshed } = await request.ensureValidToken(userSession)
     if (!refreshed) {
@@ -104,13 +134,17 @@ export async function validateUserSession(request, cookieSession) {
     }
 
     const refreshedSession = refreshUserSession(userSession, token)
-    await userSessionCache.set(sessionId, refreshedSession)
+    await request.server.userSessionCache.set(
+      sessionId,
+      refreshedSession,
+      sessionCacheTtlMs(absoluteTimeLeft)
+    )
     return { isValid: true, credentials: refreshedSession }
   } catch (error) {
     request.logger.warn(
       `Access token refresh failed, so the user has been signed out: ${error.message}`
     )
-    await userSessionCache.drop(sessionId)
+    await dropUserSession(request, sessionId)
     return { isValid: false }
   }
 }
