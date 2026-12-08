@@ -183,26 +183,6 @@ describe('Signing in with Microsoft Entra ID', () => {
       expect(response.statusCode).toBe(statusCode)
     })
 
-    test('can save cookie settings without signing in', async () => {
-      const getResponse = await server.inject({
-        method: 'GET',
-        url: '/cookies'
-      })
-      const crumb = cheerio
-        .load(getResponse.payload)('input[name="crumb"]')
-        .val()
-
-      const response = await server.inject({
-        method: 'POST',
-        url: '/cookies',
-        headers: { cookie: cookieHeader(storeCookies(getResponse, {})) },
-        payload: { analytics: false, async: false, crumb }
-      })
-
-      expect(response.statusCode).toBe(302)
-      expect(response.headers.location).toBe('/cookies?updated=true')
-    })
-
     test('do not see a Sign out link', async () => {
       const response = await server.inject({ method: 'GET', url: '/cookies' })
 

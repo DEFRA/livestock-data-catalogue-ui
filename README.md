@@ -123,7 +123,7 @@ browser.
 ### Routes that do not need sign-in
 
 `/health`, static assets (`/public/...` and `/favicon.ico`), `/auth/sign-in`, `/auth/callback`, `/auth/signed-out`,
-`/auth/sign-out`, the cookies page and its form (`/cookies`), and error pages.
+`/auth/sign-out`, the cookies page (`/cookies`), and error pages.
 
 ### Environment variables
 
@@ -216,6 +216,17 @@ access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the sessi
 the user signs out. Logs never contain tokens, names, email addresses or object IDs.
 
 If you change `SESSION_COOKIE_TTL`, update the expiry times on the cookies page to match.
+
+### Cookies and analytics
+
+The service uses essential cookies only: no analytics and no other non-essential cookies in Phase 1, so there is
+no cookie banner and nothing to accept or reject ([ADR 0001](docs/adr/0001-no-analytics-in-phase-1.md)). The template's
+Google Tag Manager, analytics cookie, banner and `GOOGLE_TAG_MANAGER_KEY` setting are removed, and the content
+security policy names no Google host. If analytics is ever agreed, the change that adds it puts back only the hosts it
+needs, after the data protection impact assessment (DPIA) and an update to the privacy notice.
+
+Every page sends `Cache-Control: no-store`, so browsers don't keep pages (and their names, email addresses and CSRF
+tokens) in their cache or for the Back button.
 
 ## Local Development
 
