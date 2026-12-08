@@ -54,7 +54,7 @@ describe('#config backend API settings', () => {
     })
 
     test('reads every setting from its environment variable', async () => {
-      vi.stubEnv('BACKEND_API_URL', 'http://backend:3001')
+      vi.stubEnv('BACKEND_API_URL', 'http://host.docker.internal:3001')
       vi.stubEnv('BACKEND_API_TIMEOUT_MILLISECONDS', '2500')
       vi.stubEnv('REFERENCE_DATA_CACHE_SECONDS', '60')
       vi.stubEnv('USER_PERMISSIONS_CACHE_SECONDS', '120')
@@ -62,20 +62,63 @@ describe('#config backend API settings', () => {
       const config = await loadConfig()
 
       expect(config.get('backendApi')).toEqual({
-        url: 'http://backend:3001',
+        url: 'http://host.docker.internal:3001',
         timeout: 2500
       })
       expect(config.get('referenceData.cacheSeconds')).toBe(60)
       expect(config.get('userPermissions.cacheSeconds')).toBe(120)
     })
 
-    test('accepts any backend address, because no token leaves the developer machine', async () => {
-      vi.stubEnv('BACKEND_API_URL', otherHost)
+    test.each([
+      'http://localhost:3001',
+      'http://LOCALHOST:3001',
+      'https://localhost',
+      'http://127.0.0.1:3001',
+      'http://[::1]:3001',
+      'http://host.docker.internal:3001'
+    ])('accepts the address %s, which is on this machine', async (address) => {
+      vi.stubEnv('BACKEND_API_URL', address)
 
       const config = await loadConfig()
 
-      expect(config.get('backendApi.url')).toBe(otherHost)
+      expect(new URL(config.get('backendApi.url')).hostname).toMatch(
+        /^(localhost|127\.0\.0\.1|\[::1\]|host\.docker\.internal)$/
+      )
     })
+
+    test.each([
+      ['another host', otherHost],
+      ['a Compose service name', 'http://backend:3001'],
+      ['another address on the network', 'http://192.168.1.20:3001'],
+      ['the CDP address', devBackendAddress],
+      [
+        'a host that only starts with localhost',
+        'http://localhost.example.com'
+      ],
+      ['a host that ends with localhost', 'http://notlocalhost:3001'],
+      [
+        'a local name before a real host',
+        'http://localhost@backend.example.com'
+      ],
+      [
+        'a local address as a user name',
+        'http://127.0.0.1:x@backend.example.com'
+      ],
+      ['a local name in the path', 'http://backend.example.com/localhost'],
+      ['0.0.0.0', 'http://0.0.0.0:3001']
+    ])(
+      'refuses to start with %s, naming the variable and not the address',
+      async (_scenario, address) => {
+        vi.stubEnv('BACKEND_API_URL', address)
+
+        const error = await loadConfig().catch((loadError) => loadError)
+
+        expect(error.message).toBe(
+          'Configuration is not valid: BACKEND_API_URL must be on this machine (localhost, 127.0.0.1, [::1] or host.docker.internal) when ENVIRONMENT is local'
+        )
+        expect(error.message).not.toContain(address)
+      }
+    )
 
     test.each([
       ['BACKEND_API_URL', 'not a url', 'backendApi.url'],

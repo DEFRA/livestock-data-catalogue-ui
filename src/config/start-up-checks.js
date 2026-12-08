@@ -40,6 +40,15 @@ export function findTimeLimitProblems(appConfig) {
 // CDP environment names such as dev, test, perf-test and prod
 const environmentNamePattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const backendServiceName = 'livestock-data-catalogue-backend'
+// Where a developer's backend can be when ENVIRONMENT is local: this machine,
+// or the Docker host from inside a container. compose.yml has no backend
+// service of its own, so no Compose service name is listed
+const localBackendHosts = new Set([
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+  'host.docker.internal'
+])
 
 /**
  * The backend's address inside CDP, the pattern CDP documents for one service
@@ -51,10 +60,22 @@ export function backendCdpAddress(environment) {
   return `https://${backendServiceName}.${environment}.cdp-int.defra.cloud`
 }
 
+function findLocalBackendProblems(address) {
+  // No address is for production's own check to report
+  if (!address || localBackendHosts.has(new URL(address).hostname)) {
+    return []
+  }
+
+  return [
+    'BACKEND_API_URL must be on this machine (localhost, 127.0.0.1, [::1] or host.docker.internal) when ENVIRONMENT is local'
+  ]
+}
+
 /**
  * Lists what stops the backend's address being used. Whenever ENVIRONMENT
  * isn't exactly "local", only the backend's CDP address for that environment
- * is accepted, with no path, port, credentials, query or fragment, so a
+ * is accepted, with no path, port, credentials, query or fragment. When it is
+ * local, only this machine or the Docker host is accepted. Either way a
  * changed setting can't send users' access tokens to another host. Names the
  * variables only, never their values.
  * @param {import('convict').Config<*>} appConfig - the validated config
@@ -62,8 +83,12 @@ export function backendCdpAddress(environment) {
  */
 export function findBackendApiProblems(appConfig) {
   const environment = appConfig.get('environment')
-  if (!environment || environment === localEnvironment) {
+  if (!environment) {
     return []
+  }
+
+  if (environment === localEnvironment) {
+    return findLocalBackendProblems(appConfig.get('backendApi.url'))
   }
 
   if (!environmentNamePattern.test(environment)) {

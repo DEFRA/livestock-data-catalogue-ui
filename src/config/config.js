@@ -204,7 +204,7 @@ export const config = convict({
   },
   backendApi: {
     url: {
-      doc: "The catalogue backend's address. Whenever ENVIRONMENT isn't local it must be the backend's CDP address, https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud, so a changed setting can't send users' tokens anywhere else. Required in production",
+      doc: "The catalogue backend's address. Whenever ENVIRONMENT isn't local it must be the backend's CDP address, https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud, and when it is local it must be on this machine (localhost, 127.0.0.1, [::1] or host.docker.internal), so a changed setting can't send users' tokens anywhere else. Required in production",
       format: 'url',
       nullable: true,
       default: isProduction ? null : 'http://localhost:3001',
