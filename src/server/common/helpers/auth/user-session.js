@@ -1,4 +1,5 @@
 import { absoluteTimeLeftMs, sessionCacheTtlMs } from './session-limits.js'
+import { errorCode } from './error-code.js'
 
 /**
  * @typedef {object} UserSession
@@ -77,7 +78,7 @@ async function readUserSession(request, sessionId) {
     return await request.server.userSessionCache.get(sessionId)
   } catch (error) {
     request.logger.error(
-      `Could not read the session store, so the user is treated as signed out: ${error.message}`
+      `Could not read the session store, so the user is treated as signed out (code: ${errorCode(error)})`
     )
     return null
   }
@@ -93,8 +94,10 @@ async function readUserSession(request, sessionId) {
 export async function dropUserSession(request, sessionId) {
   try {
     await request.server.userSessionCache.drop(sessionId)
-  } catch {
-    request.logger.error('Could not delete an ended server session')
+  } catch (error) {
+    request.logger.error(
+      `Could not delete an ended server session (code: ${errorCode(error)})`
+    )
   }
 }
 
@@ -142,7 +145,7 @@ export async function validateUserSession(request, cookieSession) {
     return { isValid: true, credentials: refreshedSession }
   } catch (error) {
     request.logger.warn(
-      `Access token refresh failed, so the user has been signed out: ${error.message}`
+      `Access token refresh failed, so the user has been signed out (code: ${errorCode(error)})`
     )
     await dropUserSession(request, sessionId)
     return { isValid: false }

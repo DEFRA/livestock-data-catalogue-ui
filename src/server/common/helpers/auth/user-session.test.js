@@ -18,12 +18,16 @@ describe('#validateUserSession', () => {
     expect(getSession).not.toHaveBeenCalled()
   })
 
-  test('treats the user as signed out, and logs it without the session ID, when the session store cannot be read', async () => {
+  test('treats the user as signed out, and logs only a code, when the session store cannot be read', async () => {
     const logError = vi.fn()
     const request = {
       server: {
         userSessionCache: {
-          get: vi.fn().mockRejectedValue(new Error('connection lost'))
+          get: vi.fn().mockRejectedValue(
+            Object.assign(new Error('connection lost: fake-secret-detail'), {
+              code: 'ECONNRESET'
+            })
+          )
         }
       },
       logger: { error: logError }
@@ -35,8 +39,64 @@ describe('#validateUserSession', () => {
 
     expect(result).toEqual({ isValid: false })
     expect(logError).toHaveBeenCalledWith(
-      'Could not read the session store, so the user is treated as signed out: connection lost'
+      'Could not read the session store, so the user is treated as signed out (code: ECONNRESET)'
     )
+    expect(logError.mock.calls[0][0]).not.toContain('fake-secret-detail')
+    expect(logError.mock.calls[0][0]).not.toContain('fake-session-id')
+  })
+
+  describe('When the access token cannot be refreshed', () => {
+    function failingRequest(error) {
+      return {
+        server: {
+          userSessionCache: {
+            get: vi.fn().mockResolvedValue({
+              id: 'fake-user-id',
+              signedInAt: new Date().toISOString()
+            }),
+            drop: vi.fn()
+          }
+        },
+        ensureValidToken: vi.fn().mockRejectedValue(error),
+        logger: { warn: vi.fn(), error: vi.fn() }
+      }
+    }
+
+    test('signs the user out, and logs a fixed reason and the error code from Entra ID, never the message', async () => {
+      const request = failingRequest(
+        Object.assign(
+          new Error('AADSTS70008: fake-secret-detail, Trace ID: fake-trace'),
+          { error: 'invalid_grant' }
+        )
+      )
+
+      const result = await validateUserSession(request, {
+        sessionId: 'fake-session-id'
+      })
+
+      expect(result).toEqual({ isValid: false })
+      expect(request.server.userSessionCache.drop).toHaveBeenCalledWith(
+        'fake-session-id'
+      )
+      expect(request.logger.warn).toHaveBeenCalledWith(
+        'Access token refresh failed, so the user has been signed out (code: invalid_grant)'
+      )
+    })
+
+    test('logs "unknown" when the error has no code that is safe to log', async () => {
+      const request = failingRequest(
+        Object.assign(new Error('fake-secret-detail'), {
+          error: 'fake secret detail with spaces',
+          name: 'fake secret name'
+        })
+      )
+
+      await validateUserSession(request, { sessionId: 'fake-session-id' })
+
+      expect(request.logger.warn).toHaveBeenCalledWith(
+        'Access token refresh failed, so the user has been signed out (code: unknown)'
+      )
+    })
   })
 })
 

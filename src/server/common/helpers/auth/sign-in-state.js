@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import { errorCode } from './error-code.js'
+
 const stateIdKey = 'signInStateId'
 
 /**
@@ -16,8 +18,10 @@ export async function keepReturnPath(request, returnPath) {
   try {
     await request.server.signInStateCache.set(stateId, { returnPath })
     request.yar.set(stateIdKey, stateId)
-  } catch {
-    request.logger.error('Could not keep the page the user asked for')
+  } catch (error) {
+    request.logger.error(
+      `Could not keep the page the user asked for (code: ${errorCode(error)})`
+    )
   }
 }
 
@@ -38,8 +42,10 @@ export async function takeReturnPath(request) {
     const state = await request.server.signInStateCache.get(stateId)
     await request.server.signInStateCache.drop(stateId)
     return state?.returnPath
-  } catch {
-    request.logger.error('Could not read the page the user asked for')
+  } catch (error) {
+    request.logger.error(
+      `Could not read the page the user asked for (code: ${errorCode(error)})`
+    )
     return undefined
   }
 }
