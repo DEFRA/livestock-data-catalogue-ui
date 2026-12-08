@@ -51,8 +51,10 @@ import {
  * The data asset is read first, and who may see the page is checked, before
  * anything else is read, so what the page also reads (the checks, the names, the
  * people) is never read for someone who doesn't manage it. It is "Page not
- * found" for them, for a data asset the API refuses or doesn't know, and for one
- * that can't be published (it is not a draft), on GET and POST.
+ * found" for them, and for a data asset the API refuses or doesn't know, on GET
+ * and POST. A data asset that can't be published (it is not a draft) is "Page
+ * not found" on GET only: a POST for one, which someone else may have changed
+ * since the page was opened, gets the API's answer, the refusal page.
  */
 
 const publishedPath = 'published'
