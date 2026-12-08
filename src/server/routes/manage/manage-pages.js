@@ -93,11 +93,15 @@ export const managePages = [
   // Who is responsible (section 5.6). The summary is in the table of sections
   ...page(
     'U16',
-    false,
+    true,
     'responsibility/delivery-group',
     'responsibility/data-owner/add',
     'responsibility/data-steward/add',
-    'responsibility/data-custodian/add',
+    'responsibility/data-custodian/add'
+  ),
+  ...page(
+    'U16',
+    false,
     'responsibility/change-data-owner',
     'responsibility/assignments/{assignmentId}/end',
     'responsibility/assignments/{assignmentId}/withdraw',
