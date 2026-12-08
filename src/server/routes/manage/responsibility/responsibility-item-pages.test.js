@@ -798,4 +798,46 @@ describe('Ending and withdrawing who is responsible (UI-PAGES.md section 5.6)', 
       })
     })
   })
+
+  describe('Withdraw one that has not started yet (BQ13)', () => {
+    const futureAssignment = '00000000-0000-4000-8000-000000001304'
+    const futureCustodian = '00000000-0000-4000-8000-000000001402'
+
+    test.each([
+      [
+        'an assignment',
+        'assignments',
+        futureAssignment,
+        'dataAssetGovernanceAssignments'
+      ],
+      ['a custodian', 'custodians', futureCustodian, 'dataAssetCustodians']
+    ])(
+      'Should let a catalogue administrator withdraw %s that starts in the future',
+      async (_name, segment, id, type) => {
+        const state = stubResponsibilityApi({
+          document: responsibilityDocument({
+            custodians: [
+              custodian({
+                id: futureCustodian,
+                organisation: organisations.other,
+                from: '2999-01-01'
+              })
+            ]
+          })
+        })
+        const address = `${responsibilityAddress}/${segment}/${id}/withdraw`
+
+        const { response } = await submitForm(server, address, {
+          withdrawnFlag: 'yes'
+        })
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(state.requests[0].document.data).toEqual({
+          type,
+          id,
+          attributes: { withdrawnFlag: true }
+        })
+      }
+    )
+  })
 })

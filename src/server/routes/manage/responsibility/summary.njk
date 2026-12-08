@@ -36,6 +36,11 @@
   {{ row.period }}
 {%- endmacro %}
 
+{# The action of a row of the table, with hidden text that names who #}
+{% macro appTableAction(action) -%}
+  <a class="govuk-link" href="{{ action.href }}">{{ action.text }}<span class="govuk-visually-hidden"> {{ action.visuallyHiddenText }}</span></a>
+{%- endmacro %}
+
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
@@ -96,21 +101,37 @@
       {% endfor %}
 
       {% if previousRows | length %}
+        {# The action column is there only when a row has an action #}
+        {% set hasActions = previousHaveActions %}
+        {% set breakClasses = "app-break-anywhere" %}
         {% set tableRows = [] %}
         {# A table keeps each column as wide as its longest word, so every cell
            may break a word where it must, to fit a narrow screen (WCAG 1.4.10) #}
         {% for row in previousRows %}
-          {% set tableRows = tableRows.concat([[
-            { text: row.who, classes: "app-break-anywhere" },
-            { text: row.role, classes: "app-break-anywhere" },
-            { text: row.when, classes: "app-break-anywhere" }
-          ]]) %}
+          {% set cells = [
+            { text: row.who, classes: breakClasses },
+            { text: row.role, classes: breakClasses },
+            { text: row.when, classes: breakClasses }
+          ] %}
+          {% if hasActions %}
+            {% set cells = cells.concat([{
+              html: appTableAction(row.actions[0]) if row.actions | length else "",
+              classes: breakClasses
+            }]) %}
+          {% endif %}
+          {% set tableRows = tableRows.concat([cells]) %}
         {% endfor %}
+        {% set tableHead = [{ text: "Who" }, { text: "Role" }, { text: "When" }] %}
+        {% if hasActions %}
+          {% set tableHead = tableHead.concat([{
+            html: '<span class="govuk-visually-hidden">Action</span>'
+          }]) %}
+        {% endif %}
         {% set previousTable %}
           {{ govukTable({
             caption: "Assignments that have ended or not started yet",
             captionClasses: "govuk-visually-hidden",
-            head: [{ text: "Who" }, { text: "Role" }, { text: "When" }],
+            head: tableHead,
             rows: tableRows
           }) }}
         {% endset %}

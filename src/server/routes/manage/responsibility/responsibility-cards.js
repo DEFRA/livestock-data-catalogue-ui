@@ -1,4 +1,5 @@
 import { formatCalendarDate } from '#/server/common/helpers/format-values.js'
+import { isOpenOn } from '#/server/common/helpers/london-date.js'
 import { kinds } from './responsibility-records.js'
 import { roleCodes } from './responsibility-words.js'
 
@@ -43,14 +44,14 @@ function hiddenTextOf(record) {
   return `${record.name} as ${record.role.name}`
 }
 
-function actionsOf(record, links) {
+function actionsOf(record, links, wanted = ['End', 'Withdraw']) {
   const params = { [idParameter[record.kind]]: record.id }
 
   return [
     ['End', links(endAddress[record.kind], params)],
     ['Withdraw', links(withdrawAddress[record.kind], params)]
   ]
-    .filter(([, href]) => href !== null)
+    .filter(([text, href]) => wanted.includes(text) && href !== null)
     .map(([text, href]) => ({
       text,
       href,
@@ -141,11 +142,22 @@ function startOf({ attributes }) {
 /**
  * The rows of the table of assignments that ended, haven't started or were
  * withdrawn (CAT-NFR-026: nothing is ever lost), the earliest first. A
- * withdrawn one says "Withdrawn" in When.
+ * withdrawn one says "Withdrawn" in When. One that hasn't started and wasn't
+ * withdrawn can be withdrawn by a user who can assign roles, in case it was
+ * added by mistake (BQ13); one that ended can't, by design, because it held
+ * for a time.
  * @param {import('./responsibility-records.js').Responsible[]} others
- * @returns {{ who: string, role: string, when: string }[]}
+ * @param {object} options
+ * @param {(path: string, params?: object) => string|null} options.links - from
+ * `linksFor`
+ * @param {boolean} options.canAssign - whether the user can assign roles
+ * @param {string} options.today - the date in London
+ * @returns {{ who: string, role: string, when: string, actions: object[] }[]}
  */
-export function previousRowsOf(others) {
+export function previousRowsOf(others, { links, canAssign, today }) {
+  const canWithdraw = (record) =>
+    canAssign && isOpenOn(record.attributes, today)
+
   return others
     .toSorted((first, second) => startOf(first).localeCompare(startOf(second)))
     .map((record) => ({
@@ -154,6 +166,8 @@ export function previousRowsOf(others) {
       when:
         record.attributes.withdrawnFlag === true
           ? 'Withdrawn'
-          : periodOf(record.attributes)
+          : periodOf(record.attributes),
+      // Not current and still open means it hasn't started
+      actions: canWithdraw(record) ? actionsOf(record, links, ['Withdraw']) : []
     }))
 }

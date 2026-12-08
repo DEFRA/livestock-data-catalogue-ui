@@ -1014,7 +1014,9 @@ responsible for this data asset." (not on a retired data asset, where nothing ch
 (inset, not on a deprecated or retired data asset or when there is one now). The assignments and custodians that ended,
 haven't started or were withdrawn are in a `govukTable` in a `govukDetails`, "Previous and future assignments", with a
 caption only screen readers hear and the columns Who, Role and When ("Withdrawn" for a withdrawn one), nothing ever
-being lost (CAT-NFR-026). A published data asset gets the UD15 warning: "some of these answers", because the delivery
+being lost (CAT-NFR-026). A catalogue administrator also gets an Action column, with "Withdraw" on each row that hasn't
+started and wasn't withdrawn, so a future assignment or custodian added by mistake can be withdrawn (BQ13); its hidden
+text names who and the role. A published data asset gets the UD15 warning: "some of these answers", because the delivery
 group isn't material and the assignments and custodians are.
 
 The pages are question pages (ADR 8) with what [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)

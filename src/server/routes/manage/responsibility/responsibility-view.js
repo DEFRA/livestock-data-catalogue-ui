@@ -122,6 +122,10 @@ export function buildResponsibilityPage({
   )
   const cards = cardsOf({ current, hasOwnerToChange, links, canAssign })
   const deliveryGroup = deliveryGroupRow({ data, included, links, canChange })
+  const previousRows = previousRowsOf(
+    responsible.filter((record) => !current.includes(record)),
+    { links, canAssign, today }
+  )
 
   return {
     pageTitle: `${section.title}: ${title}`,
@@ -134,9 +138,8 @@ export function buildResponsibilityPage({
     deliveryGroup,
     cards,
     insets: insetsOf({ state, canAssign, current }),
-    previousRows: previousRowsOf(
-      responsible.filter((record) => !current.includes(record))
-    ),
+    previousHaveActions: previousRows.some(({ actions }) => actions.length > 0),
+    previousRows,
     returnHref: manageDataAssetAddress(data.id),
     returnText: `Return to ${title}`
   }

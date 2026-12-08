@@ -438,10 +438,10 @@ describe('Who is responsible: the summary (UI-PAGES.md section 5.6)', () => {
         'Example Owner as data steward (Data stewards)',
         'Example Owner as data steward (Data stewards)'
       ])
-      const links = $('.govuk-summary-list__actions a')
+      const texts = $('.govuk-summary-list__actions a')
         .toArray()
         .map((link) => normalise($(link).text()))
-      expect(new Set(links).size).toBe(links.length)
+      expect(new Set(texts).size).toBe(texts.length)
     })
 
     test('Should keep the visible text of each action to its verb, so the hidden text carries the name', async () => {
@@ -656,10 +656,10 @@ describe('Who is responsible: the summary (UI-PAGES.md section 5.6)', () => {
           .find('th[scope="col"]')
           .toArray()
           .map((cell) => normalise($(cell).text()))
-      ).toEqual(['Who', 'Role', 'When'])
+      ).toEqual(['Who', 'Role', 'When', 'Action'])
     })
 
-    test('Should list those that ended, those that start later and those that were withdrawn, the earliest first, a withdrawn one saying "Withdrawn" in When', async () => {
+    test('Should list those that ended, those that start later and those that were withdrawn, the earliest first, a withdrawn one saying "Withdrawn" in When, and a Withdraw action only on one that has not started', async () => {
       const { $ } = await open()
 
       const rows = $('.govuk-details tbody tr')
@@ -674,16 +674,115 @@ describe('Who is responsible: the summary (UI-PAGES.md section 5.6)', () => {
         [
           'Example Former Custodian',
           'Data custodian',
-          'From 1 January 2017 to 31 December 2018'
+          'From 1 January 2017 to 31 December 2018',
+          ''
         ],
         [
           'Example Other Steward',
           'Data steward',
-          'From 1 January 2018 to 31 December 2019'
+          'From 1 January 2018 to 31 December 2019',
+          ''
         ],
-        ['Example Newcomer', 'Data owner', 'Withdrawn'],
-        ['Example Newcomer', 'Data steward', 'From 1 January 2999']
+        ['Example Newcomer', 'Data owner', 'Withdrawn', ''],
+        [
+          'Example Newcomer',
+          'Data steward',
+          'From 1 January 2999',
+          'Withdraw Example Newcomer as data steward'
+        ]
       ])
+    })
+
+    test('Should withdraw one that has not started, assignment or custodian, with a link whose hidden text names who and the role, that opens the page to withdraw it (BQ13)', async () => {
+      const document = responsibilityDocument({
+        custodians: [
+          custodian({
+            id: records.custodian,
+            organisation: organisations.custodian,
+            from: '2999-01-01'
+          })
+        ]
+      })
+      const state = stubResponsibilityApi({ document })
+      const browser = createBrowser(server)
+
+      const { $ } = await browser.get(responsibilityAddress)
+
+      const links = $('.govuk-details tbody a')
+        .toArray()
+        .map((link) => [
+          normalise($(link).find('.govuk-visually-hidden').text()),
+          $(link).attr('href')
+        ])
+      expect(links).toEqual([
+        [
+          'Example Newcomer as data steward',
+          `${base}/responsibility/assignments/${records.futureAssignment}/withdraw`
+        ],
+        [
+          'Example Custodian Agency as data custodian',
+          `${base}/responsibility/custodians/${records.custodian}/withdraw`
+        ]
+      ])
+      for (const [, href] of links) {
+        const page = await browser.get(href)
+
+        expect(page.response.statusCode, href).toBe(statusCodes.ok)
+        expect(normalise(page.$('h1').text()), href).toMatch(
+          /^Are you sure you want to withdraw .* as a data (steward|custodian)\?$/
+        )
+      }
+      expect(state.requests).toHaveLength(0)
+    })
+
+    test('Should show no Withdraw action on one that ended or was withdrawn, which cannot be withdrawn, by design', async () => {
+      const { $ } = await open()
+
+      const rows = $('.govuk-details tbody tr').toArray()
+      expect(rows).toHaveLength(4)
+      const withActions = rows.filter((row) => $(row).find('a').length > 0)
+      expect(withActions).toHaveLength(1)
+    })
+
+    test('Should show no action column to a data steward, or on a data asset with nothing that has not started', async () => {
+      const steward = await open({
+        document: responsibilityDocument({ permissions: stewardPermissions }),
+        roles: ['DataSteward']
+      })
+      const none = await open({
+        document: responsibilityDocument({
+          assignments: [
+            assignment({
+              id: records.previousAssignment,
+              person: people.otherSteward,
+              role: 'DATA_STEWARD',
+              from: '2018-01-01',
+              to: '2019-12-31'
+            })
+          ],
+          custodians: []
+        })
+      })
+
+      for (const { $ } of [steward, none]) {
+        expect($('.govuk-details tbody a')).toHaveLength(0)
+        expect(
+          $('.govuk-details th[scope="col"]')
+            .toArray()
+            .map((cell) => normalise($(cell).text()))
+        ).toEqual(['Who', 'Role', 'When'])
+      }
+    })
+
+    test('Should leave out the Withdraw action when its page is not built', async () => {
+      const restore = markNotBuilt(
+        'responsibility/assignments/{assignmentId}/withdraw'
+      )
+
+      const { $ } = await open()
+      restore()
+
+      expect($('.govuk-details tbody a')).toHaveLength(0)
     })
 
     test('Should leave the details out when there are none', async () => {
