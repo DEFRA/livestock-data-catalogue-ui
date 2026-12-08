@@ -46,13 +46,16 @@ function sizeOf(sizes, isPageHeading) {
 const breakLongWords = 'govuk-!-text-break-word'
 
 function commonParams(field, fieldErrors) {
+  const error = fieldErrors[field.id]
+
   return {
     ...(field.hint ? { hint: { text: field.hint } } : {}),
-    ...(fieldErrors[field.id]
+    ...(error
       ? {
           errorMessage: {
-            ...fieldErrors[field.id],
-            classes: breakLongWords
+            ...error,
+            // Keep any classes the message already has
+            classes: [error.classes, breakLongWords].filter(Boolean).join(' ')
           }
         }
       : {})

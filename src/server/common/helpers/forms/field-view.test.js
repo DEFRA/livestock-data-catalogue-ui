@@ -94,6 +94,22 @@ describe('#textFieldView', () => {
       classes: 'govuk-!-text-break-word'
     })
   })
+
+  test('Should keep the classes an error message already has, and add the one that breaks a long word', () => {
+    const { params } = textFieldView(
+      { id: 'name', question: 'q' },
+      {
+        values: {},
+        fieldErrors: { name: { text: 'Enter a name', classes: 'app-example' } },
+        isPageHeading: true
+      }
+    )
+
+    expect(params.errorMessage).toEqual({
+      text: 'Enter a name',
+      classes: 'app-example govuk-!-text-break-word'
+    })
+  })
 })
 
 describe('#radiosFieldView and #checkboxesFieldView', () => {
