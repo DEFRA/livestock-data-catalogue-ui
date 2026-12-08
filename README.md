@@ -352,6 +352,12 @@ npm run
 [vitest.config.js](./vitest.config.js)). Tests never listen on the service's real port: they use `server.inject`, or
 `PORT=0` when a server must start.
 
+Page tests also run [axe](https://github.com/dequelabs/axe-core) on the rendered HTML, in
+[jsdom](https://github.com/jsdom/jsdom), with the WCAG tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`.
+Use `expectNoAccessibilityViolations(html)` from [test-helpers/axe.js](./test-helpers/axe.js) for each page and page
+state you add. jsdom has no layout, so axe doesn't check colour contrast or reflow: check those, and the keyboard and
+screen reader behaviour, by hand.
+
 ### Update dependencies
 
 To update dependencies use [npm-check-updates](https://github.com/raineorshine/npm-check-updates):
