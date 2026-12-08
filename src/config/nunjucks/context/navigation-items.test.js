@@ -26,6 +26,12 @@ describe('#navigationItems', () => {
     }
   })
 
+  test('Should have turned on the Data assets link, now the search page is built, and no link to a page that is not', () => {
+    expect(
+      navigationItems.filter(({ isBuilt }) => isBuilt).map(({ text }) => text)
+    ).toEqual(['Data assets'])
+  })
+
   test('Should link only to addresses with no parameters, in lower case', () => {
     for (const { href } of navigationItems) {
       expect(href).toMatch(/^\/[a-z-]+(?:\/[a-z-]+)*$/)

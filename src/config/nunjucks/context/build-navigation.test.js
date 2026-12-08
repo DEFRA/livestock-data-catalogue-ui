@@ -20,12 +20,16 @@ describe('#buildNavigation', () => {
     expect(buildNavigation()).toEqual([])
   })
 
-  test('Should add a Sign out link for a signed-in user', () => {
+  test('Should add the pages that are built for everyone, and a Sign out link, for a signed-in user', () => {
     expect(
       buildNavigation(
         mockRequest({ path: '/', auth: { isAuthenticated: true } })
       )
     ).toEqual([
+      {
+        text: 'Data assets',
+        href: '/data-assets'
+      },
       {
         text: 'Sign out',
         href: '/auth/sign-out'

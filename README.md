@@ -531,7 +531,7 @@ try {
 The `user-capabilities` plugin reads `GET /v1/me` before each page for a signed-in user and keeps the roles and the
 registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call
 ([ADR 0006](docs/adr/0006-user-capabilities-from-the-api.md)). It skips `/auth/` and `/public/`, so signing out never needs
-the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged once; the refusal is kept in their session for 60 seconds, so the next requests make no call. On a page that is open to everyone (auth mode `try`, such as the footer pages) any failure to read the roles leaves the navigation with only "Sign out" and the page still opens.
+the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged once; the refusal is kept in their session for 60 seconds, so the next requests make no call. On a page that is open to everyone (auth mode `try`, such as the footer pages) any failure to read the roles leaves the navigation with only the links everyone may see ("Data assets") and "Sign out", and the page still opens.
 
 `src/config/nunjucks/context/navigation-items.js` lists the navigation's links. A link is shown only when its page is built
 (`isBuilt`) and its `isVisibleTo` rule says the user's capabilities allow it, then "Sign out". **To add a link, the pull
@@ -581,11 +581,14 @@ The pages catalogue users start from. They need sign-in, and each reads what it 
 `request.catalogueApi` (see [The catalogue API](#the-catalogue-api)). The UI decides no permission: the API's catalogue
 view returns only published and deprecated data assets, and the pages show what it returns.
 
-| Page | Address | Plan item | What it shows                                                                                                                    |
-| ---- | ------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Home | `/`     | U8        | A search form, the catalogue by domain and by owning organisation, and the 5 most recently updated data assets (UI-PAGES.md 4.1) |
+| Page   | Address        | Plan item | What it shows                                                                                                                                                  |
+| ------ | -------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home   | `/`            | U8        | A search form, the catalogue by domain and by owning organisation, and the 5 most recently updated data assets (UI-PAGES.md 4.1)                               |
+| Search | `/data-assets` | U9        | Search words, filters with counts, selected filters, results 10 to a page and pagination (UI-PAGES.md 4.2). The "Data assets" link in the navigation goes here |
 
-Code: `src/server/routes/home/` (the controller, the view model in `home-view.js` and `index.njk`). Shared by the
+Code: `src/server/routes/home/` (the controller, the view model in `home-view.js` and `index.njk`) and
+`src/server/routes/data-assets/` (`search-query.js` reads the address, `search-data.js` asks the API,
+`search-view.js` builds what `search.njk` shows, and `search-controller.js` joins them). Shared by the
 catalogue pages, in `src/server/common/helpers/`: `format-values.js` (dates as "25 November 2026", sizes, `https`
 addresses and text cut for results), `pagination.js`, and `data-assets/` (name maps for codes and IDs, the search
 filters and addresses, and the reader that turns a list of data assets into results).
@@ -594,6 +597,28 @@ The home page asks the API for `GET /v1/data-assets?sort=-modificationDate&page[
 browse tables, and for the data asset types' names. With no published data assets it says "There are no published data
 assets yet." in place of the tables. An API failure shows the problem page (see
 [When an API call fails](#when-an-api-call-fails)).
+
+#### Search
+
+The search page keeps its words and filters in the address (UD10), so results can be bookmarked and the back button works.
+The request log records the path only, never the query string, and the page never logs the words. CDP's own proxy
+logs still hold the full address, so the data protection lead is told (UQ4). A person's name is never put in an address.
+
+The page reads only these parameters, and ignores the rest: `q`, `type`, `domain`, `category`, `organisation`,
+`delivery-group` and `page`.
+
+- `q`: trimmed, runs of spaces made single, in Unicode NFC, at most 100 characters. A `q` given more than once counts as
+  no search words. Over 100 characters (or when the API says `SEARCH_TERMS_TOO_LONG`) the page shows the GOV.UK error
+  pattern with status 400, keeps the words, asks the API for no results, and shows every filter's options without counts.
+- Filter values: a code (at most 50 characters of capital letters, numbers, `_` and `-`) or, for organisations and
+  delivery groups, a UUID. Anything else is dropped before it is sent, and a value that no list names is never ticked or
+  listed. The API ignores unknown values too.
+- `page`: a whole number from 1 (at most 6 digits). Anything else, or a page past the last, goes back to page 1 with the
+  same search, with a 303.
+
+Results, counts and options come from the API's `meta.total` and `meta.facets`, so the UI works out no count itself.
+Names come from the reference lists (kept for 5 minutes) and from `GET /v1/organisations` and `GET /v1/delivery-groups`,
+which are read to the end of their pages.
 
 To test a catalogue page, stub the backend with `stubBackend(catalogueHandlers({ ... }))` from
 `test-helpers/catalogue-stubs.js`: it answers every list a catalogue page reads from the pinned contract's examples, and

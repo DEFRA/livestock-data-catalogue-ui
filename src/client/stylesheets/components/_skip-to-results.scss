@@ -1,0 +1,14 @@
+@use 'govuk-frontend' as *;
+
+// On small screens the search filters come before the results, so "Skip to
+// results" helps people past them. From tablet width the filters are beside
+// the results, so the link only shows when it has keyboard focus, as GOV.UK
+// Frontend's skip link does.
+.app-skip-to-results {
+  display: block;
+  margin-bottom: govuk-spacing(4);
+
+  @include govuk-media-query($from: tablet) {
+    @include govuk-visually-hidden-focusable;
+  }
+}

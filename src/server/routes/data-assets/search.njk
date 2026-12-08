@@ -1,0 +1,138 @@
+{#
+  Search and filter data assets (UI-PAGES.md section 4.2). One GET form
+  around the page, so the words and filters are in the address.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "partials/data-asset-link.njk" import appDataAssetLink %}
+
+{% block content %}
+  <form method="get" action="/data-assets" novalidate>
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        {% if searchWordsError %}
+          {{ govukErrorSummary({
+            titleText: "There is a problem",
+            errorList: [
+              {
+                text: searchWordsError,
+                href: "#q"
+              }
+            ]
+          }) }}
+        {% endif %}
+
+        {{ govukInput({
+          id: "q",
+          name: "q",
+          type: "search",
+          value: searchWords,
+          label: {
+            text: "Search data assets",
+            classes: "govuk-label--l",
+            isPageHeading: true
+          },
+          errorMessage: { text: searchWordsError } if searchWordsError else undefined
+        }) }}
+
+        {{ govukButton({
+          text: "Search"
+        }) }}
+      </div>
+    </div>
+
+    <div class="govuk-grid-row">
+      {# A filter with no options isn't shown, and with none left, nor is the section #}
+      {% if filterGroups | length %}
+        <div class="govuk-grid-column-one-third">
+          <h2 class="govuk-heading-m">Filter</h2>
+
+          {% if hasResults %}
+            <a class="govuk-link app-skip-to-results" href="#results" data-module="govuk-skip-link">Skip to results</a>
+          {% endif %}
+
+          {% for group in filterGroups %}
+            {{ govukCheckboxes({
+              idPrefix: group.parameter,
+              name: group.parameter,
+              classes: "govuk-checkboxes--small",
+              fieldset: {
+                legend: {
+                  text: group.legend,
+                  classes: "govuk-fieldset__legend--s"
+                }
+              },
+              items: group.items
+            }) }}
+          {% endfor %}
+
+          {{ govukButton({
+            text: "Apply filters",
+            classes: "govuk-button--secondary"
+          }) }}
+
+          {% if clearFiltersHref %}
+            <p class="govuk-body">
+              <a class="govuk-link" href="{{ clearFiltersHref }}">Clear filters</a>
+            </p>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <div class="govuk-grid-column-two-thirds" id="results">
+        {% if hasResults %}
+          {% if selectedFilters | length %}
+            <h2 class="govuk-heading-s govuk-!-margin-bottom-2">Selected filters</h2>
+            <ul class="govuk-list">
+              {% for filter in selectedFilters %}
+                <li>{{ filter.text }} <a class="govuk-link" href="{{ filter.removeHref }}">Remove<span class="govuk-visually-hidden"> filter {{ filter.text }}</span></a></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+
+          {% if results | length %}
+            <p class="govuk-body">{{ resultCount }}</p>
+
+            <ul class="govuk-list">
+              {% for result in results %}
+                <li>
+                  <h2 class="govuk-heading-s govuk-!-margin-bottom-2">{{ appDataAssetLink(result) }}</h2>
+                  {% if result.description %}
+                    <p class="govuk-body govuk-!-margin-bottom-2">{{ result.description }}</p>
+                  {% endif %}
+                  {% if result.details %}
+                    <p class="govuk-body-s">{{ result.details }}</p>
+                  {% endif %}
+                  {% if not loop.last %}
+                    <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+
+            {% if pagination %}
+              {{ govukPagination(pagination) }}
+            {% endif %}
+          {% else %}
+            <p class="govuk-body">There are no matching data assets.</p>
+
+            <p class="govuk-body">Improve your results by:</p>
+            <ul class="govuk-list govuk-list--bullet">
+              {% if selectedFilters | length %}
+                <li>removing filters</li>
+              {% endif %}
+              <li>checking your spelling</li>
+              <li>using fewer words</li>
+              <li>searching for something less specific</li>
+            </ul>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </form>
+{% endblock %}

@@ -55,6 +55,13 @@ describe('The compiled stylesheet', () => {
     expect(css).toContain(`color: var(--govuk-brand-colour, ${themeColour});`)
   })
 
+  test('Should show Skip to results on small screens, and from tablet width only when it has focus', () => {
+    expect(css).toContain('.app-skip-to-results {\n  display: block;')
+    expect(css).toContain(
+      '@media (min-width: 40.0625em) {\n  .app-skip-to-results:not(:active):not(:focus)'
+    )
+  })
+
   test("Should not keep the template's header and main styles", () => {
     expect(css).not.toMatch(/\.app-header|\.app-main-wrapper|\.app-heading/)
   })
