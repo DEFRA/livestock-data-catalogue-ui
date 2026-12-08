@@ -823,6 +823,19 @@ px`): too wide. With `govuk-!-text-break-word` on the search result, the filter 
   `distributions-addresses-error.html`, `distributions-add-data-service-error.html`,
   `distributions-version-and-size-error.html` and `distributions-remove-error.html`), with long names, addresses of 70
   characters with no break and a published data asset's warning, all measured `content 320 px`: fits.
+  Measured on 8 December 2026 for U18 (the pages about the information asset and related resources, with long titles,
+  retention periods, addresses and search words of 70 characters with no break, and a published data asset's inset):
+  `information-asset-summary.html`, `information-asset-choose.html`, `information-asset-add.html`,
+  `information-asset-add-error.html`, `related-summary.html`, `related-add.html`, `related-search.html`,
+  `related-search-results.html` (11 results, so "Refine your search"), `related-search-error.html` (more words than
+  allowed), `related-web-address.html`, `related-web-address-error.html`, `related-add-error.html` and
+  `related-remove-error.html` measured `content 320 px`: fits. Two did not: `related-remove.html` and
+  `related-remove-error.html` measured `content 1066 px` and `1086 px` (the question names the related resource, which is
+  the page's heading, in a legend that is as wide as its longest word), and `related-search-none.html` measured `content
+698 px` (the message holds the words searched for). The GOV.UK utility `govuk-!-text-break-word` on the legend did not
+  change the 1,066 px (a legend is a table, which `overflow-wrap: break-word` doesn't narrow, as for a table's cell), so
+  every legend has the service's own `app-break-anywhere` (measured `content 320 px`), and the message has the GOV.UK
+  utility (a block of text, `content 320 px`).
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
@@ -852,20 +865,24 @@ it. A catalogue user sees "Page not found" on every one, for GET and POST, and a
 them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). Which data assets a user manages is for the API
 to say: a page that reads a data asset checks `meta.permissions.canManage` and shows "Page not found" when it isn't true.
 
-| Page                 | Address                                                 | Plan item | What it does                                                                                                                                                                               |
-| -------------------- | ------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Your data assets     | `/manage/data-assets`                                   | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                                                                  |
-| Create               | `/manage/data-assets/create`                            | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                                                           |
-| Overview             | `/manage/data-assets/{identifier}`                      | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state                                               |
-| Section summary      | `/manage/data-assets/{identifier}/{section}`            | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it                                           |
-| Preview              | `/manage/data-assets/{identifier}/preview`              | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                                                             |
-| Questions            | `/manage/data-assets/{identifier}/{section}/{question}` | U15       | The 19 pages that ask what describes a data asset (`about/title` to `review/frequency`), each saved by `PATCH` with the revision check                                                     |
-| Who is responsible   | `/manage/data-assets/{identifier}/responsibility`       | U16       | The delivery group, a card each for the data owner, data stewards and data custodians, and the assignments that ended or were withdrawn; the actions for a catalogue administrator (below) |
-| Responsibility pages | `/manage/data-assets/{identifier}/responsibility/…`     | U16       | The delivery group question, add a data owner, data steward or data custodian, change the data owner, and end or withdraw an assignment or custodian (below)                               |
-| Distributions        | `/manage/data-assets/{identifier}/distributions`        | U17       | A card for each distribution, with Change on each row and Remove on the card, a yellow "Incomplete" tag, and "Add a distribution" (not on a deprecated data asset, UQ13) (below)           |
-| Distribution pages   | `/manage/data-assets/{identifier}/distributions/…`      | U17       | Add a distribution, and its name, type, access method, format, authentication, licence, addresses, data service (and adding one), version and size, and removing it (below)                |
+| Page                    | Address                                                 | Plan item | What it does                                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your data assets        | `/manage/data-assets`                                   | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                                                                  |
+| Create                  | `/manage/data-assets/create`                            | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                                                           |
+| Overview                | `/manage/data-assets/{identifier}`                      | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state                                               |
+| Section summary         | `/manage/data-assets/{identifier}/{section}`            | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it                                           |
+| Preview                 | `/manage/data-assets/{identifier}/preview`              | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                                                             |
+| Questions               | `/manage/data-assets/{identifier}/{section}/{question}` | U15       | The 19 pages that ask what describes a data asset (`about/title` to `review/frequency`), each saved by `PATCH` with the revision check                                                     |
+| Who is responsible      | `/manage/data-assets/{identifier}/responsibility`       | U16       | The delivery group, a card each for the data owner, data stewards and data custodians, and the assignments that ended or were withdrawn; the actions for a catalogue administrator (below) |
+| Responsibility pages    | `/manage/data-assets/{identifier}/responsibility/…`     | U16       | The delivery group question, add a data owner, data steward or data custodian, change the data owner, and end or withdraw an assignment or custodian (below)                               |
+| Distributions           | `/manage/data-assets/{identifier}/distributions`        | U17       | A card for each distribution, with Change on each row and Remove on the card, a yellow "Incomplete" tag, and "Add a distribution" (not on a deprecated data asset, UQ13) (below)           |
+| Distribution pages      | `/manage/data-assets/{identifier}/distributions/…`      | U17       | Add a distribution, and its name, type, access method, format, authentication, licence, addresses, data service (and adding one), version and size, and removing it (below)                |
+| Information asset       | `/manage/data-assets/{identifier}/information-asset`    | U18       | The information asset's name, and the security classification and retention period it gives, with a Change link to choose another (below)                                                  |
+| Information asset pages | `/manage/data-assets/{identifier}/information-asset/…`  | U18       | Choose the information asset (each with its classification and retention period) or add a new one (below)                                                                                  |
+| Related resources       | `/manage/data-assets/{identifier}/related-resources`    | U18       | Each related resource under how it is related, with a Remove link that names it, and "Add a related resource" (below)                                                                      |
+| Related resource pages  | `/manage/data-assets/{identifier}/related-resources/…`  | U18       | How it is related, the search for a data asset in this catalogue, the web address of one outside it, and removing one (below)                                                              |
 
-Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U18 to U21) add to it:
+Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U19 to U21) add to it:
 
 - `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
   only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
@@ -916,6 +933,17 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   distribution an address names; `distribution-words.js` has the codes, the limit and the addresses; and the summary is
   `distribution-cards.js`, `distribution-view.js` and `summary.njk`.
   [ADR 0010](docs/adr/0010-a-question-page-can-be-a-step-of-several.md) says what U17 added to the question pages.
+- `information-asset/`: the pages about the information asset (U18, below), built on the question pages.
+  `information-asset-questions.js` has the 2 definitions (choosing one, which leads on to adding one),
+  `information-asset-link.js` links the data asset to the one that was added and says so when someone else changed the data
+  asset meanwhile (built on `questions/link-after-adding.js`, which the data service page uses too),
+  `information-asset-rows.js` has the summary's rows, and `information-asset-words.js` the addresses and codes.
+- `related-resources/`: the pages about related resources (U18, below), built on the question pages.
+  `related-add-questions.js` has the 3 pages that add one, `related-remove-question.js` the one that removes one, listed by
+  `related-questions.js`; `related-search.js` is the search for a data asset; `related-state.js` keeps the first page's
+  answers in the session; `related-target.js` says what a related resource is called; `related-words.js` has the codes, the
+  limit and the addresses; and the summary is `related-view.js` and `summary.njk`.
+  [ADR 0011](docs/adr/0011-a-question-page-can-search-and-keep-its-answers.md) says what U18 added to the question pages.
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
   a warning. A test compares them with the `x-material` members in the pinned contract.
 - `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier), `assignRolesOptions` and
@@ -1173,6 +1201,74 @@ this data asset.
   `distribution-removed` or `data-service-added`) with identifiers only: the distribution's type and ID and the data
   asset's identifier, never a name or an address. After a removal, or any save that sends a published data asset back to
   Draft, the summary shows the "draft again" banner once.
+
+**Information asset (U18, UI-PAGES.md section 5.8, S25).** The summary at `…/information-asset` reads the data asset with
+`include=informationAsset` and the security classifications. Its first row, "Information asset", is the name, with a
+"Change" link to `information-asset/choose`; the "Security classification" and "Retention period" rows are what the
+information asset gives, shown without a link (they are the information asset's to change, not the data asset's). With
+none, the first row is a link to choose one ("Select the information asset that governs this data asset"). A published data
+asset warns, because the information asset is a material change (UD15), and a retired one has no Change link.
+
+- **Choose** (`information-asset/choose`) asks "Which information asset governs this data asset?" with radios of every
+  information asset (100 to a page, following `links.next`, UD24) sorted by name, each with the hint "[classification],
+  kept for [retention period]", then "or" and "Add a new information asset". The current one is chosen. Choosing one sends
+  `PATCH` with `informationAsset` and the revision; "Add a new information asset" saves nothing and leads to `add`, keeping
+  `?return=publish`. `UNKNOWN_INFORMATION_ASSET` and a choice that was not offered have the same message as no choice.
+- **Add** (`information-asset/add`) asks for a name (200 characters), a security classification (radios) and how long the
+  data is kept (2,000 characters), all needed. It saves in 2 calls: `POST /v1/information-assets` (no revision: it is in a
+  list of its own), then `PATCH` of the data asset with the revision the page was opened at (`linkAfterAdding`). `NAME_IN_USE`
+  is on the name, `UNKNOWN_CODE` on the classification. **The first call can't be undone:** if someone else changed the data
+  asset meanwhile (412 on the second), the user sees "[name] was added" with a link to choose it, and it is not added
+  again. The back link goes to the choice. A save is logged (`information-asset-chosen`, `information-asset-added`) with
+  identifiers only.
+
+**Related resources (U18, UI-PAGES.md section 5.9, S16).** The summary at `…/related-resources` reads the data asset with
+`include=dataAssetRelationships,dataAssetRelationships.target` and the relationship types. Each related resource is a row
+of a `govukSummaryList` under an `h2` with how it is related (in the order of the types list), with its description
+("Not provided" when there is none) and a "Remove" link with hidden text that names it. A data asset the user can see is
+"[title] ([identifier])"; **one the user can't see is its identifier only, as the API gives it (A3)**; an address outside
+the catalogue is a link only when it is `https` (UD19), and an `http` one is text. "Add a related resource" is a button for
+anyone who may change the data asset; a retired one has no Remove or Add. A related resource is **not a material change**
+(the contract doesn't mark it), so a published data asset has no warning on the summary, and the pages that change them
+say "Catalogue users will see this change as soon as you save it."
+
+- **Adding takes up to 3 pages.** `related-resources/add` asks "How is it related?" (the API's types, by name) and "Is it in
+  this catalogue?" (inline Yes and No), with a "Continue" button because nothing is saved yet. It keeps the answers in the
+  server-side session (`related-state.js`: strings, for that data asset only) and leads to `add/data-asset` for Yes or
+  `add/web-address` for No. Coming back to it shows the answers. A user with nothing kept (their session ended, or they typed
+  the address) is sent back to it with a 303, once the user is known to manage the data asset
+  ([ADR 0011](docs/adr/0011-a-question-page-can-search-and-keep-its-answers.md)). A save forgets the answers.
+- **Search** (`add/data-asset`, `related-search.js`, UD14) follows the GOV.UK search pattern. **Nothing searched yet: only
+  the search box** (a secondary "Search" button, a `GET` form on the same address, label "Search for a data asset", hint
+  "Enter words from its title or description, or its identifier"). No words, words given more than once or more than 100
+  characters: an error on the search box and in the summary, status 400, nothing sent to the API. **No matches:** "No data
+  assets match “[words]”. Check the spelling or try other words." and no radios, no description and no button. **Matches:**
+  `GET /v1/data-assets?filter[search]=…&page[size]=11`, at most 10 radios (title, identifier as the hint) under the legend
+  "Which of these is it?", then "Describe the relationship (optional)" and "Add related resource". **More than 10:** under
+  "Refine your search", "Showing the first 10 of [count] matches. Add more words to narrow your search.", above the radios,
+  and never an 11th radio. It shows **only data assets the user can see**, because the API's search is the same list as the
+  search page's (published and deprecated), and **never the data asset itself** (asked for 11 so dropping it still leaves
+  10, and the count leaves it out). **Words that are an identifier** (`^DA[1-9A-HJKM-Z]{5}$`, typed in either case) also
+  `GET /v1/data-assets/{identifier}`, because the API's search matches only words in titles, keywords and descriptions: a
+  data asset the user can see is offered first, and one they can't see or that doesn't exist is the same 404, so it finds
+  nothing and says nothing about whether it exists. The form that saves posts to the same address with the same words, and
+  the choice is checked against that search's results. **The words are in the address, which the request log never
+  records** (a test fails if they are in any log entry), and the search is run again on each POST.
+- **Web address** (`add/web-address`) asks "What is its web address?", which must be `https` (BQ20; the pattern is the
+  contract's, and is compared with it by a test), at most 2,048 characters, not spell-checked, with the hint "For example,
+  https://www.example.com/reports – do not include keys, tokens or passwords in the address".
+- **Saving** (`POST …/data-asset-relationships` with the type from the first page, the target, and the description when it
+  isn't blank, and the revision as `If-Match`) is the same on both pages. `UNKNOWN_DATA_ASSET` ("Select the data asset"),
+  `RELATED_TO_ITSELF`, `RELATIONSHIP_ALREADY_RECORDED`, `LIST_FULL` ("A data asset can have up to 100 related resources", the
+  contract's limit) and `INVALID_RELATIONSHIP_TARGET` are messages on the first field, whether or not the API names it.
+  `UNKNOWN_CODE` (the type has gone since the user chose it) is the page "Choose how it is related again". 412 and a retired
+  data asset are as on every question page. A save is logged (`related-resource-added`) with the relationship's ID, never
+  an address, a title or a description.
+- **Remove** (`related-resources/{relationshipId}/remove`) asks "Are you sure you want to remove [target] from the related
+  resources?" with inline Yes and No and a button that names the action, "Remove related resource". "No" sends nothing.
+  "Yes" sends `DELETE …/data-asset-relationships/{relationshipId}` with the revision (200, with `meta.returnedToDraft`),
+  including a related data asset the user can't see. The ID is a UUID, checked before anything else, and a page for a
+  relationship that isn't in the data asset is "Page not found", with a security event that holds no ID.
 
 **Long words at 320 px.** The home page's 2 browse tables, its table of recently updated data assets and the search page
 were measured at 320 px with a name that is one long word (an earlier pull request had not). With names that break at a
