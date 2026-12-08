@@ -9,6 +9,8 @@ const signedInUser = {
 }
 const signedIn = { strategy: 'session', credentials: signedInUser }
 const forbiddenPath = '/test-forbidden-page'
+const errorPath = '/test-error-page'
+const redirectStatus = 302
 
 describe('#cacheControl', () => {
   let server
@@ -29,6 +31,15 @@ describe('#cacheControl', () => {
           })
           .code(statusCodes.forbidden)
     })
+    // A page that fails with an error nobody expected
+    server.route({
+      method: 'GET',
+      path: errorPath,
+      options: { auth: false },
+      handler: () => {
+        throw new Error('A fake unexpected error')
+      }
+    })
     await server.initialize()
   })
 
@@ -47,12 +58,31 @@ describe('#cacheControl', () => {
       undefined,
       statusCodes.forbidden
     ],
-    ['the page not found page', '/no-such-page', signedIn, statusCodes.notFound]
+    [
+      'the page not found page',
+      '/no-such-page',
+      signedIn,
+      statusCodes.notFound
+    ],
+    [
+      'the something went wrong page',
+      errorPath,
+      undefined,
+      statusCodes.internalServerError
+    ],
+    ['a redirect to sign in', '/about', undefined, redirectStatus]
   ])('Should send no-store with %s', async (_name, url, auth, statusCode) => {
     const response = await server.inject({ method: 'GET', url, auth })
 
     expect(response.statusCode).toBe(statusCode)
     expect(response.headers['cache-control']).toBe('no-store')
+  })
+
+  test('Should leave the health check alone, as it is not a page', async () => {
+    const response = await server.inject({ method: 'GET', url: '/health' })
+
+    expect(response.statusCode).toBe(statusCodes.ok)
+    expect(response.headers['cache-control']).not.toBe('no-store')
   })
 
   test.each([

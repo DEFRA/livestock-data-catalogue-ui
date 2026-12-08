@@ -8,6 +8,7 @@ const contentSecurityPolicy = {
   plugin: Blankie,
   options: {
     defaultSrc: ['self'],
+    baseUri: ['self'],
     connectSrc: ['self', 'wss', 'data:'],
     imgSrc: ['self', 'data:'],
     mediaSrc: ['self'],

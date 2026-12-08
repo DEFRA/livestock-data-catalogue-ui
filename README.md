@@ -225,8 +225,9 @@ Google Tag Manager, analytics cookie, banner and `GOOGLE_TAG_MANAGER_KEY` settin
 security policy names no Google host. If analytics is ever agreed, the change that adds it puts back only the hosts it
 needs, after the data protection impact assessment (DPIA) and an update to the privacy notice.
 
-Every page sends `Cache-Control: no-store`, so browsers don't keep pages (and their names, email addresses and CSRF
-tokens) in their cache or for the Back button.
+Every page, including error pages, and every redirect sends `Cache-Control: no-store`, so browsers don't keep pages
+(and their names, email addresses and CSRF tokens) in their cache or for the Back button. Files (assets and the
+favicon) and the JSON health check don't send it.
 
 ## Local Development
 

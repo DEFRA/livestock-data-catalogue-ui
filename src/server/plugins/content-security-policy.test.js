@@ -49,6 +49,14 @@ describe('#contentSecurityPolicy', () => {
     ])
   })
 
+  test('Should only let a page set its base address to the service itself', async () => {
+    const resp = await server.inject({ method: 'GET', url: '/' })
+
+    expect(resp.headers['content-security-policy'].split(';')).toContain(
+      "base-uri 'self'"
+    )
+  })
+
   test('Should name no Google host (no analytics in Phase 1, UD9)', async () => {
     const resp = await server.inject({ method: 'GET', url: '/' })
 

@@ -31,7 +31,7 @@ describe('Cookies page', () => {
     expect($('title').text()).toContain(config.get('serviceName'))
   })
 
-  test('Should list the sign-in cookies as essential cookies', async () => {
+  test('Should list the essential cookies, including the CSRF cookie', async () => {
     const response = await server.inject({ method: 'GET', url: '/cookies' })
     const $ = cheerio.load(response.payload)
     const essentialCookieNames = $('.govuk-table')
@@ -44,7 +44,29 @@ describe('Cookies page', () => {
     expect(essentialCookieNames).toEqual([
       config.get('auth.sessionCookieName'),
       config.get('session.cache.name'),
+      'crumb',
       'hapi-auth-oidc'
+    ])
+  })
+
+  test('Should describe the crumb cookie as the service sets it: a session cookie', async () => {
+    const response = await server.inject({ method: 'GET', url: '/cookies' })
+    const $ = cheerio.load(response.payload)
+    const crumbRow = $('.govuk-table tbody tr')
+      .filter((_index, row) => $(row).find('td').first().text() === 'crumb')
+      .find('td')
+      .map((_index, cell) => $(cell).text().trim())
+      .get()
+    const crumbCookie = [response.headers['set-cookie']]
+      .flat()
+      .find((cookie) => cookie?.startsWith('crumb='))
+
+    expect(crumbCookie).toBeDefined()
+    expect(crumbCookie).not.toMatch(/expires=|max-age=/i)
+    expect(crumbRow).toEqual([
+      'crumb',
+      'Protects forms from cross-site request forgery',
+      'When you close your browser'
     ])
   })
 

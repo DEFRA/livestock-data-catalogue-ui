@@ -19,7 +19,8 @@ In Phase 1 the service has no analytics and no non-essential cookies:
 - Google Tag Manager, its partials, the analytics cookie, the cookie banner and its script, the consent cookie, the `POST /cookies` route and the `GOOGLE_TAG_MANAGER_KEY` setting are removed.
 - The CSP names no Google Tag Manager or Google Analytics host, whatever is decided about analytics later.
 - With essential cookies only, no permission is needed, so there is no banner. The cookies page lists the essential cookies.
-- Every page keeps `Cache-Control: no-store`, so browsers don't keep pages in their cache or for the Back button.
+- The old consent cookie (named after the service, ending `_policy`) is no longer set, and nothing reads it. It is left to expire in browsers that still hold it (it lasted 1 year), rather than being cleared by the server.
+- Every page, including error pages, and every redirect keeps `Cache-Control: no-store`, so browsers don't keep pages in their cache or for the Back button. Files (assets and the favicon) and the JSON health check don't send it.
 - The service is measured with counts from `@defra/cdp-metrics`, with no personal data.
 
 If analytics is ever agreed, the change that adds it must first update the privacy notice and DPIA, and puts back only the hosts it needs in the CSP, a cookie banner and a consent choice that works without JavaScript.
