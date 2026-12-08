@@ -105,6 +105,75 @@ export const referenceListDocument = Joi.object({
     .required()
 }).unknown(true)
 
+const dataAssetIdentifier = Joi.string().pattern(dataAssetIdentifierPattern)
+const maxTitleLength = 200
+const maxDescriptionLength = 2000
+// Facet and page counts are whole numbers; a total past this is a mistake
+const maxCount = 100000000
+
+const facetValue = Joi.object({
+  value: Joi.string().min(1).max(maxCodeLength).required(),
+  name: Joi.string().min(1).max(maxNameLength).required(),
+  count: Joi.number().integer().min(0).max(maxCount).required()
+}).unknown(true)
+const facetValues = Joi.array().items(facetValue).max(maxListLength)
+
+// What every data asset the UI reads has: an identifier, a title and the
+// description, which can't be longer than the data model allows
+const dataAssetResource = resource.keys({
+  type: Joi.string().valid('dataAssets').required(),
+  id: dataAssetIdentifier.required(),
+  attributes: Joi.object({
+    titleName: Joi.string().min(1).max(maxTitleLength).required(),
+    description: Joi.string().allow('').max(maxDescriptionLength)
+  })
+    .unknown(true)
+    .required()
+})
+
+/**
+ * The answer to a search or browse of data assets (GET /v1/data-assets): the
+ * data assets of one page, the total and page numbers, and the facets that
+ * give each filter its options and counts.
+ */
+export const dataAssetListDocument = Joi.object({
+  data: Joi.array().items(dataAssetResource).max(maxListLength).required(),
+  meta: Joi.object({
+    total: Joi.number().integer().min(0).max(maxCount).required(),
+    page: Joi.object({
+      number: Joi.number().integer().min(1).max(maxCount).required(),
+      totalPages: Joi.number().integer().min(0).max(maxCount).required()
+    })
+      .unknown(true)
+      .required(),
+    facets: Joi.object({
+      dataAssetType: facetValues,
+      domain: facetValues,
+      category: facetValues,
+      organisation: facetValues,
+      deliveryGroup: facetValues
+    }).unknown(true)
+  })
+    .unknown(true)
+    .required()
+}).unknown(true)
+
+/**
+ * One data asset with the records included with it (GET
+ * /v1/data-assets/{identifier}). It checks what every page reads; the page's
+ * view reads the rest, leaving out what a record doesn't have.
+ */
+export const dataAssetDocument = Joi.object({
+  data: dataAssetResource
+    .keys({
+      meta: Joi.object({
+        permissions: Joi.object({ canManage: Joi.boolean() }).unknown(true)
+      }).unknown(true)
+    })
+    .required(),
+  included: Joi.array().items(resource).max(maxListLength)
+}).unknown(true)
+
 /**
  * The errors of a failed response. An error whose code isn't made of capital
  * letters, numbers and underscores is refused, so a code is always safe to log.

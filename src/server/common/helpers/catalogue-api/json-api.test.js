@@ -3,6 +3,7 @@ import {
   indexIncluded,
   readErrors,
   readResource,
+  relatedId,
   relatedMany,
   relatedOne
 } from './json-api.js'
@@ -85,6 +86,23 @@ describe('#relatedOne', () => {
     ['a to-many relationship', 'keywords']
   ])('Should give null for %s', (_scenario, name) => {
     expect(relatedOne(document.data, name, included)).toBeNull()
+  })
+})
+
+describe('#relatedId', () => {
+  test('Should give the ID a to-one relationship points to, even when the record is not included', () => {
+    expect(relatedId(document.data, 'organisation')).toBe(organisation.id)
+    expect(relatedId(document.data, 'informationAsset')).toBe(
+      '00000000-0000-4000-8000-000000000999'
+    )
+  })
+
+  test.each([
+    ['an empty relationship', 'deliveryGroup'],
+    ['a relationship the resource does not have', 'creator'],
+    ['a to-many relationship', 'keywords']
+  ])('Should give null for %s', (_scenario, name) => {
+    expect(relatedId(document.data, name)).toBeNull()
   })
 })
 

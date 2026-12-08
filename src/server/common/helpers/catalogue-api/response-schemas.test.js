@@ -1,6 +1,8 @@
 import { exampleResponse } from '#/test-helpers/openapi.js'
 import {
   checkAgainst,
+  dataAssetDocument,
+  dataAssetListDocument,
   errorDocument,
   listDocument,
   referenceListDocument,
@@ -112,6 +114,104 @@ describe('#referenceListDocument', () => {
     body.data[0].id = '../etc'
 
     expect(checkAgainst(referenceListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#dataAssetListDocument', () => {
+  test("Should accept the contract's example of a search, with its facets", () => {
+    expect(
+      checkAgainst(dataAssetListDocument, example('/v1/data-assets')).isValid
+    ).toBe(true)
+  })
+
+  test('Should accept a list with no facets, as a list of the data assets a user manages has none', () => {
+    const body = example('/v1/data-assets')
+    delete body.meta.facets
+
+    expect(checkAgainst(dataAssetListDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['no data', (body) => delete body.data],
+    ['no total', (body) => delete body.meta.total],
+    ['a negative total', (body) => (body.meta.total = -1)],
+    ['a total that is not a number', (body) => (body.meta.total = '1')],
+    ['no page', (body) => delete body.meta.page],
+    ['no total pages', (body) => delete body.meta.page.totalPages],
+    ['a page number of 0', (body) => (body.meta.page.number = 0)],
+    [
+      'a data asset with an identifier that is not one',
+      (body) => (body.data[0].id = '../DA11111')
+    ],
+    [
+      'a data asset with no title',
+      (body) => delete body.data[0].attributes.titleName
+    ],
+    [
+      'a title of 201 characters',
+      (body) => (body.data[0].attributes.titleName = 'a'.repeat(201))
+    ],
+    [
+      'a description of 2,001 characters',
+      (body) => (body.data[0].attributes.description = 'a'.repeat(2001))
+    ],
+    ['another type of resource', (body) => (body.data[0].type = 'people')],
+    [
+      'a facet with no count',
+      (body) => delete body.meta.facets.domain[0].count
+    ],
+    ['a facet with no name', (body) => delete body.meta.facets.domain[0].name],
+    [
+      'a facet with a count that is not a whole number',
+      (body) => (body.meta.facets.domain[0].count = 1.5)
+    ]
+  ])('Should refuse a list with %s', (_scenario, change) => {
+    const body = example('/v1/data-assets')
+    change(body)
+
+    expect(checkAgainst(dataAssetListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#dataAssetDocument', () => {
+  const body = () =>
+    example(
+      '/v1/data-assets/{dataAssetIdentifier}',
+      200,
+      'publishedForCatalogueUser'
+    )
+
+  test("Should accept the contract's examples of a data asset, for a manager and for someone who is not", () => {
+    expect(checkAgainst(dataAssetDocument, body()).isValid).toBe(true)
+    expect(
+      checkAgainst(
+        dataAssetDocument,
+        example(
+          '/v1/data-assets/{dataAssetIdentifier}',
+          200,
+          'publishedForManager'
+        )
+      ).isValid
+    ).toBe(true)
+  })
+
+  test.each([
+    ['no data', (asset) => delete asset.data],
+    ['an identifier that is not one', (asset) => (asset.data.id = 'x')],
+    ['no title', (asset) => delete asset.data.attributes.titleName],
+    [
+      'a permission that is not true or false',
+      (asset) => (asset.data.meta.permissions.canManage = 'yes')
+    ],
+    [
+      'an included record with no type',
+      (asset) => delete asset.included[0].type
+    ]
+  ])('Should refuse a data asset with %s', (_scenario, change) => {
+    const asset = body()
+    change(asset)
+
+    expect(checkAgainst(dataAssetDocument, asset).isValid).toBe(false)
   })
 })
 

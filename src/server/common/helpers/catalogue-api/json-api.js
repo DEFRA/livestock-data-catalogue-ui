@@ -65,6 +65,18 @@ export function relatedOne(resource, name, included) {
 }
 
 /**
+ * The ID a to-one relationship points to, whether or not its record is
+ * included, such as a reference value's code.
+ * @param {object} resource
+ * @param {string} name - the relationship's name, such as dataAssetType
+ * @returns {string|null} null when the relationship is empty or to-many
+ */
+export function relatedId(resource, name) {
+  const linkage = linkageOf(resource, name)
+  return linkage && !Array.isArray(linkage) ? linkage.id : null
+}
+
+/**
  * The records a to-many relationship points to that are included, in the
  * relationship's order.
  * @param {object} resource
