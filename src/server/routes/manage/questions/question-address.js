@@ -65,8 +65,24 @@ export function flowOf(source, question) {
 }
 
 /**
- * The address of a step, with what keeps the user in the flow: that they are
- * adding, and where they came from. Nothing when the step's page isn't built.
+ * An address with what keeps the user in the flow: that they are adding, and
+ * where they came from.
+ * @param {string} href
+ * @param {Flow} flow
+ * @returns {string}
+ */
+export function withFlow(href, { isAdding, returnTo }) {
+  const query = new URLSearchParams([
+    ...(isAdding ? [['adding', addingYes]] : []),
+    ...(returnTo ? [['return', returnTo]] : [])
+  ]).toString()
+
+  return query === '' ? href : `${href}?${query}`
+}
+
+/**
+ * The address of a step, with what keeps the user in the flow. Nothing when the
+ * step's page isn't built.
  * @param {Step} step
  * @param {object} options
  * @param {(path: string, params?: Record<string, string>) => string|null} options.links
@@ -78,13 +94,10 @@ function stepAddress(step, { links, flow }) {
     return null
   }
 
-  const isAdding = step.isAdding ?? flow.isAdding
-  const query = new URLSearchParams([
-    ...(isAdding ? [['adding', addingYes]] : []),
-    ...(flow.returnTo ? [['return', flow.returnTo]] : [])
-  ]).toString()
-
-  return query === '' ? href : `${href}?${query}`
+  return withFlow(href, {
+    isAdding: step.isAdding ?? flow.isAdding,
+    returnTo: flow.returnTo
+  })
 }
 
 /**

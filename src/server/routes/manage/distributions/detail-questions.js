@@ -1,7 +1,6 @@
 import { dataAssetItemPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import {
   dataServiceDocument,
-  distributionChangedDocument,
   removedFromDataAssetDocument
 } from '#/server/common/helpers/catalogue-api/response-schemas.js'
 import { relatedId } from '#/server/common/helpers/catalogue-api/json-api.js'
@@ -16,6 +15,11 @@ import {
 } from '../questions/fields/address-field.js'
 import { dataServicesList } from '../questions/fields/choice-field.js'
 import { yes } from '../questions/fields/yes-no-field.js'
+import {
+  addDataServiceAndLink,
+  dataServiceAddedPage,
+  dataServiceNotLinked
+} from './data-service-link.js'
 import { distributionPage } from './distribution-page.js'
 import {
   distributionsMember,
@@ -124,8 +128,9 @@ const endpointExample = 'https://api.example.com/movements'
 /**
  * Adding a data service, which is in a list of its own, then linking the
  * distribution to it, which is a change to the data asset (so it has the
- * revision). The first call can't be undone if the second fails: a data service
- * stays in the shared list, as a keyword does, and is offered next time.
+ * revision): `addDataServiceAndLink` does the second call. The first can't be
+ * undone. If someone else changed the data asset meanwhile, the user is told the
+ * data service was added and is sent to choose it, not to add it again.
  */
 export const addDataServiceQuestion = distributionPage({
   slug: 'add-data-service',
@@ -160,7 +165,10 @@ export const addDataServiceQuestion = distributionPage({
       }
     }
   ],
-  resolveMore: ({ id }) => ({
+  resolveMore: ({ name, id }) => ({
+    refusals: {
+      [dataServiceNotLinked]: dataServiceAddedPage(name, id)
+    },
     save: (identifier) => ({
       method: 'post',
       path: dataServicesPath,
@@ -168,20 +176,12 @@ export const addDataServiceQuestion = distributionPage({
       isOutsideDataAsset: true,
       schema: dataServiceDocument,
       afterSave: ({ client, revision, saved }) =>
-        client.patch(dataAssetItemPath(identifier, section, id), {
-          body: {
-            data: {
-              type: 'distributions',
-              id,
-              relationships: {
-                dataService: {
-                  data: { type: 'dataServices', id: saved.body.data.id }
-                }
-              }
-            }
-          },
+        addDataServiceAndLink({
+          client,
+          identifier,
+          distributionId: id,
           revision,
-          schema: distributionChangedDocument
+          saved
         })
     })
   })

@@ -1,12 +1,14 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { clearReferenceDataCache } from '#/server/common/helpers/catalogue-api/reference-data.js'
 import { createServer } from '#/server/server.js'
-import { normalise } from '#/test-helpers/admin.js'
+import { captureLogs, normalise } from '#/test-helpers/admin.js'
+import { expectNoAccessibilityViolations } from '#/test-helpers/axe.js'
 import { createBrowser } from '#/test-helpers/browser.js'
 import { backendRequests } from '#/test-helpers/catalogue-api.js'
 import { apiError, queryOf } from '#/test-helpers/catalogue-stubs.js'
 import {
   dataService,
+  defaultServices,
   distribution,
   distributionsAddress,
   distributionsDocument,
@@ -37,9 +39,11 @@ const endpointInvalid =
 
 describe('The addresses, data service, version and size of a distribution (UI-PAGES.md section 5.7)', () => {
   let server
+  let logs
 
   beforeAll(async () => {
     server = await createServer()
+    logs = captureLogs(server)
     await server.initialize()
   })
 
@@ -48,6 +52,7 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
   })
 
   beforeEach(() => {
+    logs.clear()
     clearReferenceDataCache()
   })
 
@@ -592,28 +597,137 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
       }
     )
 
-    test('Should say someone else changed the data asset when linking the distribution is refused for the revision (412), after the data service was added', async () => {
-      const state = stubDistributionApi({
+    describe('When someone else changed the data asset after the data service was added (412)', () => {
+      const linkPath = `PATCH /v1/data-assets/DA11115/distributions/${ids.api}`
+      const newService = dataService({
+        id: ids.createdService,
+        title: typed.titleName,
+        endpoint: typed.endpointReference
+      })
+
+      function stubRefusedLink() {
+        const state = stubDistributionApi({
+          overrides: { [linkPath]: () => apiError(412, 'REVISION_MISMATCH') }
+        })
+        return state
+      }
+
+      test('Should say the data service was added and not linked, with a link to choose it, and not add it again', async () => {
+        const state = stubRefusedLink()
+        const browser = createBrowser(server)
+        await browser.get(address)
+        state.revision = 5
+
+        const { response, $ } = await browser.post(address, {
+          revision: '3',
+          ...typed
+        })
+
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(normalise($('h1').text())).toBe('Example New Service was added')
+        expect(normalise($('main p.govuk-body').first().text())).toBe(
+          'Someone else changed this data asset after you opened the page, so Example New Service was not linked to Example Movements API.'
+        )
+        expect(
+          $('main a:contains("Choose the data service")').attr('href')
+        ).toBe(`${apiAddress}/data-service`)
+        expect($('.govuk-error-summary')).toHaveLength(0)
+        // The data service was added once, and is not added again
+        expect(
+          changes(state).map(({ method, path }) => `${method} ${path}`)
+        ).toEqual(['POST /v1/data-services'])
+        await expectNoAccessibilityViolations(response.payload)
+      })
+
+      test('Should lead back to the question with the user still in the steps of adding, and from "Check before you publish"', async () => {
+        stubRefusedLink()
+        const browser = createBrowser(server)
+        await browser.get(address)
+
+        const { $ } = await browser.post(address, {
+          revision: '3',
+          adding: 'yes',
+          return: 'publish',
+          ...typed
+        })
+
+        expect(
+          $('main a:contains("Choose the data service")').attr('href')
+        ).toBe(`${apiAddress}/data-service?adding=yes&return=publish`)
+      })
+
+      test('Should offer the data service that was added on the question, so it can be chosen and linked, without adding it a second time', async () => {
+        const state = stubDistributionApi({
+          services: [...defaultServices(), newService],
+          overrides: {
+            [`PATCH /v1/data-assets/DA11115/distributions/${ids.api}`]: () =>
+              apiError(412, 'REVISION_MISMATCH')
+          }
+        })
+        const browser = createBrowser(server)
+        await browser.get(address)
+        const refused = await browser.post(address, {
+          revision: '3',
+          ...typed
+        })
+
+        const question = await browser.get(
+          refused.$('main a:contains("Choose the data service")').attr('href')
+        )
+
+        expect(
+          question
+            .$('.govuk-radios__item label')
+            .toArray()
+            .map((label) => normalise(question.$(label).text()))
+        ).toContain('Example New Service')
+        expect(
+          changes(state).filter(({ path }) => path === '/v1/data-services')
+        ).toHaveLength(1)
+      })
+
+      test('Should log that the data service was added, with its type and ID and the data asset, and nothing that was typed', async () => {
+        stubRefusedLink()
+        logs.clear()
+
+        await submitForm(server, address, typed)
+
+        const saved = logs.entries.filter(
+          ({ args }) => args[0]?.event?.type?.[0] === 'change'
+        )
+        expect(saved).toHaveLength(1)
+        expect(saved[0].args[0].event.action).toBe('data-service-added')
+        expect(saved[0].args[0].record).toEqual({
+          type: 'dataServices',
+          id: ids.createdService,
+          dataAsset: 'DA11115'
+        })
+        expect(JSON.stringify(saved[0].args)).not.toMatch(/Example|example/)
+      })
+
+      test('Should escape a title that is made of markup', async () => {
+        stubRefusedLink()
+
+        const { response } = await submitForm(server, address, {
+          ...typed,
+          titleName: '<script>alert(1)</script>'
+        })
+
+        expect(response.payload).not.toContain('<script>alert(1)</script>')
+      })
+    })
+
+    test('Should show the problem page, not the "added" page, when linking is refused for another reason', async () => {
+      stubDistributionApi({
         overrides: {
           [`PATCH /v1/data-assets/DA11115/distributions/${ids.api}`]: () =>
-            apiError(412, 'REVISION_MISMATCH')
+            apiError(409, 'ID_MISMATCH')
         }
       })
-      const browser = createBrowser(server)
-      await browser.get(address)
-      state.revision = 5
 
-      const { response, $ } = await browser.post(address, {
-        revision: '3',
-        ...typed
-      })
+      const { response } = await submitForm(server, address, typed)
 
-      expect(response.statusCode).toBe(statusCodes.badRequest)
-      expect(normalise($('.govuk-error-summary__title').text())).toBe(
-        'Someone else changed this data asset after you opened this page'
-      )
-      expect($('input[name="revision"]').attr('value')).toBe('5')
-      expect($('#titleName').val()).toBe(typed.titleName)
+      expect(response.statusCode).toBe(statusCodes.internalServerError)
     })
 
     test('Should go on to the version and size when adding, and have a back link to the question that asked for it', async () => {

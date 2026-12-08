@@ -212,6 +212,10 @@ async function refusedPage(failure) {
     throw error
   }
 
+  // The first of 2 calls saved something even though the second was refused
+  if (error.savedRecord) {
+    logSaved(request, question, context.identifier, error.savedRecord)
+  }
   if (error.kind === errorKinds.revision) {
     return conflictPage(failure)
   }
@@ -222,7 +226,13 @@ async function refusedPage(failure) {
   // A refusal the page explains as a page comes before one that is a message
   // on a field, because the same code can be either (removing the only
   // distribution of a deprecated data asset, and changing one)
-  const refusal = refusalPageFor(h, error, question, context)
+  const refusal = refusalPageFor(
+    h,
+    error,
+    question,
+    context,
+    flowOf(request.payload, question)
+  )
   if (refusal) {
     return refusal
   }
@@ -276,25 +286,38 @@ function pageRoute(definition, path) {
 }
 
 /**
+ * Logs that something was saved: identifiers only, the record's type and ID and
+ * the data asset's identifier, never a name, an email address or a date that
+ * was typed.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {{ savedAction?: string }} question
+ * @param {string} identifier - the data asset's
+ * @param {{ type: string, id: string }} record
+ */
+function logSaved(request, question, identifier, record) {
+  if (question.savedAction) {
+    logRecordSaved(request, {
+      action: question.savedAction,
+      record: { type: record.type, id: record.id, dataAsset: identifier }
+    })
+  }
+}
+
+/**
  * Where a save leads, after leaving the "draft again" notice for the page when
  * the API says the change sent a published data asset back to Draft.
  */
 function finishSave({ request, h, question, context, answers }, saved) {
   const { body } = saved
-  if (question.savedAction) {
-    // Identifiers only: the record's type and ID and the data asset's
-    // identifier, never a name, an email address or a date that was typed. A
-    // removal's answer has no record, so it is the one the page removed
-    const record = body.data ?? saveTargetOf(question, context.identifier)
-    logRecordSaved(request, {
-      action: question.savedAction,
-      record: {
-        type: record.type,
-        id: record.id,
-        dataAsset: context.identifier
-      }
-    })
-  }
+  // What was saved is what the page says it saved (the data service that was
+  // added, for a page that also links a distribution to it), or the API's
+  // record, or, for a removal, which has none, the one the page removed
+  logSaved(
+    request,
+    question,
+    context.identifier,
+    saved.savedRecord ?? body.data ?? saveTargetOf(question, context.identifier)
+  )
   if (body.meta.returnedToDraft) {
     // A change to the title says the new one. Others change something inside
     // the data asset, so the title is the one the page was opened at

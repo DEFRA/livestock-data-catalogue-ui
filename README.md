@@ -1145,9 +1145,13 @@ this data asset.
 - **Data service** (`data-service`): radios of every data service (100 to a page, following `links.next`, UD24) with its
   endpoint address as the hint, then "or", "None" (removes it) and "Add a new data service", which saves nothing and
   leads to `add-data-service`. That page adds the data service with `POST /v1/data-services` (it has no revision: it is in
-  a list of its own) and then links the distribution to it with `PATCH` and the revision the page was opened at. **If the
-  second call is refused (for example 412) the data service stays in the shared list**, as a keyword does, and is offered
-  next time.
+  a list of its own) and then links the distribution to it with `PATCH` and the revision the page was opened at
+  (`addDataServiceAndLink` in `data-service-link.js`). The data service ID is what the log names
+  (`data-service-added`, type `dataServices`). **The first call can't be undone.** If someone else changed the data asset
+  meanwhile (412 on the second), the user sees "[title] was added" with "Choose the data service for [name]", a link to the
+  question (keeping `?adding=yes` and `?return=publish`), where the new data service is in the list, and it is not added
+  again. Any other refusal of the second call is the problem page, and the data service stays in the shared list as a
+  keyword does.
 - **Version and size** (`bytes-field.js`): the size is a whole number of bytes, and spaces, commas and a typed "bytes"
   are ignored ("2,500 000 bytes" is 2500000); a negative one is "Size cannot be negative", and one over 9,007,199,254,740,991
   (the largest whole number a JSON number holds) gets "Size must be 9,007,199,254,740,991 bytes or fewer" without being

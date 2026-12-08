@@ -4,7 +4,8 @@ import {
   backTo,
   flowOf,
   leadsTo,
-  nextTo
+  nextTo,
+  withFlow
 } from './question-address.js'
 import {
   answerSourceOf,
@@ -257,6 +258,21 @@ describe('#saveDocument for a record that is created', () => {
   })
 })
 
+describe('#withFlow', () => {
+  test('Should add that the user is adding, and where they came from, and nothing when neither', () => {
+    expect(withFlow('/x', { isAdding: false, returnTo: undefined })).toBe('/x')
+    expect(withFlow('/x', { isAdding: true, returnTo: undefined })).toBe(
+      '/x?adding=yes'
+    )
+    expect(withFlow('/x', { isAdding: false, returnTo: 'publish' })).toBe(
+      '/x?return=publish'
+    )
+    expect(withFlow('/x', { isAdding: true, returnTo: 'publish' })).toBe(
+      '/x?adding=yes&return=publish'
+    )
+  })
+})
+
 describe('#refusalPageFor', () => {
   const h = {
     view: vi.fn(() => ({ code: vi.fn((status) => ({ status })) }))
@@ -288,6 +304,25 @@ describe('#refusalPageFor', () => {
     expect(h.view).toHaveBeenCalledWith(
       'manage/refusal',
       expect.objectContaining({ heading: 'You cannot remove Example' })
+    )
+  })
+
+  test('Should give the refusal the error and how the user came to the page, for words and links that depend on them', () => {
+    const spy = vi.fn(() => ({ heading: 'x', paragraphs: [], links: [] }))
+    const failure = error('DEPRECATED_MUST_STAY_COMPLETE')
+    const flow = { isAdding: true, returnTo: 'publish' }
+
+    refusalPageFor(
+      h,
+      failure,
+      { refusals: { DEPRECATED_MUST_STAY_COMPLETE: spy } },
+      { title: 'Example' },
+      flow
+    )
+
+    expect(spy).toHaveBeenCalledWith(
+      { title: 'Example' },
+      { error: failure, flow }
     )
   })
 

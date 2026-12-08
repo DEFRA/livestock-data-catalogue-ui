@@ -62,13 +62,15 @@ export function mustStayCompleteErrors(question) {
  * of the page's context that gives the words and the links.
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @param {import('#/server/common/helpers/catalogue-api/errors.js').CatalogueApiError} error
- * @param {{ refusals?: Record<string, (context: object) => object> }} question
+ * @param {{ refusals?: Record<string, (context: object, details: { error: object, flow: import('./question-address.js').Flow }) => object> }} question
  * @param {object} context - the page's context: the data asset's identifier and
  * title
+ * @param {import('./question-address.js').Flow} flow - how the user came to the
+ * page, for a link that goes on from it
  * @returns {object|null} null when the page has no refusal for any of the
  * error's codes
  */
-export function refusalPageFor(h, error, question, context) {
+export function refusalPageFor(h, error, question, context, flow) {
   const refusals = question.refusals ?? {}
   const code = Object.keys(refusals).find((candidate) =>
     error.hasCode(candidate)
@@ -76,7 +78,11 @@ export function refusalPageFor(h, error, question, context) {
 
   return code === undefined
     ? null
-    : refusalPage(h, refusals[code](context), statusCodes.conflict)
+    : refusalPage(
+        h,
+        refusals[code](context, { error, flow }),
+        statusCodes.conflict
+      )
 }
 
 /**

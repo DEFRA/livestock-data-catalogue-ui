@@ -66,8 +66,9 @@ Bad:
 
 - A definition now has more members, and the steps and `resolve` are functions, so a mistake is found by a test, not by the
   editor. The definitions test checks every member, address and step against the pinned contract and the registry.
-- **A data service added on the 2-call page stays in the shared list if the second call is refused**, as a keyword does.
-  It is offered next time, and nobody loses anything, but it is not undone.
+- **A data service added on the 2-call page can't be undone if the second call is refused.** If it is a 412, the user is
+  told it was added and sent to choose it, not to add it again; for any other refusal it stays in the shared list, as a
+  keyword does, and is offered next time.
 - The back link while adding is decided by a query parameter that a user can edit: the worst it can do is show a different
   back link or a form without the hidden field, never a different save, because the save does not read it except to say
   where to go next.

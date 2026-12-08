@@ -128,6 +128,7 @@ const pages = [
     invalid: { titleName: '', endpointReference: 'https://new.example.gov.uk' },
     message: 'Enter a title',
     firstField: 'titleName',
+    logged: { type: 'dataServices', id: ids.createdService },
     // Adding a data service is part of choosing one: back goes there
     back: `${apiAddress}/data-service`,
     // The data service, then the link from the distribution to it
@@ -275,9 +276,10 @@ describe.each(pages)('The page "$slug" (UI-PAGES.md section 5.7)', (page) => {
         ({ args }) => args[0]?.event?.type?.[0] === 'change'
       )
       expect(saved).toHaveLength(1)
+      // What was saved: the distribution, or, on the page that adds a data
+      // service and links to it, the data service that was added
       expect(saved[0].args[0].record).toEqual({
-        type: 'distributions',
-        id: ids.api,
+        ...(page.logged ?? { type: 'distributions', id: ids.api }),
         dataAsset: 'DA11115'
       })
       expect(JSON.stringify(saved[0].args)).not.toMatch(
