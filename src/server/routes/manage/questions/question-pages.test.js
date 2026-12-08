@@ -989,6 +989,26 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
       await expectNoAccessibilityViolations(response.payload)
     })
 
+    test('Should show "Page not found", and none of what is saved, when the user no longer manages the data asset by the time of the fresh read', async () => {
+      const state = stubQuestionApi({
+        patch: () => apiError(412, 'REVISION_MISMATCH')
+      })
+      const browser = createBrowser(server)
+      await browser.get(titleAddress)
+      state.document.data.attributes.titleName = 'Their secret title'
+      state.document.data.meta.permissions.canManage = false
+      state.revision = 8
+
+      const { response, $ } = await browser.post(titleAddress, {
+        revision: '3',
+        titleName: 'My title'
+      })
+
+      expect(response.statusCode).toBe(statusCodes.notFound)
+      expect(normalise($('h1').text())).toBe('Page not found')
+      expect(response.payload).not.toContain('Their secret title')
+    })
+
     test('Should save the next time with the new revision', async () => {
       const { browser, state } = await lose(
         { titleName: 'My title' },

@@ -15,7 +15,7 @@ import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
 import { rememberDraftAgain } from '../manage-message.js'
 import { mayHaveSaved, mayNotHaveSavedPage } from '../manage-problem.js'
-import { dataAssetOptions } from '../manage-route.js'
+import { assertCanManage, dataAssetOptions } from '../manage-route.js'
 import { kindOf } from './fields/field-kinds.js'
 import { leadsTo, returnToPublish } from './question-address.js'
 import {
@@ -119,6 +119,9 @@ async function conflictPage(failure) {
     context.identifier,
     question.include
   )
+  // The permissions may have changed since the page was opened, and the saved
+  // answers are only for someone who manages the data asset
+  assertCanManage(request, document)
   const fresh = contextFrom({
     identifier: context.identifier,
     document,
