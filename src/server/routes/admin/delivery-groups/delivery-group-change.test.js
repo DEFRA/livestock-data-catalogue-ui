@@ -34,7 +34,7 @@ const savedSince = 4
 const maxName = 200
 const maxDescription = 2000
 
-const savedMessage = 'A catalogue administrator saved a change to the catalogue'
+const savedMessage = 'A user saved a change to the catalogue'
 
 /** The lines logged about a save: there is at most one for each save */
 function savedLines(logs) {
