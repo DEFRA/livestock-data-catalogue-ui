@@ -24,6 +24,19 @@
   }) }}
 {% endblock %}
 
+{% macro appSavingNotice(warning, inset) %}
+  {# What saving will do to a published or deprecated data asset #}
+  {% if warning %}
+    {{ govukWarningText({
+      text: warning,
+      iconFallbackText: "Warning"
+    }) }}
+  {% endif %}
+  {% if inset %}
+    {{ govukInsetText({ text: inset }) }}
+  {% endif %}
+{% endmacro %}
+
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
@@ -34,23 +47,20 @@
         }) }}
       {% endif %}
 
+      {# A page that asks one question has the question as its heading, inside
+         the form, so the notice comes first and the caption stays directly
+         above the heading. A page with its own heading has it after. #}
+      {% if not heading %}
+        {{ appSavingNotice(warning, inset) }}
+      {% endif %}
+
       {% if caption %}
         <span class="govuk-caption-l">{{ caption }}</span>
       {% endif %}
 
       {% if heading %}
         <h1 class="govuk-heading-l">{{ heading }}</h1>
-      {% endif %}
-
-      {# What saving will do to a published or deprecated data asset #}
-      {% if warning %}
-        {{ govukWarningText({
-          text: warning,
-          iconFallbackText: "Warning"
-        }) }}
-      {% endif %}
-      {% if inset %}
-        {{ govukInsetText({ text: inset }) }}
+        {{ appSavingNotice(warning, inset) }}
       {% endif %}
 
       <form method="post" action="{{ formAction }}" novalidate>

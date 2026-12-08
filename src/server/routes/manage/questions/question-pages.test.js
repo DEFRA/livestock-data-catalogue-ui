@@ -276,6 +276,35 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
   })
 
   describe('What saving will do (UD15, UI-PAGES.md section 1, REG-AC-026, MNT-AC-013)', () => {
+    test('Should keep the caption directly above the heading, with the notice before the caption on a page that asks one question, and after the heading on a page with several', async () => {
+      stubQuestionApi({ document: documentIn('PUBLISHED') })
+
+      const single = await createBrowser(server).get(titleAddress)
+      const several = await createBrowser(server).get(
+        `${questionBase}/dates/valid`
+      )
+
+      // One question: warning, caption, then the form whose label is the h1
+      const warning = single.$('.govuk-warning-text')
+      expect(warning.next().hasClass('govuk-caption-l')).toBe(true)
+      expect(single.$('.govuk-caption-l').next().is('form')).toBe(true)
+      expect(
+        single.$('.govuk-caption-l').next().find('h1').length
+      ).toBeGreaterThan(0)
+      expect(single.$('.govuk-caption-l').nextAll('h1')).toHaveLength(0)
+      // Several: caption, the page's own h1, then the notice
+      expect(several.$('.govuk-caption-l').next().is('h1')).toBe(true)
+      expect(
+        several
+          .$('.govuk-caption-l')
+          .next()
+          .next()
+          .hasClass('govuk-warning-text')
+      ).toBe(true)
+      await expectNoAccessibilityViolations(single.response.payload)
+      await expectNoAccessibilityViolations(several.response.payload)
+    })
+
     test('Should say nothing on a draft, whose changes catalogue users never see', async () => {
       stubQuestionApi()
 
