@@ -36,6 +36,10 @@ describe('#validateUserSession', () => {
 })
 
 describe('#createUserSession', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   test('keeps the user, the tokens and the expiry, and no roles, even when the ID token has roles', () => {
     vi.useFakeTimers({ now: new Date('2026-01-01T09:00:00.000Z') })
 
@@ -51,7 +55,6 @@ describe('#createUserSession', () => {
         login_hint: 'fake-login-hint'
       }
     })
-    vi.useRealTimers()
 
     expect(userSession).toEqual({
       id: 'fake-user-id',
@@ -66,6 +69,32 @@ describe('#createUserSession', () => {
 })
 
 describe('#validateUserSession with a refreshed token', () => {
+  test('drops roles saved in the session before roles were removed', async () => {
+    const set = vi.fn()
+    const request = {
+      server: {
+        userSessionCache: {
+          get: vi
+            .fn()
+            .mockResolvedValue({ id: 'fake-user-id', roles: ['DataSteward'] }),
+          set
+        }
+      },
+      ensureValidToken: vi.fn().mockResolvedValue({
+        refreshed: true,
+        token: { accessToken: 'fake-refreshed-access-token' }
+      })
+    }
+
+    const result = await validateUserSession(request, {
+      sessionId: 'fake-session-id'
+    })
+
+    expect(result.credentials).toMatchObject({ id: 'fake-user-id' })
+    expect(result.credentials).not.toHaveProperty('roles')
+    expect(set.mock.calls[0][1]).not.toHaveProperty('roles')
+  })
+
   test('keeps no roles from the new ID token', async () => {
     const set = vi.fn()
     const request = {

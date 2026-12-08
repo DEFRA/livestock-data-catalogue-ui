@@ -21,7 +21,7 @@ describe('#contentSecurityPolicy', () => {
     expect(resp.headers['content-security-policy']).toBeDefined()
   })
 
-  test('Should send the same policy as before the dependency update, apart from the random nonces', async () => {
+  test('Should send the template content security policy, apart from the random nonces', async () => {
     const resp = await server.inject({
       method: 'GET',
       url: '/'

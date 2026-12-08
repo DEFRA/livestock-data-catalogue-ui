@@ -9,6 +9,11 @@ const fakeUiClientId = '00000000-0000-0000-0000-00000000000b'
 const fakeApiClientId = '00000000-0000-0000-0000-00000000000c'
 
 describe('#authOidc', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
   test('asks for the backend API scope first, so the access token is for the backend API', () => {
     expect(authOidc.options.oidc.scope).toBe(
       `api://${placeholderId}/access_as_user openid profile email offline_access user.read`
@@ -27,9 +32,6 @@ describe('#authOidc', () => {
       `api://${fakeApiClientId}/access_as_user openid profile email offline_access user.read`
     )
     expect(configuredAuthOidc.options.oidc.scope).not.toContain(fakeUiClientId)
-
-    vi.unstubAllEnvs()
-    vi.resetModules()
   })
 
   test('finds Microsoft Entra ID for the configured tenant', () => {
