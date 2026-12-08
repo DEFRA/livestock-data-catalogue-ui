@@ -36,7 +36,9 @@
 
       <p class="govuk-body">Microsoft Entra ID also gives this service an access token, which proves who you are, and a token to renew it, so you do not have to sign in again straight away.</p>
 
-      <p class="govuk-body">We use this information to sign you in, keep you signed in and sign you out. We do not use it for anything else.</p>
+      <p class="govuk-body">After you sign in, this service asks the catalogue system what your role is, so that it shows you only the links you can use. It also learns whether you are registered as a person in the catalogue. The catalogue system checks your role again every time you use a page.</p>
+
+      <p class="govuk-body">We use this information to sign you in, keep you signed in, sign you out and show you the right links. We do not use it for anything else.</p>
 
       <p class="govuk-body">This service uses essential cookies to keep you signed in and to protect forms. See the <a class="govuk-link" href="/cookies">cookies page</a>. We do not use analytics.</p>
 
@@ -57,6 +59,8 @@
       <p class="govuk-body">We keep your sign-in details for up to {{ sessionKeptFor }} after you last use the service, and for {{ absoluteTime }} at most after you sign in, however much you use it. We delete them when you sign out.</p>
 
       <p class="govuk-body">While you sign in, we keep the address of the page you asked for for {{ signInStateTime }}, so we can return you to it.</p>
+
+      <p class="govuk-body">We keep your role, and whether you are registered as a person in the catalogue, for up to {{ permissionsTime }} after we read them. We delete them when you sign in again or sign out.</p>
 
       <h2 class="govuk-heading-m">Your rights and how to complain</h2>
 

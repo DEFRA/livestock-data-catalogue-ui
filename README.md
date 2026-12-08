@@ -20,6 +20,13 @@ Core delivery platform Node.js Frontend Template.
   - [Signing in locally](#signing-in-locally)
   - [Personal data](#personal-data)
 - [Branding and page layout](#branding-and-page-layout)
+- [The catalogue API](#the-catalogue-api)
+  - [Calling the API from a page](#calling-the-api-from-a-page)
+  - [When an API call fails](#when-an-api-call-fails)
+  - [Lists and reference data](#lists-and-reference-data)
+  - [The navigation and the user's capabilities](#the-navigation-and-the-users-capabilities)
+  - [The pinned contract and testing](#the-pinned-contract-and-testing)
+  - [Running against a local backend](#running-against-a-local-backend)
 - [Support pages](#support-pages)
 - [Local Development](#local-development)
   - [Setup](#setup)
@@ -80,7 +87,10 @@ NODE_USE_ENV_PROXY=1
 HTTPS_PROXY=...
 NO_PROXY=...
 
-No additional proxy configuration is required in the service.
+No additional proxy configuration is required in the service. The catalogue API client (see
+[The catalogue API](#the-catalogue-api)) uses Node's `fetch` and follows these variables too, so it has no proxy code or
+proxy setting of its own. Who sets them, and whether the backend's CDP address is on `NO_PROXY`, is question UQ7 on
+[LDATSPR-26](https://eaflood.atlassian.net/browse/LDATSPR-26): confirm it on the first deployment to `dev`.
 
 ## Authentication
 
@@ -146,26 +156,30 @@ reached by its address.
 
 ### Environment variables
 
-| Name                                  | Purpose                                                                                                                                                                               | Default                                              | Required      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------- |
-| `ENTRA_TENANT_ID`                     | Entra ID tenant (directory) ID. Used to find Entra ID at `https://login.microsoftonline.com/<tenant>/v2.0/.well-known/openid-configuration`                                           | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_CLIENT_ID`                     | Application (client) ID of this service's own App Registration. The backend checks it as the token's `azp` claim                                                                      | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_API_CLIENT_ID`                 | Application (client) ID of the backend API's App Registration, which exposes the API scope the UI asks for                                                                            | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_API_SCOPE`                     | Name of the API scope the backend API's App Registration exposes, requested as `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE>`                                                        | `access_as_user`                                     | No            |
-| `APP_BASE_URL`                        | Public address of this service, used for the callback and signed-out addresses. Must use `https://` in production                                                                     | `http://localhost:3000` locally, none in production  | In production |
-| `ENTRA_RESPONSE_MODE`                 | How Entra ID returns the sign-in response: `form_post` or `query`                                                                                                                     | `form_post` in production, `query` locally           | No            |
-| `ENTRA_TOKEN_PROVIDER`                | Where the federated credential token comes from: `web-identity` or `mock`. Production refuses `mock`                                                                                  | `web-identity` in production, `mock` locally         | No            |
-| `ENTRA_FEDERATED_CREDENTIAL_AUDIENCE` | Audience of the AWS STS token. Must match the federated credential                                                                                                                    | `api://AzureADTokenExchange`                         | No            |
-| `ENTRA_STATE_COOKIE_SECURE`           | Only send the sign-in state cookie over HTTPS. Production refuses `false`                                                                                                             | `true` in production, `false` locally                | No            |
-| `ENTRA_STATE_COOKIE_SAME_SITE`        | SameSite setting of the sign-in state cookie: `None` (needed for `form_post`) or `Lax`                                                                                                | `None` in production, `Lax` locally                  | No            |
-| `SESSION_COOKIE_PASSWORD`             | Secret that encrypts the session, sign-in and sign-in state cookies. At least 32 characters. Set it as a secret in the CDP Portal                                                     | A development-only value locally, none in production | In production |
-| `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                                                                      | `true` in production, `false` locally                | No            |
-| `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                                                          | 4 hours                                              | No            |
-| `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                                                                | 4 hours                                              | No            |
-| `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number of seconds above 0, and at most 21 hours, so it can't be turned off or lengthened | 21 hours                                             | No            |
-| `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. A whole number of seconds above 0, and at most 1 hour        | 10 minutes                                           | No            |
-| `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                                                       | `feedback@example.gov.uk` (a placeholder) locally    | In production |
-| `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                                                                    | None. The dev scripts and `compose.yml` set `local`  | Always        |
+| Name                                  | Purpose                                                                                                                                                                                                                                                                 | Default                                              | Required      |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------- |
+| `ENTRA_TENANT_ID`                     | Entra ID tenant (directory) ID. Used to find Entra ID at `https://login.microsoftonline.com/<tenant>/v2.0/.well-known/openid-configuration`                                                                                                                             | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_CLIENT_ID`                     | Application (client) ID of this service's own App Registration. The backend checks it as the token's `azp` claim                                                                                                                                                        | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_API_CLIENT_ID`                 | Application (client) ID of the backend API's App Registration, which exposes the API scope the UI asks for                                                                                                                                                              | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_API_SCOPE`                     | Name of the API scope the backend API's App Registration exposes, requested as `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE>`                                                                                                                                          | `access_as_user`                                     | No            |
+| `APP_BASE_URL`                        | Public address of this service, used for the callback and signed-out addresses. Must use `https://` in production                                                                                                                                                       | `http://localhost:3000` locally, none in production  | In production |
+| `ENTRA_RESPONSE_MODE`                 | How Entra ID returns the sign-in response: `form_post` or `query`                                                                                                                                                                                                       | `form_post` in production, `query` locally           | No            |
+| `ENTRA_TOKEN_PROVIDER`                | Where the federated credential token comes from: `web-identity` or `mock`. Production refuses `mock`                                                                                                                                                                    | `web-identity` in production, `mock` locally         | No            |
+| `ENTRA_FEDERATED_CREDENTIAL_AUDIENCE` | Audience of the AWS STS token. Must match the federated credential                                                                                                                                                                                                      | `api://AzureADTokenExchange`                         | No            |
+| `ENTRA_STATE_COOKIE_SECURE`           | Only send the sign-in state cookie over HTTPS. Production refuses `false`                                                                                                                                                                                               | `true` in production, `false` locally                | No            |
+| `ENTRA_STATE_COOKIE_SAME_SITE`        | SameSite setting of the sign-in state cookie: `None` (needed for `form_post`) or `Lax`                                                                                                                                                                                  | `None` in production, `Lax` locally                  | No            |
+| `SESSION_COOKIE_PASSWORD`             | Secret that encrypts the session, sign-in and sign-in state cookies. At least 32 characters. Set it as a secret in the CDP Portal                                                                                                                                       | A development-only value locally, none in production | In production |
+| `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                                                                                                                                                        | `true` in production, `false` locally                | No            |
+| `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                                                                                                                                            | 4 hours                                              | No            |
+| `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                                                                                                                                                  | 4 hours                                              | No            |
+| `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number of seconds above 0, and at most 21 hours, so it can't be turned off or lengthened                                                                                   | 21 hours                                             | No            |
+| `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. A whole number of seconds above 0, and at most 1 hour                                                                                          | 10 minutes                                           | No            |
+| `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                                                                                                                                         | `feedback@example.gov.uk` (a placeholder) locally    | In production |
+| `BACKEND_API_URL`                     | The catalogue backend's address. Outside `local` it must be the backend's CDP address, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`; when `local`, a host on this machine (`localhost`, `127.0.0.1`, `[::1]` or `host.docker.internal`) | `http://localhost:3001` locally, none in production  | In production |
+| `BACKEND_API_TIMEOUT_MILLISECONDS`    | How long to wait for each call to the backend, in milliseconds, from 1 to 60000                                                                                                                                                                                         | 5000                                                 | No            |
+| `REFERENCE_DATA_CACHE_SECONDS`        | How long the reference lists stay in each instance's memory, in seconds, from 1 to 3600                                                                                                                                                                                 | 300                                                  | No            |
+| `USER_PERMISSIONS_CACHE_SECONDS`      | How long a user's catalogue roles stay in their server-side session, in seconds, from 1 to 3600                                                                                                                                                                         | 300                                                  | No            |
+| `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                                                                                                                                                      | None. The dev scripts and `compose.yml` set `local`  | Always        |
 
 Whenever `ENVIRONMENT` isn't exactly `local` (every CDP environment), the service also refuses to start unless
 `NODE_ENV` is `production`, `LOG_FORMAT` is `ecs`, `LOG_ENABLED` isn't `false` and `LOG_LEVEL` is `warn`, `info`, `debug`
@@ -174,18 +188,25 @@ or weaken the redaction of headers. In production the logs always remove the `au
 request headers (a referer can hold the address of the page before, with its search words) and the response headers. The
 errors name the variables, never their values.
 In production (`NODE_ENV=production`, which includes every CDP environment) the service refuses to start if
-`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD` or
-`FEEDBACK_EMAIL` is missing, if `FEEDBACK_EMAIL` is the placeholder `feedback@example.gov.uk`, if `APP_BASE_URL`
+`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD`,
+`BACKEND_API_URL` or `FEEDBACK_EMAIL` is missing, if `FEEDBACK_EMAIL` is the placeholder `feedback@example.gov.uk`, if `APP_BASE_URL`
 doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOKIE_SECURE` or
 `ENTRA_STATE_COOKIE_SECURE` is `false`. The error names the variables but never prints their values.
+
+Whenever `ENVIRONMENT` isn't exactly `local`, the service also refuses to start unless `BACKEND_API_URL` is exactly
+the backend's CDP address for that environment, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`
+(CDP's pattern for one service calling another; a trailing slash or capital letters are fine, a port, path, query or
+credentials are not), and unless `ENVIRONMENT` is made of lower case letters, numbers and hyphens. A changed setting
+can't send users' access tokens to another host.
 
 [.env.example](./.env.example) lists the variables for local use.
 
 ### CDP configuration
 
-- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL` and `FEEDBACK_EMAIL` for each environment in the CDP Portal
+- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `BACKEND_API_URL` and `FEEDBACK_EMAIL` for each environment in the CDP Portal
   (`cdp-app-config`). They aren't secrets. For dev, `APP_BASE_URL` is
-  `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox, never a
+  `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud` and `BACKEND_API_URL` is
+  `https://livestock-data-catalogue-backend.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox, never a
   personal address, and is never committed: the code and tests use only the placeholder `feedback@example.gov.uk`.
 - CDP sets `ENVIRONMENT` itself (for example `dev`), so don't set it in `cdp-app-config`. In a CDP environment the
   service then needs `NODE_ENV=production`, ECS logs, logging on, and no `LOG_REDACT`: don't override them.
@@ -241,13 +262,16 @@ example `/cookies` and `/auth/signed-out`) work, but in `npm run dev` their styl
 Vite development server's asset route also needs sign-in.
 
 `docker compose up` runs this service with `NODE_ENV=production`, so it won't start without real Entra ID values, an
-`https://` `APP_BASE_URL`, a `SESSION_COOKIE_PASSWORD` and secure cookies.
+`https://` `APP_BASE_URL`, a `BACKEND_API_URL`, a `SESSION_COOKIE_PASSWORD` and secure cookies.
 
 ### Personal data
 
 While a user is signed in, Redis holds their Entra ID object ID, name, email address, login hint, and
 access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the session was last saved, and deleted when
-the user signs out. Logs never contain tokens, names, email addresses or object IDs. The request log records each
+the user signs out. The session store (yar) also holds, for at most `USER_PERMISSIONS_CACHE_SECONDS`, the user's
+catalogue roles and registered person ID, read from the backend, tied to their user ID and emptied when they sign in or
+out. The user's access token goes only to the backend (`BACKEND_API_URL`, checked at start-up) and never to the browser.
+Logs never contain tokens, names, email addresses or object IDs. The request log records each
 request's path, never its query string, because search words are kept in the address. Sign-in and session failures log a
 fixed reason and a short code (such as `invalid_grant`), never the error message, which can hold details from Entra ID.
 The logger as a whole keeps this promise (`src/server/plugins/logger-options.js`): errors are logged with their type, a
@@ -343,6 +367,192 @@ How it is built, and what to change:
   its own.
 - **Footer links.** "Report a problem", "Accessibility statement", "Cookies" and "Privacy", and the Open Government
   Licence statement, show on every page, so they work without signing in.
+
+## The catalogue API
+
+Every catalogue page reads from or writes to the backend API, through one server-side client (UD5 in the UI plan,
+[LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36)). Browsers never call the API. The UI decides no permission
+and no business rule: it shows what the API says and the API checks every request again
+([ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)).
+
+The code is in `src/server/common/helpers/catalogue-api/`:
+
+| File                  | What it does                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `client.js`           | `fetch`, the timeout, the headers, `If-Match`, and the refusal to call without an access token       |
+| `errors.js`           | `CatalogueApiError`, and the table that says what every API error code means for the user (UD7)      |
+| `form-errors.js`      | Turns the field errors of an API error into GOV.UK error summary items and error messages            |
+| `response-schemas.js` | Joi checks on the parts of each response the UI reads                                                |
+| `json-api.js`         | Reads resources, included records and errors                                                         |
+| `path-patterns.js`    | The patterns and Joi schemas for IDs that go into a path, and the helpers that build paths from them |
+| `list-all.js`         | Follows `links.next` to the end of a choice or name list (UD24)                                      |
+| `reference-data.js`   | The 16 reference lists, kept in each instance's memory (UD11)                                        |
+| `capabilities.js`     | What the signed-in user may see, from `GET /v1/me`, kept in their session (UD4)                      |
+| `error-response.js`   | Turns an API error that no page handled into the page the user should see                            |
+
+### Calling the API from a page
+
+The `catalogue-api` plugin gives every request `request.catalogueApi`:
+
+```js
+const { body, revision } = await request.catalogueApi.get(
+  '/v1/data-assets/DA11111',
+  {
+    query: { include: 'organisation' },
+    schema: dataAssetDocument
+  }
+)
+
+await request.catalogueApi.patch('/v1/data-assets/DA11111', {
+  body: {
+    data: {
+      type: 'dataAssets',
+      id: 'DA11111',
+      attributes: { titleName: 'A title' }
+    }
+  },
+  revision // the data asset's revision (its ETag), sent back as If-Match
+})
+```
+
+`get`, `post`, `patch` and `delete` take a path under `/v1` and these options: `query`, `body` (a JSON:API document),
+`revision` (a whole number from 1, sent as `If-Match: "<revision>"`) and `schema` (a Joi schema the successful body must
+match). They return `{ status, body, revision, cacheControl }`, where `revision` is read from the `ETag`.
+
+Every call:
+
+- sends the signed-in user's own access token, from their server-side session, as `Authorization: Bearer`. It is never
+  sent to the browser, and a session with no token never calls `fetch`;
+- sends `Accept: application/vnd.api+json` (and the same `Content-Type` with a body) and CDP's request ID in
+  `x-cdp-request-id`, through `withTraceId` from `@defra/hapi-tracing`;
+- stops waiting after `BACKEND_API_TIMEOUT_MILLISECONDS`, whether it is waiting for the answer or the body;
+- reads at most 5 MB of an answer, checking the declared length and counting the bytes as they arrive, and treats a larger
+  answer as invalid (the problem page with status 502). A failed schema check logs at most 10 members;
+- never follows a redirect, and only calls `BACKEND_API_URL`: the path must be `/v1` followed by segments of letters,
+  numbers, underscores and hyphens, so the address can't be changed into another host or a query. Every ID that goes
+  into a path is checked first (see [IDs in API paths](#ids-in-api-paths));
+- goes through the CDP proxy without any code here (see [Proxy](#proxy)).
+
+#### IDs in API paths
+
+Never put a raw `request.params` value (or anything from a form or the API) into a path. Validate it with the one pattern
+for what it is, in `path-patterns.js`, and build the path with its helper, which checks again:
+
+```js
+import {
+  dataAssetIdentifierSchema,
+  dataAssetPath,
+  recordPath,
+  uuidSchema
+} from '#/server/common/helpers/catalogue-api/path-patterns.js'
+
+// In the route: the handler only ever sees an ID that matches
+options: {
+  validate: {
+    params: Joi.object({ identifier: dataAssetIdentifierSchema })
+  }
+}
+
+// In the handler
+await request.catalogueApi.get(
+  dataAssetPath(request.params.identifier, 'distributions')
+)
+await request.catalogueApi.get(
+  recordPath('organisations', request.params.organisationId)
+)
+```
+
+| What                     | Pattern and schema                                                    |
+| ------------------------ | --------------------------------------------------------------------- |
+| A data asset identifier  | `dataAssetIdentifierPattern`, `dataAssetIdentifierSchema` (`DA11111`) |
+| A record's ID            | `uuidPattern`, `uuidSchema` (a UUID in lower case)                    |
+| A reference value's code | `referenceCodePattern`, `referenceCodeSchema` (at most 50 characters) |
+
+The patterns are the ones in the pinned contract, and a test compares them. The parts of a path after the ID
+(`'distributions'`) are fixed names the code writes, never user input, and the helpers refuse anything else. A test fails
+if a source file builds a `/v1/` path from `params`, `payload` or `query` in a template.
+
+Calls that don't depend on each other should run together with `Promise.all`, so a page waits for at most one timeout
+for what it reads, and a save that needs two steps waits for at most two.
+
+### When an API call fails
+
+The client throws a `CatalogueApiError` with a `kind` and the API's `errors`, each with its `code`, `status`, `pointer` or
+`parameter` and meta, but never the API's `title` or `detail`, which can hold what a user typed. The error's message holds
+only a code, never a token. A page catches the errors it expects, and everything else is shown by the `catalogue-api`
+plugin, which gives the error the status of the page the user should see and lets the error pages draw it:
+
+| Error                                                                                                 | What the user sees                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401                                                                                                   | The first time, the session is dropped and the user is sent to `/auth/sign-in?next=<the page>`, with a 303                                                 |
+| A second 401, or one within 5 minutes of signing in, or a session with no usable sign-in time         | "Sorry, there is a problem with the service" with status 503, logged at `error`, so a backend that refuses every token can't cause a sign-in loop          |
+| `FORBIDDEN`, `NOT_FOUND`, `DATA_STEWARD_ONLY`, `ASK_CATALOGUE_ADMINISTRATOR`, `NO_CURRENT_DATA_OWNER` | "Page not found" with status 404. A 403 is logged at `warn` as a security event                                                                            |
+| A field code, such as `REQUIRED`, `UNKNOWN_CODE` (even with a 404) or `NAME_IN_USE`                   | An error message on the field, if the page asks for it with `formErrorsFrom`; otherwise the problem page with status 500, logged at `error` as a UI defect |
+| A refusal, publication check or changed revision (409, 412) that the page didn't handle               | The problem page with status 500, logged at `error`                                                                                                        |
+| A code the UI never causes, or one it doesn't know                                                    | The problem page with status 500, logged at `error` with the code and the route                                                                            |
+| 429                                                                                                   | The problem page with status 429, logged at `warn`                                                                                                         |
+| `UNEXPECTED`, `DIRECTORY_UNAVAILABLE`, another 5xx, a timeout or a network failure                    | The problem page with status 503, logged at `error`. `error.mayHaveSaved` is true for a change that timed out                                              |
+| A response that fails its schema                                                                      | The problem page with status 502, logged at `error` with the members that failed, never their values                                                       |
+
+The UI decides by the code, never by the status alone. `errors.js` has a meaning for every code in the pinned contract,
+and a test fails when the backend adds one the table doesn't have.
+
+A page shows field errors like this:
+
+```js
+try {
+  await request.catalogueApi.patch(path, { body, revision })
+} catch (error) {
+  const formErrors = formErrorsFrom(error, {
+    '/data/attributes/titleName': {
+      id: 'title-name',
+      messages: { REQUIRED: 'Enter a title' }
+    }
+  })
+  if (!formErrors) {
+    throw error // not a field error this page expects: the problem page
+  }
+  // formErrors.errorSummary and formErrors.fieldErrors are for the GOV.UK macros
+}
+```
+
+### Lists and reference data
+
+- `listAll(client, '/v1/organisations')` asks for 100 items a page and follows `links.next` to the end, because the API
+  pages every list at 10 by default. It refuses a `next` link to anywhere but the same list, and stops at 50 pages.
+- `getReferenceList(client, 'domains')` gives one of the 16 reference lists. A list is kept for
+  `REFERENCE_DATA_CACHE_SECONDS` (5 minutes) in each instance's memory, shared by every user, and for no longer than the
+  API's `Cache-Control: public, max-age=300` allows. It is not kept in Redis, which CDP frontends use for short-lived
+  session state only, and the lists hold no personal data. Users who ask for a list that isn't kept at the same moment share one fetch; a user who saw the shared fetch fail asks again with their own token, so one user's refused token is never another's error. `dropReferenceList(name)` drops a list from this instance after
+  an administrator adds a value, and other instances show it within 5 minutes.
+
+### The navigation and the user's capabilities
+
+The `user-capabilities` plugin reads `GET /v1/me` before each page for a signed-in user and keeps the roles and the
+registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call
+([ADR 0006](docs/adr/0006-user-capabilities-from-the-api.md)). It skips `/auth/` and `/public/`, so signing out never needs
+the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged once; the refusal is kept in their session for 60 seconds, so the next requests make no call. On a page that is open to everyone (auth mode `try`, such as the footer pages) any failure to read the roles leaves the navigation with only "Sign out" and the page still opens.
+
+`src/config/nunjucks/context/navigation-items.js` lists the navigation's links. A link is shown only when its page is built
+(`isBuilt`) and its `isVisibleTo` rule says the user's capabilities allow it, then "Sign out". **To add a link, the pull
+request that builds the page changes that item's `isBuilt` to `true`.** A test fails if a link marked built isn't a route.
+
+### The pinned contract and testing
+
+`contracts/backend/openapi.yaml` is a pinned copy of the backend's OpenAPI document, updated on purpose in the pull request
+that needs a newer one (see its [README](contracts/backend/README.md), which records the backend release and a checksum).
+Tests never call a backend. They replace `fetch` with `vitest-fetch-mock` through `test-helpers/catalogue-api.js`
+(`stubBackend`), and answer with the examples in the pinned contract through `test-helpers/openapi.js`
+(`exampleResponse`). A test that needs a page signed in gives the injected credentials an `accessToken`, and the stub
+answers `GET /v1/me` as a data steward unless the test says otherwise.
+
+### Running against a local backend
+
+Page tests use the stubbed backend. To try the UI against a real local backend, run the backend on port 3001 (the default
+`BACKEND_API_URL` is `http://localhost:3001`; when `ENVIRONMENT` is `local` only `localhost`, `127.0.0.1`, `[::1]` and `host.docker.internal` are accepted, so a token can't leave the machine). The backend's local
+seed data is in its draft pull request #18 and isn't merged. Signing in still needs the real Entra ID App Registrations,
+because there is no local sign-in, and the backend needs the same tenant and client IDs as this service. Whenever
+`ENVIRONMENT` isn't `local` only the backend's CDP address is accepted.
 
 ## Support pages
 

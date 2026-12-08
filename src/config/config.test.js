@@ -6,6 +6,8 @@ const fakeApiClientId = '00000000-0000-0000-0000-00000000000c'
 const fakeCookiePassword = 'fake-cookie-password-that-is-32-characters-plus'
 const fakeFeedbackEmail = 'team-mailbox@example.gov.uk'
 const placeholderFeedbackEmail = 'feedback@example.gov.uk'
+const devBackendAddress =
+  'https://livestock-data-catalogue-backend.dev.cdp-int.defra.cloud'
 
 function stubProductionEnv(overrides = {}) {
   const env = {
@@ -16,6 +18,7 @@ function stubProductionEnv(overrides = {}) {
     ENTRA_API_CLIENT_ID: fakeApiClientId,
     APP_BASE_URL: 'https://livestock-data-catalogue-ui.example',
     SESSION_COOKIE_PASSWORD: fakeCookiePassword,
+    BACKEND_API_URL: devBackendAddress,
     FEEDBACK_EMAIL: fakeFeedbackEmail,
     ...overrides
   }
@@ -256,6 +259,7 @@ describe('#config authentication settings', () => {
     test('refuses a CDP environment that is not in production mode, with NODE_ENV=development and ENVIRONMENT=dev', async () => {
       vi.stubEnv('NODE_ENV', 'development')
       vi.stubEnv('ENVIRONMENT', 'dev')
+      vi.stubEnv('BACKEND_API_URL', devBackendAddress)
 
       const error = await loadConfig().catch((loadError) => loadError)
 

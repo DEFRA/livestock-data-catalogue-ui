@@ -4,6 +4,7 @@ import * as cheerio from 'cheerio'
 import { config } from '#/config/config.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
+import { stubBackend } from '#/test-helpers/catalogue-api.js'
 
 const feedbackEmail = 'feedback@example.gov.uk'
 const otherFeedbackEmail = 'another-mailbox@example.gov.uk'
@@ -13,7 +14,8 @@ const signedIn = {
   strategy: 'session',
   credentials: {
     id: '11111111-1111-1111-1111-111111111111',
-    displayName: 'Test User'
+    displayName: 'Test User',
+    accessToken: 'fake-access-token'
   }
 }
 const pages = [
@@ -45,6 +47,10 @@ function headingsOf($, level) {
 }
 
 describe('Support pages', () => {
+  beforeEach(() => {
+    stubBackend()
+  })
+
   let server
 
   beforeAll(async () => {
@@ -443,6 +449,28 @@ describe('Support pages', () => {
 
       expect(normalise($('main').text())).toContain(
         'While you sign in, we keep the address of the page you asked for for 10 minutes, so we can return you to it.'
+      )
+    })
+
+    test('Should say what the catalogue system tells the service about your role, and how long it is kept, from the configured time', async () => {
+      const { $ } = await load('/privacy')
+      const text = normalise($('main').text())
+
+      expect(text).toContain(
+        'this service asks the catalogue system what your role is, so that it shows you only the links you can use'
+      )
+      expect(text).toContain(
+        'We keep your role, and whether you are registered as a person in the catalogue, for up to 5 minutes after we read them. We delete them when you sign in again or sign out.'
+      )
+
+      const realGet = config.get.bind(config)
+      vi.spyOn(config, 'get').mockImplementation((key) =>
+        key === 'userPermissions.cacheSeconds' ? 600 : realGet(key)
+      )
+      const { $: changed } = await load('/privacy')
+
+      expect(normalise(changed('main').text())).toContain(
+        'for up to 10 minutes after we read them'
       )
     })
 

@@ -6,7 +6,10 @@ import { config } from '#/config/config.js'
 import { authPaths } from '#/server/common/constants/auth-paths.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { entraDiscoveryUri } from '#/server/common/helpers/auth/entra.js'
-import { safeReturnPath } from '#/server/common/helpers/auth/return-path.js'
+import {
+  maxReturnPathLength,
+  safeReturnPath
+} from '#/server/common/helpers/auth/return-path.js'
 import { formatDuration } from '#/server/common/helpers/format-duration.js'
 import {
   keepReturnPath,
@@ -23,7 +26,6 @@ import {
 } from '#/server/common/helpers/auth/session-limits.js'
 
 const authConfig = config.get('auth')
-const maxReturnPathLength = 2000
 // The sign-out form has only the CSRF token
 const maxSignOutBytes = 1024
 

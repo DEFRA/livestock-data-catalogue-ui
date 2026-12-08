@@ -9,6 +9,7 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { expectNoAccessibilityViolations } from '#/test-helpers/axe.js'
 import { errorPages } from './error-pages.js'
 import { requestLogger } from './request-logger.js'
+import { stubBackend } from '#/test-helpers/catalogue-api.js'
 
 const notFoundTitle = 'Page not found'
 const problemTitle = 'Sorry, there is a problem with the service'
@@ -20,7 +21,8 @@ const signedIn = {
   strategy: 'session',
   credentials: {
     id: '11111111-1111-1111-1111-111111111111',
-    displayName: 'Test User'
+    displayName: 'Test User',
+    accessToken: 'fake-access-token'
   }
 }
 
@@ -29,6 +31,10 @@ function normalise(text) {
 }
 
 describe('Error pages', () => {
+  beforeEach(() => {
+    stubBackend()
+  })
+
   let server
   let loggers
 

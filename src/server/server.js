@@ -19,6 +19,8 @@ import { cacheControl } from '#/server/plugins/cache-control.js'
 import { csrf } from '#/server/plugins/csrf.js'
 import { authOidc } from '#/server/plugins/auth-oidc.js'
 import { authSession } from '#/server/plugins/auth-session.js'
+import { catalogueApi } from '#/server/plugins/catalogue-api.js'
+import { userCapabilities } from '#/server/plugins/user-capabilities.js'
 
 export async function createServer() {
   const server = hapi.server({
@@ -68,6 +70,8 @@ export async function createServer() {
     sessionCache,
     authOidc,
     authSession, // Sets sign-in as the default for every route, so register before the router
+    catalogueApi, // Before the error pages, which must see the page it chooses for an API error
+    userCapabilities,
     nunjucksConfig,
     Scooter,
     csrf,

@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 
 import { config } from '#/config/config.js'
+import { backendAddress, meResponse } from './catalogue-api.js'
 
 /**
  * Helpers for tests that sign a user in through the service's own routes, with
@@ -128,8 +129,13 @@ export function stubEntraId(oidc) {
     token,
     refreshed: false
   }))
-  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-    Promise.resolve(Response.json({ end_session_endpoint: endSessionEndpoint }))
+  // Pages ask the backend who the user is, for the navigation
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
+    Promise.resolve(
+      String(input).startsWith(backendAddress)
+        ? new Response(...meResponse(['DataSteward']))
+        : Response.json({ end_session_endpoint: endSessionEndpoint })
+    )
   )
 }
 
