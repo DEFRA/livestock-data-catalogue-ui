@@ -783,7 +783,15 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   `question-number.html`, the pages with errors `question-date-error.html`, `question-two-dates-error.html` and
   `question-keywords-error.html`, and `question-conflict.html` for a change someone else made first), with long names, a
   long unbroken word and a published data asset's warning, each measured `content 320 px` in a frame with
-  `room 320 px`: fits.
+  `room 320 px`: fits. The pages about who is responsible of U16 (`responsibility-summary.html`, with the table of
+  previous assignments opened, `responsibility-delivery-group.html`, `responsibility-add-owner.html`,
+  `responsibility-add-steward.html`, `responsibility-add-custodian.html`, `responsibility-change-owner.html`,
+  `responsibility-end-assignment.html`, `responsibility-end-custodian.html`, `responsibility-withdraw-assignment.html`,
+  `responsibility-withdraw-custodian.html` and the pages with errors `responsibility-add-owner-error.html`,
+  `responsibility-change-owner-error.html` and `responsibility-withdraw-error.html`), with long names and email addresses
+  of 70 characters with no hyphen, each measured `content 320 px`: fits. The first run measured `content 379 px` for the
+  pages with person radios (the hint is a flex item that stays as wide as its longest word) and `content 358 px` for the
+  summary (the table's columns), so the hint and the table's cells have the class `app-break-anywhere`.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
@@ -813,22 +821,26 @@ it. A catalogue user sees "Page not found" on every one, for GET and POST, and a
 them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). Which data assets a user manages is for the API
 to say: a page that reads a data asset checks `meta.permissions.canManage` and shows "Page not found" when it isn't true.
 
-| Page             | Address                                                 | Plan item | What it does                                                                                                                                     |
-| ---------------- | ------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Your data assets | `/manage/data-assets`                                   | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                        |
-| Create           | `/manage/data-assets/create`                            | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                 |
-| Overview         | `/manage/data-assets/{identifier}`                      | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state     |
-| Section summary  | `/manage/data-assets/{identifier}/{section}`            | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it |
-| Preview          | `/manage/data-assets/{identifier}/preview`              | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                   |
-| Questions        | `/manage/data-assets/{identifier}/{section}/{question}` | U15       | The 19 pages that ask what describes a data asset (`about/title` to `review/frequency`), each saved by `PATCH` with the revision check           |
+| Page                 | Address                                                 | Plan item | What it does                                                                                                                                                                               |
+| -------------------- | ------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your data assets     | `/manage/data-assets`                                   | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                                                                  |
+| Create               | `/manage/data-assets/create`                            | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                                                           |
+| Overview             | `/manage/data-assets/{identifier}`                      | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state                                               |
+| Section summary      | `/manage/data-assets/{identifier}/{section}`            | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it                                           |
+| Preview              | `/manage/data-assets/{identifier}/preview`              | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                                                             |
+| Questions            | `/manage/data-assets/{identifier}/{section}/{question}` | U15       | The 19 pages that ask what describes a data asset (`about/title` to `review/frequency`), each saved by `PATCH` with the revision check                                                     |
+| Who is responsible   | `/manage/data-assets/{identifier}/responsibility`       | U16       | The delivery group, a card each for the data owner, data stewards and data custodians, and the assignments that ended or were withdrawn; the actions for a catalogue administrator (below) |
+| Responsibility pages | `/manage/data-assets/{identifier}/responsibility/…`     | U16       | The delivery group question, add a data owner, data steward or data custodian, change the data owner, and end or withdraw an assignment or custodian (below)                               |
 
-Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U16 to U21) add to it:
+Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U17 to U21) add to it:
 
 - `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
   only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
   distributions, publishing and history are built one pull request at a time. Each entry is an address after the manage
   address and a flag `isBuilt`; the pull request that builds a page switches its flag on and registers its route.
-  `linkToPage(identifier, path)` gives the address, or `null` when it isn't built (for a page or a section summary), and
+  `linkToPage(identifier, path, pages, sectionTable, params)` gives the address, or `null` when it isn't built (for a page
+  or a section summary; a part of the path in braces, such as `{assignmentId}`, is an ID in the data asset, which
+  `params` gives and which must be a UUID), and
   every page that links to another manage page asks it (the overview's tasks and links, the Change links, the links to
   missing answers, the "Record a review" button). A test fails if a built page or section has no route, if one that
   isn't built has one, or if a route is in neither list.
@@ -836,7 +848,9 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   whether it is optional, the publication checks' members that belong to it, what shows it has been started, `isBuilt`
   and, for a built one, its `summary`: what to include, which lists to name codes from, and the function that builds its
   rows. The overview, the section summaries and (from U19) check and publish use it, so a new section summary is one
-  edit: give its entry a `summary` and set `isBuilt`. A test fails if `isBuilt` and `summary` disagree.
+  edit: give its entry a `summary` and set `isBuilt`. A section whose summary isn't a list of rows (who is responsible)
+  gives its own `template` and `buildPage`, and `loadMore` for what it reads besides the data asset. A test fails if
+  `isBuilt` and `summary` disagree.
 - `overview/`: `task-list.js` works out each status (UD20), `overview-view.js` and `overview-actions.js` build what
   `overview.njk` shows.
 - `sections/`: `describe-rows.js` and `dates-review-rows.js` build the rows, `answer-rows.js` makes a row with its Change
@@ -855,10 +869,19 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   `question-view.js`, `question-notice.js` (the warning or inset), `question-address.js` (where it leads) and
   `question-failures.js` (the retired and "must stay complete" refusals, and a change someone else made first). The
   reasons are in [ADR 0008](docs/adr/0008-question-pages-are-definitions.md).
+- `responsibility/`: the pages about who is responsible (U16, below), built on the question pages. One file for each
+  group of definitions (`delivery-group-question.js`, `add-questions.js`, `change-data-owner-question.js` and
+  `item-questions.js`, listed by `responsibility-questions.js`), the words and addresses they share
+  (`responsibility-words.js`), the lookups for the assignment, custodian or data owner a page is about
+  (`responsibility-items.js`), and the summary (`responsibility-records.js`, `responsibility-cards.js`,
+  `responsibility-view.js` and `summary.njk`). [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
+  says what U16 added to the question pages.
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
   a warning. A test compares them with the `x-material` members in the pinned contract.
-- `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier) and `createOptions` give a route its
-  "who may use it" check (`requireManager` or `requireDataSteward`), its address and form checks and a bounded form size.
+- `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier), `assignRolesOptions` and
+  `createOptions` give a route its "who may use it" check (`requireManager`, `requireAdministrator` or
+  `requireDataSteward`), its address and form checks and a bounded form size. `assertCanManage` and `assertCanAssignRoles`
+  check the data asset's `meta.permissions`.
   They are built on `restrictedRouteOptions` in `src/server/common/helpers/route-options.js`, which the administration
   pages use too. A test fails if any route under `/manage/data-assets` has neither check.
 - `manage-paths.js`: `manageDataAssetAddress(identifier, ...segments)` builds every address, checking the identifier.
@@ -976,6 +999,59 @@ opened. What each page does:
 - **Welsh keywords** (and Scottish Gaelic or Irish) are marked with `lang="cy"` (`gd`, `ga`) wherever they are shown as
   words: on the section summary, the catalogue page and the 412 message. In the keywords box they are text the user
   edits, which a `lang` attribute can't mark word by word.
+
+**Who is responsible (U16, UI-PAGES.md section 5.6).** The summary at `…/responsibility` reads the data asset with
+`include=deliveryGroup,governanceAssignments,governanceAssignments.person,custodians,custodians.organisation` and the
+names of every organisation (for each person's organisation). It shows the delivery group (with a Change link for any
+manager, "None" when there is none), then a summary card each for the data owner, the data stewards and the data
+custodians: each person who is responsible today (the date in London) with their organisation, email address (a
+`mailto:` link) and "From [date]", or each organisation with "From [date]", and "None added" on an empty card. A
+catalogue administrator, when the API's `meta.permissions.canAssignRoles` says so, also gets "End" and "Withdraw" on each
+row (hidden text names the person or organisation, so no 2 links are alike), and "Change the data owner" (or "Add a data
+owner" when there is no data owner with no end date), "Add a data steward" and "Add a data custodian" on the cards. A
+data steward gets no action but the delivery group's, and the inset "Ask a catalogue administrator to change who is
+responsible for this data asset." (not on a retired data asset, where nothing changes). A data custodian is recommended
+(inset, not on a deprecated or retired data asset or when there is one now). The assignments and custodians that ended,
+haven't started or were withdrawn are in a `govukTable` in a `govukDetails`, "Previous and future assignments", with a
+caption only screen readers hear and the columns Who, Role and When ("Withdrawn" for a withdrawn one), nothing ever
+being lost (CAT-NFR-026). A published data asset gets the UD15 warning: "some of these answers", because the delivery
+group isn't material and the assignments and custodians are.
+
+The pages are question pages (ADR 8) with what [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
+added. **Delivery group** (`delivery-group`): radios of every delivery group (UD24, read to the end of its pages), each
+with its organisation as the hint, then "or" and "None" (which sends no delivery group); a manager may use it. **Add a
+data owner, a data steward or a data custodian** (`data-owner/add`, `data-steward/add`, `data-custodian/add`): radios of
+every registered person (name as the label, organisation and email address as the hint, UD24) or every organisation, and
+the date they began, saved with `POST …/governance-assignments` or `POST …/custodians`. **Change the data owner**
+(`change-data-owner`): when the current data owner stops, who the new one is and when they start, with
+`POST …/data-owner-changes`; the page is made for the data owner with no end date, and doesn't exist (404, on GET and
+POST) without one. **End** and **Withdraw** (`assignments/{assignmentId}/end` and `/withdraw`, `custodians/{custodianId}/end`
+and `/withdraw`): one page for each assignment or custodian that hasn't ended or been withdrawn, by its API ID (a UUID,
+checked before anything else); the words name the person or organisation and the role ("When does [name] stop being a
+data steward?"); `PATCH …/governance-assignments/{id}` or `…/custodians/{id}` with `effectiveToDate` or
+`withdrawnFlag: true`. Withdrawing asks "Are you sure you want to withdraw [name] as a data owner?" with inline Yes and
+No radios, and a button that names the action ("Withdraw data owner"); "No" sends nothing and goes back to the summary.
+Every button names its action ("Add data owner", "Change data owner", "End data steward"), as the design review asks.
+
+Every page but the delivery group is for catalogue administrators only: `requireAdministrator` says "Page not found" to
+anyone else, for GET and POST, before anything is read, and `meta.permissions.canAssignRoles` is checked on the data asset
+(a retired data asset has its own answers: "Page not found" when opened, "You cannot change [title]" for a save that
+arrives after it was retired). `ASK_CATALOGUE_ADMINISTRATOR` from the API is also "Page not found", with a security
+event. Each change is material, so a published data asset's page says so (UD15), the API's `meta.returnedToDraft` leaves
+the "draft again" banner for the summary, and a 412 shows the page again with the answers kept and the new revision (a
+page that adds something has no saved answer to name, so it says "Someone else changed this data asset after you opened
+this page" and "Check your answer, then save it again"). The codes the API gives with no member at fault are words of
+the page (`pageMessages`): `LIST_FULL` ("A data asset can have up to 200 assignments", or "50 data custodians"),
+`DATA_OWNER_OVERLAP`, `ASSIGNMENT_OVERLAP` (naming the person), `CUSTODIAN_ALREADY_FROM_DATE`, and the 3 refusals of a
+deprecated data asset (BQ26: `DEPRECATED_NEEDS_DATA_OWNER`, `DEPRECATED_NEEDS_DATA_STEWARD` and
+`DEPRECATED_DATA_OWNER_GAP`), which are messages on the page's date or first question, not pages of their own.
+`NO_CURRENT_DATA_OWNER` is "Page not found". The limits (200 and 50) are the contract's; a test compares the words. The
+wording is for the designer (UQ8) wherever the plan says so.
+
+A person's name and email address in a radio's hint can be one word with nowhere to break, which ran off a 320 px screen
+(the creator question had the same fault, hidden because the test's long word had hyphens). The hint has the class
+`app-break-anywhere` (`components/_break-anywhere.scss`), and the table's cells have it too, so the pages fit (see the
+reflow check above).
 
 **The CSRF token check on restricted pages.** A user who may not use a restricted page (an administration page, or a
 manage page) sees "Page not found" for a post with no CSRF token too, not a 403 that would say the page exists. It fails

@@ -20,6 +20,7 @@ import {
   publicationStatesAnswer
 } from '#/test-helpers/manage.js'
 import {
+  deliveryGroupResource,
   ids,
   listAnswer,
   organisationResource,
@@ -30,6 +31,12 @@ import {
   reflowOutDir,
   writeReflowPage
 } from '#/test-helpers/reflow.js'
+import {
+  people,
+  records,
+  responsibilityDocument,
+  stubResponsibilityApi
+} from '#/test-helpers/responsibility.js'
 
 /**
  * A manual step, not part of `npm test`: it writes the manage pages as HTML
@@ -42,6 +49,9 @@ const longTitle =
   'Livestock Identification and Traceability Movements Between Holdings Data Asset'
 const longWord =
   'a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways'
+// A word with nowhere to break, as an email address has none: the hyphens of
+// the word above are places a browser can break it
+const unbrokenLength = 70
 const states = ['DRAFT', 'PUBLISHED', 'DEPRECATED', 'RETIRED']
 // Identifiers have no 0, I or L
 const identifierEndings = 'ABCDEFGHJK'
@@ -168,5 +178,119 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
     }
 
     expect(builtStylesheet()).toBeDefined()
+  })
+
+  test('Should write the pages about who is responsible', async () => {
+    // Long names, in every place a name or an organisation can be shown (the
+    // cards, the table and the radios), and email addresses that are one word
+    // with no hyphen to break at
+    const unbroken = 'x'.repeat(unbrokenLength)
+    const longName = `${longTitle} ${longWord}`
+    const document = responsibilityDocument({ state: 'PUBLISHED' })
+    document.data.attributes.titleName = longName
+    for (const record of document.included) {
+      if (record.type === 'people') {
+        record.attributes.name = longName
+        record.attributes.emailAddressReference = `${unbroken}@example.gov.uk`
+      }
+      if (record.type === 'organisations') {
+        record.attributes.name = longName
+      }
+    }
+    stubResponsibilityApi({
+      document,
+      registered: [
+        personResource({
+          id: people.owner,
+          name: longName,
+          email: `${unbroken}@example.gov.uk`
+        }),
+        personResource({
+          id: people.newcomer,
+          name: 'Example Newcomer',
+          email: 'other.steward.with.a.longer.name@example.gov.uk'
+        })
+      ],
+      overrides: {
+        'GET /v1/organisations': () =>
+          listAnswer(
+            [organisationResource({ id: ids.agency, name: longName })],
+            { path: '/v1/organisations' }
+          ),
+        'GET /v1/delivery-groups': () =>
+          listAnswer(
+            [deliveryGroupResource({ id: ids.deliveryGroup, name: longName })],
+            { path: '/v1/delivery-groups' }
+          )
+      }
+    })
+    const browser = createBrowser(server)
+    mkdirSync(reflowOutDir, { recursive: true })
+    const stewardId = records.stewardAssignment
+    const custodianId = records.custodian
+    const responsibility = `${questions}/responsibility`
+
+    for (const [file, url] of [
+      ['responsibility-summary.html', responsibility],
+      [
+        'responsibility-delivery-group.html',
+        `${responsibility}/delivery-group`
+      ],
+      ['responsibility-add-owner.html', `${responsibility}/data-owner/add`],
+      ['responsibility-add-steward.html', `${responsibility}/data-steward/add`],
+      [
+        'responsibility-add-custodian.html',
+        `${responsibility}/data-custodian/add`
+      ],
+      [
+        'responsibility-change-owner.html',
+        `${responsibility}/change-data-owner`
+      ],
+      [
+        'responsibility-end-assignment.html',
+        `${responsibility}/assignments/${stewardId}/end`
+      ],
+      [
+        'responsibility-end-custodian.html',
+        `${responsibility}/custodians/${custodianId}/end`
+      ],
+      [
+        'responsibility-withdraw-assignment.html',
+        `${responsibility}/assignments/${stewardId}/withdraw`
+      ],
+      [
+        'responsibility-withdraw-custodian.html',
+        `${responsibility}/custodians/${custodianId}/withdraw`
+      ]
+    ]) {
+      const { response } = await browser.get(url)
+      expect(response.statusCode, url).toBe(statusCodes.ok)
+      // The table of previous assignments is in a details component, which is
+      // closed until it is opened: the check measures it open
+      writeReflowPage(file, {
+        payload: response.payload.replace(
+          '<details class="govuk-details"',
+          '<details class="govuk-details" open'
+        )
+      })
+    }
+
+    // The pages with errors
+    for (const [file, path] of [
+      ['responsibility-add-owner-error.html', 'data-owner/add'],
+      ['responsibility-change-owner-error.html', 'change-data-owner'],
+      [
+        'responsibility-withdraw-error.html',
+        `assignments/${stewardId}/withdraw`
+      ]
+    ]) {
+      const { response } = await browser.submit(
+        `${responsibility}/${path}`,
+        `${responsibility}/${path}`,
+        { revision: '3' }
+      )
+      expect(response.statusCode, file).toBe(statusCodes.badRequest)
+      writeReflowPage(file, response)
+    }
   })
 })

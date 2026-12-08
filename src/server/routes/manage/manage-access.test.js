@@ -45,7 +45,22 @@ const manageGets = [
   `${base}/dates/valid`,
   `${base}/dates/coverage`,
   `${base}/dates/area`,
-  `${base}/review/frequency`
+  `${base}/review/frequency`,
+  `${base}/responsibility`,
+  `${base}/responsibility/delivery-group`
+]
+// The pages that only a catalogue administrator may use, which the API also
+// has to say they can use for the data asset (`canAssignRoles`)
+const itemId = '00000000-0000-4000-8000-000000000701'
+const assignRolesPages = [
+  `${base}/responsibility/data-owner/add`,
+  `${base}/responsibility/data-steward/add`,
+  `${base}/responsibility/data-custodian/add`,
+  `${base}/responsibility/change-data-owner`,
+  `${base}/responsibility/assignments/${itemId}/end`,
+  `${base}/responsibility/assignments/${itemId}/withdraw`,
+  `${base}/responsibility/custodians/${itemId}/end`,
+  `${base}/responsibility/custodians/${itemId}/withdraw`
 ]
 const managePosts = [
   '/manage/data-assets/create',
@@ -67,7 +82,8 @@ const managePosts = [
   `${base}/dates/valid`,
   `${base}/dates/coverage`,
   `${base}/dates/area`,
-  `${base}/review/frequency`
+  `${base}/review/frequency`,
+  `${base}/responsibility/delivery-group`
 ]
 
 describe('The manage pages for people who may not use them (UI-PAGES.md section 2, journeys 2 and 3 criterion 2)', () => {
@@ -117,7 +133,7 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
       stubRoles(roles)
       const browser = createBrowser(server)
 
-      for (const url of manageGets) {
+      for (const url of [...manageGets, ...assignRolesPages]) {
         const { response, $ } = await browser.get(url)
 
         expect(response.statusCode, url).toBe(statusCodes.notFound)
@@ -138,7 +154,7 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
     const browser = createBrowser(server)
     await browser.get('/privacy')
 
-    for (const url of managePosts) {
+    for (const url of [...managePosts, ...assignRolesPages]) {
       const valid = await browser.post(url, { titleName: 'x' })
       const changed = await browser.post(url, { unexpected: 'x' })
       const noToken = await browser.post(
@@ -153,6 +169,41 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
     }
     expect(callsExceptMe()).toHaveLength(0)
   })
+
+  test.each([
+    ['a data steward', ['DataSteward']],
+    [
+      'a catalogue administrator the API says cannot assign roles on the data asset',
+      ['Administrator']
+    ]
+  ])(
+    'Should show "Page not found" to %s on every page that changes who is responsible, on GET and POST, and send nothing to the API',
+    async (_who, roles) => {
+      stubRoles(roles)
+      const browser = createBrowser(server)
+      await browser.get('/privacy')
+
+      for (const url of assignRolesPages) {
+        const get = await browser.get(url)
+        const post = await browser.post(url, { revision: '3' })
+
+        expect(get.response.statusCode, url).toBe(statusCodes.notFound)
+        expect(post.response.statusCode, url).toBe(statusCodes.notFound)
+      }
+      expect(
+        backendRequests().filter(
+          (request) => request.method !== 'GET' && request.method !== 'POST'
+        )
+      ).toHaveLength(0)
+      expect(
+        backendRequests().filter(
+          (request) =>
+            request.method === 'POST' &&
+            new URL(request.url).pathname !== '/v1/me'
+        )
+      ).toHaveLength(0)
+    }
+  )
 
   test('Should show an administrator the manage pages of a data asset they manage, but not the page to create one', async () => {
     stubRoles(['Administrator'])

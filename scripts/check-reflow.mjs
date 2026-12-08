@@ -46,7 +46,20 @@ const pages = [
   'question-date-error.html',
   'question-two-dates-error.html',
   'question-keywords-error.html',
-  'question-conflict.html'
+  'question-conflict.html',
+  'responsibility-summary.html',
+  'responsibility-delivery-group.html',
+  'responsibility-add-owner.html',
+  'responsibility-add-steward.html',
+  'responsibility-add-custodian.html',
+  'responsibility-change-owner.html',
+  'responsibility-end-assignment.html',
+  'responsibility-end-custodian.html',
+  'responsibility-withdraw-assignment.html',
+  'responsibility-withdraw-custodian.html',
+  'responsibility-add-owner-error.html',
+  'responsibility-change-owner-error.html',
+  'responsibility-withdraw-error.html'
 ]
 const browsers = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
