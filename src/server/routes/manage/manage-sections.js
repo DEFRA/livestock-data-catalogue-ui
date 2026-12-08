@@ -7,6 +7,7 @@ import {
   classificationRows,
   statusRows
 } from './sections/describe-rows.js'
+import { informationAssetRows } from './information-asset/information-asset-rows.js'
 import { buildResponsibilityPage } from './responsibility/responsibility-view.js'
 import {
   buildDistributionsPage,
@@ -211,8 +212,13 @@ export const sections = [
     members: ['informationAsset'],
     attributes: [],
     relationships: ['informationAsset'],
-    isBuilt: false,
-    pullRequest: 'U18'
+    isBuilt: true,
+    pullRequest: 'U18',
+    summary: {
+      include: 'informationAsset',
+      listNames: ['securityClassifications'],
+      rows: informationAssetRows
+    }
   },
   {
     path: 'related-resources',

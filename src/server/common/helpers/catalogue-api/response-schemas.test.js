@@ -16,6 +16,7 @@ import {
   distributionChangedDocument,
   errorDocument,
   governanceChangedDocument,
+  informationAssetDocument,
   keywordDocument,
   listDocument,
   organisationDocument,
@@ -25,6 +26,7 @@ import {
   publicationChecksDocument,
   referenceListDocument,
   referenceValueDocument,
+  relationshipChangedDocument,
   removedFromDataAssetDocument,
   signedInUserDocument
 } from './response-schemas.js'
@@ -1002,5 +1004,47 @@ describe('#keywordDocument', () => {
 
   test('Should accept a keyword that is well formed', () => {
     expect(checkAgainst(keywordDocument, keyword()).isValid).toBe(true)
+  })
+})
+
+describe('#informationAssetDocument', () => {
+  test("Should accept the contract's example of an added information asset", () => {
+    const { body } = exampleResponse('/v1/information-assets', 'post', 201)
+
+    expect(checkAgainst(informationAssetDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['another type', (body) => (body.data.type = 'people')],
+    ['an ID that is not a GUID', (body) => (body.data.id = 'i1')],
+    ['no name', (body) => delete body.data.attributes.name],
+    ['no attributes', (body) => delete body.data.attributes]
+  ])('Should refuse an information asset with %s', (_name, change) => {
+    const { body } = exampleResponse('/v1/information-assets', 'post', 201)
+    change(body)
+
+    expect(checkAgainst(informationAssetDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#relationshipChangedDocument', () => {
+  const path = '/v1/data-assets/{dataAssetIdentifier}/data-asset-relationships'
+
+  test("Should accept the contract's example of an added relationship, which says whether the data asset went back to Draft", () => {
+    const { body } = exampleResponse(path, 'post', 201)
+
+    expect(checkAgainst(relationshipChangedDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['another type', (body) => (body.data.type = 'distributions')],
+    ['an ID that is not a GUID', (body) => (body.data.id = 'r1')],
+    ['no meta.returnedToDraft', (body) => delete body.meta.returnedToDraft],
+    ['no relationship', (body) => delete body.data]
+  ])('Should refuse a change with %s', (_name, change) => {
+    const { body } = exampleResponse(path, 'post', 201)
+    change(body)
+
+    expect(checkAgainst(relationshipChangedDocument, body).isValid).toBe(false)
   })
 })

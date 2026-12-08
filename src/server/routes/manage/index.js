@@ -7,6 +7,7 @@ import { isPageBuilt } from './manage-pages.js'
 import { overviewController } from './overview/overview-controller.js'
 import { previewController } from './preview/preview-controller.js'
 import { distributionQuestions } from './distributions/distribution-questions.js'
+import { informationAssetQuestions } from './information-asset/information-asset-questions.js'
 import { questions } from './questions/definitions/index.js'
 import { questionRoutes } from './questions/question-routes.js'
 import { responsibilityQuestions } from './responsibility/responsibility-questions.js'
@@ -23,13 +24,14 @@ const sectionRoutes = sections
   .map(sectionController)
 
 /**
- * The question pages that are built (UI-PAGES.md sections 5.5 to 5.7): the
+ * The question pages that are built (UI-PAGES.md sections 5.5 to 5.9): the
  * questions that the registry says are (manage-pages.js), for the same reason.
  */
 const questionPageRoutes = [
   ...questions,
   ...responsibilityQuestions,
-  ...distributionQuestions
+  ...distributionQuestions,
+  ...informationAssetQuestions
 ]
   .filter(({ path }) => isPageBuilt(path))
   .flatMap(questionRoutes)

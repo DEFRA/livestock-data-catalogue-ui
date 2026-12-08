@@ -149,7 +149,6 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
 
       for (const path of [
         'distributions',
-        'information-asset',
         'related-resources',
         'no-such-section'
       ]) {

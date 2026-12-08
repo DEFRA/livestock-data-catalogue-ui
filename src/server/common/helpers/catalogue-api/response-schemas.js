@@ -36,7 +36,9 @@ export {
   dataServiceDocument,
   distributionChangedDocument,
   governanceChangedDocument,
+  informationAssetDocument,
   keywordDocument,
+  relationshipChangedDocument,
   removedFromDataAssetDocument
 } from './change-schemas.js'
 export {

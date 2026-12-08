@@ -718,7 +718,7 @@ describe('A data asset overview (UI-PAGES.md section 5.3, journeys 2 and 3 crite
       expect(links.Review).toBe(`${base}/review`)
       expect(links['Who is responsible']).toBe(`${base}/responsibility`)
       expect(links.Distributions).toBe(`${base}/distributions`)
-      expect(links['Information asset']).toBeNull()
+      expect(links['Information asset']).toBe(`${base}/information-asset`)
       expect(links['Related resources']).toBeNull()
       expect(links['Check and publish']).toBeNull()
     })

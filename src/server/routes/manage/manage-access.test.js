@@ -47,7 +47,10 @@ const manageGets = [
   `${base}/dates/area`,
   `${base}/review/frequency`,
   `${base}/responsibility`,
-  `${base}/responsibility/delivery-group`
+  `${base}/responsibility/delivery-group`,
+  `${base}/information-asset`,
+  `${base}/information-asset/choose`,
+  `${base}/information-asset/add`
 ]
 // The pages that only a catalogue administrator may use, which the API also
 // has to say they can use for the data asset (`canAssignRoles`)
@@ -83,7 +86,9 @@ const managePosts = [
   `${base}/dates/coverage`,
   `${base}/dates/area`,
   `${base}/review/frequency`,
-  `${base}/responsibility/delivery-group`
+  `${base}/responsibility/delivery-group`,
+  `${base}/information-asset/choose`,
+  `${base}/information-asset/add`
 ]
 
 describe('The manage pages for people who may not use them (UI-PAGES.md section 2, journeys 2 and 3 criterion 2)', () => {
@@ -111,7 +116,9 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
         {
           [`GET ${dataAssetPath}`]: () => dataAssetAnswer(completeDocument()),
           [`GET ${checksPath}`]: () => checksAnswer(),
-          'GET /v1/people': () => listAnswer([], { path: '/v1/people' })
+          'GET /v1/people': () => listAnswer([], { path: '/v1/people' }),
+          'GET /v1/information-assets': () =>
+            listAnswer([], { path: '/v1/information-assets' })
         },
         { roles }
       )

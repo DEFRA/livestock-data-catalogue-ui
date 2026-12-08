@@ -122,7 +122,9 @@ export const managePages = [
     'distributions/{distributionId}/remove'
   ),
   // The information asset and related resources (sections 5.8 and 5.9)
-  ...page('U18', false, 'information-asset/choose', 'related-resources/add'),
+  ...page('U18', true, 'information-asset/choose', 'information-asset/add'),
+  // Related resources (section 5.9), switched on with their pages
+  ...page('U18', false, 'related-resources/add'),
   // Check and publish (sections 5.10 and 5.11)
   ...page('U19', false, 'publish', 'published'),
   // Record a review, and the actions that change the publication state
