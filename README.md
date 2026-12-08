@@ -271,6 +271,10 @@ To view them in your command line run:
 npm run
 ```
 
+`npm test` runs the tests with coverage. It fails if lines, statements, branches or functions drop below 90% (set in
+[vitest.config.js](./vitest.config.js)). Tests never listen on the service's real port: they use `server.inject`, or
+`PORT=0` when a server must start.
+
 ### Update dependencies
 
 To update dependencies use [npm-check-updates](https://github.com/raineorshine/npm-check-updates):

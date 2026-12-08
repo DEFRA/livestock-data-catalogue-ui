@@ -10,6 +10,9 @@ const fourHoursMs = 14400000
 const oneWeekMs = 604800000
 const minimumCookiePasswordLength = 32
 
+// The service's own name, used for its Redis key prefix and cookie name
+const serviceName = 'livestock-data-catalogue-ui'
+
 // Lets the service start locally without an App Registration. Sign-in cannot
 // complete with it, and production refuses to start without real values.
 const placeholderEntraId = '00000000-0000-0000-0000-000000000000'
@@ -74,7 +77,7 @@ export const config = convict({
   serviceName: {
     doc: 'Applications Service Name',
     format: String,
-    default: 'livestock-data-catalogue-ui'
+    default: serviceName
   },
   root: {
     doc: 'Project root',
@@ -212,7 +215,7 @@ export const config = convict({
     keyPrefix: {
       doc: 'Redis cache key prefix name used to isolate the cached results across multiple clients',
       format: String,
-      default: 'livestock-data-catalogue-ui:',
+      default: `${serviceName}:`,
       env: 'REDIS_KEY_PREFIX'
     },
     useSingleInstanceCache: {
@@ -318,7 +321,7 @@ export const config = convict({
     sessionCookieName: {
       doc: 'Name of the cookie that keeps a user signed in',
       format: String,
-      default: `${encodeURIComponent('livestock-data-catalogue-ui')}_auth`
+      default: `${encodeURIComponent(serviceName)}_auth`
     }
   }
 })

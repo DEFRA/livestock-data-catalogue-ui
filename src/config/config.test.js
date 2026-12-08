@@ -133,6 +133,16 @@ describe('#config authentication settings', () => {
       })
     })
 
+    test('names the service once, for its log name, Redis key prefix and sign-in cookie', async () => {
+      const config = await loadConfig()
+
+      expect(config.get('serviceName')).toBe('livestock-data-catalogue-ui')
+      expect(config.get('redis.keyPrefix')).toBe('livestock-data-catalogue-ui:')
+      expect(config.get('auth.sessionCookieName')).toBe(
+        'livestock-data-catalogue-ui_auth'
+      )
+    })
+
     test.each([
       ['ENTRA_TENANT_ID', 'contoso.example/../../evil', 'auth.tenantId'],
       ['ENTRA_CLIENT_ID', 'not-a-guid', 'auth.clientId'],
