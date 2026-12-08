@@ -339,7 +339,7 @@ describe('#dataAssetController', () => {
     test('Should not show Manage this data asset', async () => {
       const { $ } = await load()
 
-      expect($('a[href^="/manage/"]')).toHaveLength(0)
+      expect($('main a[href^="/manage/"]')).toHaveLength(0)
       expect(normalise($('main').text())).not.toContain(
         'Manage this data asset'
       )
@@ -1321,7 +1321,7 @@ describe('#dataAssetController', () => {
 
       const { $ } = await load()
 
-      expect($('a[href^="/manage/"]')).toHaveLength(0)
+      expect($('main a[href^="/manage/"]')).toHaveLength(0)
     })
 
     test('Should have no problems axe can find for a manager', async () => {
@@ -1393,7 +1393,7 @@ describe('#dataAssetController', () => {
         expect($('title').text()).toBe(notFoundTitle)
         expect(normalise($('h1').text())).toBe('Page not found')
         expect(response.payload).not.toContain('Example Animal Movements')
-        expect(response.payload).not.toContain('manage')
+        expect($('main').html()).not.toContain('manage')
         await expectNoAccessibilityViolations(response.payload)
       }
     )

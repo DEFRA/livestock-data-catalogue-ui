@@ -1,0 +1,71 @@
+{#
+  Your data assets (UI-PAGES.md section 5.1): the data assets the user manages,
+  one GOV.UK summary card for each, 10 to a page, with GOV.UK pagination. The
+  title in the card's heading links to the data asset's overview. A table with
+  the plan's 5 columns ran off a 320 px screen (WCAG 1.4.10, reflow): 571 px in
+  a 320 px frame. A summary list stacks its keys and values and breaks long
+  words, with no custom styles. Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">Your data assets</h1>
+
+      {% if createHref %}
+        {{ govukButton({
+          text: "Create a data asset",
+          href: createHref
+        }) }}
+      {% endif %}
+
+      {% if rows | length %}
+        <h2 class="govuk-heading-m">Data assets you manage</h2>
+
+        {% for row in rows %}
+          {% set titleLink %}<a class="govuk-link" href="{{ row.href }}">{{ row.title }}</a>{% endset %}
+          {% set stateTag %}{{ govukTag(row.stateTag) }}{% endset %}
+
+          {{ govukSummaryList({
+            card: {
+              title: {
+                html: titleLink,
+                headingLevel: 3
+              }
+            },
+            rows: [
+              {
+                key: { text: "Identifier" },
+                value: { text: row.identifier }
+              },
+              {
+                key: { text: "State" },
+                value: { html: stateTag }
+              },
+              {
+                key: { text: "Last changed" },
+                value: { text: row.lastChanged }
+              },
+              {
+                key: { text: "Next review" },
+                value: { text: row.nextReview }
+              }
+            ]
+          }) }}
+        {% endfor %}
+
+        {% if pagination %}
+          {{ govukPagination(pagination) }}
+        {% endif %}
+      {% else %}
+        <p class="govuk-body">You do not manage any data assets yet.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

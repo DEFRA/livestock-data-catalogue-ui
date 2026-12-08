@@ -158,5 +158,67 @@ describe('#buildNavigation', () => {
         expect(Object.keys(link).sort()).toEqual(['href', 'text'])
       }
     })
+
+    describe('Where the user is', () => {
+      function linksFor(path, roles = ['DataSteward', 'Administrator']) {
+        return buildNavigation({ ...signedInRequest(roles), path }, builtItems)
+      }
+
+      test('Should mark "Your data assets" as the current page on the list', () => {
+        expect(linksFor('/manage/data-assets')).toEqual([
+          dataAssets,
+          { ...yourDataAssets, current: true },
+          manage,
+          signOut
+        ])
+      })
+
+      test.each([
+        '/manage/data-assets/DA11111',
+        '/manage/data-assets/create',
+        '/manage/data-assets/DA11111/about'
+      ])('Should mark "Your data assets" as the section on %s', (path) => {
+        expect(linksFor(path)).toEqual([
+          dataAssets,
+          { ...yourDataAssets, active: true },
+          manage,
+          signOut
+        ])
+      })
+
+      test('Should mark "Data assets" and "Manage the catalogue" in the same way', () => {
+        expect(linksFor('/data-assets')[0]).toEqual({
+          ...dataAssets,
+          current: true
+        })
+        expect(linksFor('/data-assets/DA11111')[0]).toEqual({
+          ...dataAssets,
+          active: true
+        })
+        expect(linksFor('/admin/organisations')[2]).toEqual({
+          ...manage,
+          active: true
+        })
+      })
+
+      test('Should not mark a link for a path that only starts with the same letters', () => {
+        expect(linksFor('/manage/data-assets-old')).toEqual([
+          dataAssets,
+          yourDataAssets,
+          manage,
+          signOut
+        ])
+        expect(linksFor('/administrators')[2]).toEqual(manage)
+      })
+
+      test('Should mark nothing when the request has no path', () => {
+        expect(linksFor(undefined)).toEqual([
+          dataAssets,
+          yourDataAssets,
+          manage,
+          signOut
+        ])
+      })
+    })
   })
 })

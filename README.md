@@ -770,12 +770,13 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   node scripts/check-reflow.mjs
   ```
 
-  It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`, which does nothing
-  unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
+  It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js` and
+  `src/server/routes/manage/reflow-pages.test.js`, which do nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
   Result on 8 December 2026: `organisations.html`, `delivery-groups.html`, `delivery-group.html`,
   `delivery-group-form.html`, `people.html`, `reference-lists.html`, `reference-list.html`,
-  `reference-code-list.html` and `reference-value-form.html` each measured `content 320 px` in a frame with
-  `room 320 px`: fits.
+  `reference-code-list.html`, `reference-value-form.html`, `your-data-assets.html` and `create-a-data-asset.html` each
+  measured `content 320 px` in a frame with `room 320 px`: fits. The first version of `your-data-assets.html`, with the
+  plan's table of 5 columns, measured `content 571 px`: too wide, so it is a list of summary cards.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
@@ -796,6 +797,51 @@ questions, their words and their checks are in `organisation-fields.js`. The del
 - **Testing.** `createBrowser(server)` in `test-helpers/browser.js` keeps the session and CSRF cookies between requests, as
   a browser does (`get`, `post` and `submit`), and `administratorHandlers` in `test-helpers/admin.js` stubs the backend
   for a signed-in administrator. `captureLogs` records what a server logs, so a test can check no answer is in it.
+
+## Manage pages
+
+For data stewards and catalogue administrators (UI-PAGES.md section 5), under `/manage/data-assets`. "Your data assets" in
+the navigation leads to them, and shows as the current page on the list and as the active section on every page below
+it. A catalogue user sees "Page not found" on every one, for GET and POST, and a security event is logged (the API refuses
+them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). Which data assets a user manages is for the API
+to say: a page that reads a data asset checks `meta.permissions.canManage` and shows "Page not found" when it isn't true.
+
+| Page             | Address                      | Plan item | What it does                                                                                                     |
+| ---------------- | ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
+| Your data assets | `/manage/data-assets`        | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)        |
+| Create           | `/manage/data-assets/create` | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only |
+
+Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U15 to U21) add to it:
+
+- `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier) and `createOptions` give a route its
+  "who may use it" check (`requireManager` or `requireDataSteward`), its address and form checks and a bounded form size.
+  They are built on `restrictedRouteOptions` in `src/server/common/helpers/route-options.js`, which the administration
+  pages use too. A test fails if any route under `/manage/data-assets` has neither check.
+- `manage-paths.js`: `manageDataAssetAddress(identifier, ...segments)` builds every address, checking the identifier.
+- `manage-message.js`: the one-time message for the next page ("Data asset created. Its identifier is DA11111"), kept in
+  the server-side session, never in the address, so a reload or an edited address can't show a false banner.
+- `manage-refusal.js` and `refusal.njk`: the pages that explain a refusal (UI-PAGES.md section 5.18).
+- `manage-problem.js`: the problem page that says a save may not have been saved (UI-PAGES.md section 3.1).
+- `publication-state-tag.js`: the state tags. Green for Published, yellow for Deprecated, and grey for Draft and
+  Retired, never red (the interim decision of 8 December 2026, UI-DESIGN-REVIEW.md). This is a different colour for
+  Deprecated from the catalogue pages' grey tag, until the designer confirms the colours (UQ8).
+- `form.njk`: the page every manage form uses, with a back link, the error summary, a caption and heading, the
+  questions, the CSRF token and (for a change to a data asset) the revision. The questions are built by the
+  administration forms' helpers (`routes/admin/admin-field-view.js` and `admin-form.js`), which are used by a second
+  area now; they can move to `src/server/common/helpers/forms/` (as the plan's layout has it) when a third needs them.
+
+**Your data assets.** A GOV.UK summary card for each data asset (its title links to the overview; Identifier, State, Last
+changed and Next review follow), not the plan's table: the table with the plan's 5 columns measured 571 px wide in a 320
+px frame, so it would scroll sideways (WCAG 1.4.10, reflow). The cards fit, like the administration lists (see
+[Checking the tables at 320 px](#administration-pages)). "Create a data asset" shows only for the `DataSteward` role, so
+an administrator without it sees no button, and someone with both roles sees it.
+
+**Create a data asset.** For the `DataSteward` role only (an administrator without it sees "Page not found", for GET and
+POST). A data steward who isn't a registered person yet (no person in `GET /v1/me`) sees "You cannot create a data asset
+yet" with status 403, and the page makes no API call; so does one whom the API refuses with `PERSON_NOT_REGISTERED`.
+`IDENTIFIERS_EXHAUSTED` is "You cannot create a data asset". `TITLE_NAME_IN_USE` and `UNKNOWN_ORGANISATION` are field
+errors. A save the UI can't read the answer to says "Your data asset may not have been created. Check Your data assets
+before you try again." On success the user is sent to the new data asset's overview, with the success banner.
 
 ## Local Development
 

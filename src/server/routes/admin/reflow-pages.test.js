@@ -1,11 +1,15 @@
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
-import path from 'node:path'
+import { mkdirSync } from 'node:fs'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
 import { administratorHandlers } from '#/test-helpers/admin.js'
 import { createBrowser } from '#/test-helpers/browser.js'
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
+import {
+  builtStylesheet,
+  reflowOutDir as outDir,
+  writeReflowPage
+} from '#/test-helpers/reflow.js'
 import {
   deliveryGroupResource,
   deliveryGroupsPath,
@@ -25,26 +29,8 @@ import {
  * See "Checking the tables at 320 px" in the README.
  */
 
-const outDir = process.env.REFLOW_OUT_DIR
-const builtAssets = path.resolve('.public/assets')
 const longEmail =
   'a.very.long.first.name.and.surname@environment.example.gov.uk'
-
-function builtStylesheet() {
-  return readdirSync(builtAssets).find(
-    (file) => file.startsWith('applicationCss-') && file.endsWith('.css')
-  )
-}
-
-/** The page linked to the built stylesheet, with no script, so it is static */
-function asStaticPage(html) {
-  return html
-    .replace(
-      /<link href="[^"]*application\.scss" rel="stylesheet">/,
-      `<link href="${path.join(builtAssets, builtStylesheet())}" rel="stylesheet">`
-    )
-    .replace(/<script[^>]*><\/script>/g, '')
-}
 
 describe.skipIf(!outDir)(
   'The administration lists, for the 320 px check',
@@ -161,7 +147,7 @@ describe.skipIf(!outDir)(
         const { response } = await browser.get(url)
         // A page that failed would be measured too, and fit
         expect(response.statusCode, url).toBe(statusCodes.ok)
-        writeFileSync(path.join(outDir, file), asStaticPage(response.payload))
+        writeReflowPage(file, response)
       }
 
       expect(builtStylesheet()).toBeDefined()
