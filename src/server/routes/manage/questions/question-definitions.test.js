@@ -1,10 +1,15 @@
-import { materialMembers } from '#/server/common/content/material-members.js'
+import {
+  materialMembers,
+  savingSeenAtOnce,
+  savingTakesItOut
+} from '#/server/common/content/material-members.js'
 import { referenceLists } from '#/server/common/helpers/catalogue-api/reference-data.js'
 import { openApi } from '#/test-helpers/openapi.js'
 import { managePages } from '../manage-pages.js'
 import { sections } from '../manage-sections.js'
 import { kindOf } from './fields/field-kinds.js'
 import { questions } from './definitions/index.js'
+import { noticeFor } from './question-notice.js'
 
 /**
  * The question definitions (UI-PAGES.md section 5.5) agree with the registry of
@@ -129,6 +134,32 @@ describe('The question definitions', () => {
       expect([...attributeMembers, ...relationshipMembers], member).toContain(
         member
       )
+    }
+  })
+
+  test('Should warn on a published data asset exactly where the contract marks the answers x-material, and say it plainly where it does not (UD15)', () => {
+    const marked = new Set(
+      ['DataAssetAttributes', 'DataAssetRelationships'].flatMap((name) =>
+        Object.entries(openApi.components.schemas[name].properties)
+          .filter(([, schema]) => schema['x-material'] === true)
+          .map(([member]) => member)
+      )
+    )
+
+    for (const { fields: asked, path } of questions) {
+      const materialLabels = asked
+        .filter(({ member }) => marked.has(member))
+        .map(({ label, question }) => label ?? question)
+      const { warning, inset } = noticeFor('PUBLISHED', asked)
+
+      if (materialLabels.length === 0) {
+        expect(inset, path).toBe(savingSeenAtOnce)
+        expect(warning, path).toBeNull()
+      } else if (materialLabels.length === asked.length) {
+        expect(warning, path).toBe(savingTakesItOut)
+      } else {
+        expect(warning, path).toContain(`“${materialLabels[0]}”`)
+      }
     }
   })
 })

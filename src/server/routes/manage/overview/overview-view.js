@@ -172,7 +172,7 @@ export function buildOverviewPage({
   links,
   today,
   message,
-  draftAgain = null
+  draftAgain
 }) {
   const { data } = document
   const state = relatedId(data, 'publicationState')

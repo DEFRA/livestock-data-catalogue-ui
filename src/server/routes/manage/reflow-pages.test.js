@@ -4,6 +4,7 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
 import { createBrowser } from '#/test-helpers/browser.js'
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
+import { apiError } from '#/test-helpers/catalogue-stubs.js'
 import {
   checksAnswer,
   checksPath,
@@ -18,6 +19,12 @@ import {
   manageHandlers,
   publicationStatesAnswer
 } from '#/test-helpers/manage.js'
+import {
+  ids,
+  listAnswer,
+  organisationResource,
+  personResource
+} from '#/test-helpers/records.js'
 import {
   builtStylesheet,
   reflowOutDir,
@@ -38,6 +45,7 @@ const longWord =
 const states = ['DRAFT', 'PUBLISHED', 'DEPRECATED', 'RETIRED']
 // Identifiers have no 0, I or L
 const identifierEndings = 'ABCDEFGHJK'
+const questions = '/manage/data-assets/DA11115'
 
 describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
   let server
@@ -75,7 +83,30 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
             total: 120
           }),
         'GET /v1/publication-states': () => publicationStatesAnswer(),
+        'GET /v1/people': () =>
+          listAnswer(
+            [
+              personResource({
+                id: ids.person,
+                name: `${longTitle} Person`,
+                email: `${longWord}@example.gov.uk`
+              })
+            ],
+            {
+              path: '/v1/people',
+              extra: {
+                included: [
+                  organisationResource({
+                    id: ids.agency,
+                    name: `${longTitle} ${longWord}`
+                  })
+                ]
+              }
+            }
+          ),
         [`GET ${dataAssetPath}`]: () => dataAssetAnswer(document),
+        // A change someone else made first, for the page that says so
+        [`PATCH ${dataAssetPath}`]: () => apiError(412, 'REVISION_MISMATCH'),
         [`GET ${checksPath}`]: () => checksAnswer(newDraftChecks)
       })
     )
@@ -88,11 +119,51 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
       ['overview.html', '/manage/data-assets/DA11115'],
       ['preview.html', '/manage/data-assets/DA11115/preview'],
       ['section-summary.html', '/manage/data-assets/DA11115/about'],
-      ['review-summary.html', '/manage/data-assets/DA11115/review']
+      ['review-summary.html', '/manage/data-assets/DA11115/review'],
+      // The question pages, a published data asset's, so they have a warning
+      ['question-text.html', `${questions}/about/title`],
+      ['question-character-count.html', `${questions}/about/description`],
+      ['question-radios.html', `${questions}/about/type`],
+      ['question-people.html', `${questions}/access-and-provenance/creator`],
+      ['question-checkboxes.html', `${questions}/classification/categories`],
+      ['question-keywords.html', `${questions}/classification/keywords`],
+      ['question-date.html', `${questions}/dates/created`],
+      ['question-two-dates.html', `${questions}/dates/valid`],
+      ['question-number.html', `${questions}/review/frequency`]
     ]) {
       const { response } = await browser.get(url)
       // A page that failed would be measured too, and fit
       expect(response.statusCode, url).toBe(statusCodes.ok)
+      writeReflowPage(file, response)
+    }
+
+    // The pages with errors: the error summary, the messages and, for a
+    // change someone else made first, the title of its summary
+    for (const [file, path, fields] of [
+      [
+        'question-date-error.html',
+        'dates/created',
+        { 'creationDate-day': '31', 'creationDate-month': '4' }
+      ],
+      [
+        'question-two-dates-error.html',
+        'dates/valid',
+        { 'validToDate-day': '1', 'validToDate-year': '2026' }
+      ],
+      [
+        'question-keywords-error.html',
+        'classification/keywords',
+        { keywords: longWord.repeat(5) }
+      ],
+      // Someone else changed the title first: it says what it is now
+      ['question-conflict.html', 'about/title', { titleName: 'Another title' }]
+    ]) {
+      const { response } = await browser.submit(
+        `${questions}/${path}`,
+        `${questions}/${path}`,
+        { revision: '3', ...fields }
+      )
+      expect(response.statusCode, file).toBe(statusCodes.badRequest)
       writeReflowPage(file, response)
     }
 

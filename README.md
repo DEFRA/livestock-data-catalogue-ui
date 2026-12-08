@@ -777,7 +777,13 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   `reference-code-list.html`, `reference-value-form.html`, `your-data-assets.html`, `create-a-data-asset.html`,
   `overview.html`, `preview.html`, `section-summary.html` and `review-summary.html` each
   measured `content 320 px` in a frame with `room 320 px`: fits. The first version of `your-data-assets.html`, with the
-  plan's table of 5 columns, measured `content 571 px`: too wide, so it is a list of summary cards.
+  plan's table of 5 columns, measured `content 571 px`: too wide, so it is a list of summary cards. The question pages
+  of U15 (`question-text.html`, `question-character-count.html`, `question-radios.html`, `question-people.html`,
+  `question-checkboxes.html`, `question-keywords.html`, `question-date.html`, `question-two-dates.html`,
+  `question-number.html`, the pages with errors `question-date-error.html`, `question-two-dates-error.html` and
+  `question-keywords-error.html`, and `question-conflict.html` for a change someone else made first), with long names, a
+  long unbroken word and a published data asset's warning, each measured `content 320 px` in a frame with
+  `room 320 px`: fits.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
@@ -807,15 +813,16 @@ it. A catalogue user sees "Page not found" on every one, for GET and POST, and a
 them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). Which data assets a user manages is for the API
 to say: a page that reads a data asset checks `meta.permissions.canManage` and shows "Page not found" when it isn't true.
 
-| Page             | Address                                      | Plan item | What it does                                                                                                                                     |
-| ---------------- | -------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Your data assets | `/manage/data-assets`                        | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                        |
-| Create           | `/manage/data-assets/create`                 | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                 |
-| Overview         | `/manage/data-assets/{identifier}`           | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state     |
-| Section summary  | `/manage/data-assets/{identifier}/{section}` | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it |
-| Preview          | `/manage/data-assets/{identifier}/preview`   | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                   |
+| Page             | Address                                                 | Plan item | What it does                                                                                                                                     |
+| ---------------- | ------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your data assets | `/manage/data-assets`                                   | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                        |
+| Create           | `/manage/data-assets/create`                            | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                 |
+| Overview         | `/manage/data-assets/{identifier}`                      | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state     |
+| Section summary  | `/manage/data-assets/{identifier}/{section}`            | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it |
+| Preview          | `/manage/data-assets/{identifier}/preview`              | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                   |
+| Questions        | `/manage/data-assets/{identifier}/{section}/{question}` | U15       | The 19 pages that ask what describes a data asset (`about/title` to `review/frequency`), each saved by `PATCH` with the revision check           |
 
-Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U15 to U21) add to it:
+Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U16 to U21) add to it:
 
 - `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
   only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
@@ -837,6 +844,17 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   builds the page and the warning, and `section-controller.js` makes a route for each section that is built.
 - `preview/`: the preview is the catalogue page's own rendering (`data-assets/data-asset-page.js` reads and builds it for
   both), so the two can't differ.
+- `questions/`: the question pages of U15 (below). `definitions/` has one definition for each page, in a file for each
+  group (`about-questions.js`, `classification-questions.js`, `status-questions.js`, `access-questions.js`,
+  `dates-questions.js` and `review-questions.js`), and `question-helpers.js` has the words they share.
+  `fields/` has one file for each kind of question (`text-field.js`, `choice-field.js`, `date-field.js`,
+  `keywords-field.js` and `frequency-field.js`, with `date-answer.js` reading a typed date), all with the same functions
+  (listed in `field-kinds.js`). `question-routes.js` makes the GET and POST of a definition, and the rest is what it
+  uses: `question-context.js` (reads the data asset and its revision, and what the questions offer),
+  `question-answers.js` (the form's rules, the answers, the document to send, where the API's errors are shown),
+  `question-view.js`, `question-notice.js` (the warning or inset), `question-address.js` (where it leads) and
+  `question-failures.js` (the retired and "must stay complete" refusals, and a change someone else made first). The
+  reasons are in [ADR 0008](docs/adr/0008-question-pages-are-definitions.md).
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
   a warning. A test compares them with the `x-material` members in the pinned contract.
 - `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier) and `createOptions` give a route its
@@ -901,6 +919,60 @@ as "Page not found" (every other section treats that code as a defect in the UI)
 the data asset's managers in every state, with a notification banner: "This is a preview. Catalogue users cannot see draft
 or retired data assets." and "Return to [title]". Related data assets are filtered as there. The catalogue page itself is
 still "Page not found" for a draft or retired data asset.
+
+**The question pages (U15, UI-PAGES.md section 5.5).** Each reads `GET /v1/data-assets/{identifier}` (with
+`include=keywords` for the keywords) for the saved answer and the revision (the ETag), shows the question as the page's
+heading with the data asset's title as the caption, and saves with `PATCH /v1/data-assets/{identifier}` and the revision
+the page was opened at as `If-Match` (hidden field `revision`), so a change someone else made first is never lost. Only
+the members the page asks are sent. A POST reads the data asset first, so a user who doesn't manage it gets "Page not
+found" and a retired one gets "You cannot change [title]" (409); a retired data asset's page is "Page not found" when
+opened. What each page does:
+
+- **What saving will do** (UD15, `question-notice.js`). On a published data asset a page whose every answer is material
+  warns ("Saving a change will take this data asset out of the catalogue until you publish it again."); a page with both
+  kinds names the material ones (`dates/valid`: "Changing your answer to “Valid from” …"); one with none (version,
+  period, area, review frequency), and any page of a deprecated data asset, says "Catalogue users will see this change as
+  soon as you save it." A draft says nothing. The UI's copy of the material members only chooses these words; the API
+  decides, and says so in `meta.returnedToDraft`.
+- **The "draft again" banner.** When `meta.returnedToDraft` is true, the page that the save leads to (the section
+  summary or the overview) shows "[title] is a draft again. Catalogue users cannot see it until you publish it again."
+  once, from the server-side session (`manage-message.js`), never from the address.
+- **Returning to "Check before you publish".** `?return=publish` is kept in a hidden field, accepts only that value
+  (anything else is "Page not found" for the page, and a changed form for the save) and, after saving, leads to
+  `/publish` when that page is built (U19), otherwise to the section summary.
+- **Answers.** Text is trimmed and its `\r\n` made `\n`, as the API counts it; a blank optional answer is sent as `null`,
+  which removes it. A blank required one, an answer that is too long, and one not in what the page offered (an
+  allow-list: the reference list, or every registered person read to the end of its pages, UD24) are errors the page
+  words itself, found all at once, with the answers kept. A form with a field the page doesn't have, a list where text is
+  expected, or a revision that isn't a whole number is the problem page with status 400 and a security event, and
+  nothing is sent.
+- **Dates** are typed in the GOV.UK Date input (`date-answer.js`): a month can be a number or a name (`Nov`,
+  `November`), and the messages are the Dates pattern's ("Enter [date name]", "[Date name] must include a month",
+  "[Date name] must be a real date", "Year must include 4 numbers"), marking only the boxes at fault, or all 3 when each
+  is fine but the date isn't (31 April). The summary links to the first box. A date out of order with one on another
+  page (`DATE_ORDER`, 422) says which, read from the data asset as it is now (`date-order-messages.js`).
+- **Keywords** (`keywords-field.js`): one for each line; blank lines and a repeat in another case are ignored; more than
+  30, or one of more than 200 characters, is refused ("Enter 30 keywords or fewer"), and so is an answer of more than
+  6,060 characters before it is split. Each is found or added with `POST /v1/keywords` at the same time (in English, the
+  API's default; 30 is within its limit of 120 a minute), then the IDs are saved. A keyword stays in the shared list
+  even if the save fails. A form of more than 16 KB is refused by the route (the 12,000 keywords of REG-AC-023).
+- **Review frequency** (`frequency-field.js`) ignores spaces, commas and a typed "month" or "months", and refuses what
+  isn't a whole number; whether it is from 1 to 120 is for the API, whose `REVIEW_FREQUENCY_TOO_LOW` and
+  `REVIEW_FREQUENCY_TOO_HIGH` are shown on the field.
+- **API errors.** A field code with a `source.pointer` (including a 404 `UNKNOWN_CODE` or `CHOOSE_REGISTERED_PERSON`) is
+  an error on that field, with the page's words; `DEPRECATED_MUST_STAY_COMPLETE`, which names no member of the request,
+  is on the page's first question; `RETIRED_IS_READ_ONLY` is the refusal page; `FORBIDDEN` and `NOT_FOUND` are "Page not
+  found"; a code the page never causes (`UNKNOWN_MEMBER`, `USE_PUBLISH`, …) is the problem page, logged as a defect.
+  A save the UI can't read the answer to says "Your answer may not have been saved. Return to [title] and check it
+  before you try again."
+- **412.** The page is shown again with status 400, the user's answers kept and the new revision. The data asset is read
+  again, and each question whose saved answer differs gets "Someone else changed this to [the saved answer]. Check your
+  answer, then save it again" (or "removed this"), with the error summary "Someone else changed this data asset after you
+  opened this page" linking to each, or to the first question if none differs. A saved choice is named, not its code,
+  and saved keywords in another language are marked with `lang` (WCAG 3.1.2). The wording is for the designer (UQ8).
+- **Welsh keywords** (and Scottish Gaelic or Irish) are marked with `lang="cy"` (`gd`, `ga`) wherever they are shown as
+  words: on the section summary, the catalogue page and the 412 message. In the keywords box they are text the user
+  edits, which a `lang` attribute can't mark word by word.
 
 **The CSRF token check on restricted pages.** A user who may not use a restricted page (an administration page, or a
 manage page) sees "Page not found" for a post with no CSRF token too, not a 403 that would say the page exists. It fails

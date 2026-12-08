@@ -96,9 +96,24 @@ async function saveAnswers({ request, question, context, answers }) {
 }
 
 /**
+ * The page again with errors, status 400, and what the user typed kept. It
+ * carries the revision the page was opened at, unless the data asset has a
+ * newer one (a change someone else made first).
+ */
+function errorsPage({ h, request, makeView }, context, formErrors, revision) {
+  const view = makeView(context, {
+    values: request.payload,
+    formErrors,
+    revision: revision ?? Number(request.payload.revision)
+  })
+  return showForm(h, view, true)
+}
+
+/**
  * The page again, because someone else changed the data asset first (412).
  */
-async function conflictPage({ request, h, question, context, makeView }) {
+async function conflictPage(failure) {
+  const { request, question, context } = failure
   const { document, revision } = await readDataAsset(
     request.catalogueApi,
     context.identifier,
@@ -116,11 +131,7 @@ async function conflictPage({ request, h, question, context, makeView }) {
     fresh
   })
 
-  return showForm(
-    h,
-    makeView(fresh, { values: request.payload, formErrors, revision }),
-    true
-  )
+  return errorsPage(failure, fresh, formErrors, revision)
 }
 
 /**
@@ -130,7 +141,7 @@ async function conflictPage({ request, h, question, context, makeView }) {
  * defect in the UI (UD7).
  */
 async function refusedPage(failure) {
-  const { error, request, h, question, context, answers, makeView } = failure
+  const { error, request, h, question, context, answers } = failure
   if (!(error instanceof CatalogueApiError)) {
     throw error
   }
@@ -146,12 +157,7 @@ async function refusedPage(failure) {
     ? mustStayCompleteErrors(question)
     : formErrorsFrom(error, apiFieldsOf(question, context.data, answers))
   if (formErrors) {
-    const view = makeView(context, {
-      values: request.payload,
-      formErrors,
-      revision: Number(request.payload.revision)
-    })
-    return showForm(h, view, true)
+    return errorsPage(failure, context, formErrors)
   }
   if (mayHaveSaved(error)) {
     return mayNotHaveSavedPage(
@@ -190,63 +196,60 @@ function pageRoute(question, path) {
   }
 }
 
+/**
+ * Where a save leads, after leaving the "draft again" notice for the page when
+ * the API says the change sent a published data asset back to Draft.
+ */
+function finishSave({ request, h, question, context }, saved) {
+  if (saved.body.meta.returnedToDraft) {
+    rememberDraftAgain(request, saved.body.data.attributes.titleName)
+  }
+
+  const { identifier } = context
+  return redirectTo(
+    h,
+    leadsTo({
+      identifier,
+      question,
+      returnTo: request.payload.return,
+      links: linksFor(identifier)
+    })
+  )
+}
+
+async function saveQuestion(question, request, h) {
+  const context = await readQuestionContext(request, question)
+  if (context.state === publicationStates.retired) {
+    return retiredPage(h, context)
+  }
+
+  const makeView = viewMaker(request, question, request.payload.return)
+  const page = { request, h, question, context, makeView }
+  const { answers, formErrors } = checkAnswers(
+    question,
+    request.payload,
+    context.choices
+  )
+  if (formErrors) {
+    return errorsPage(page, context, formErrors)
+  }
+
+  let saved
+  try {
+    saved = await saveAnswers({ request, question, context, answers })
+  } catch (error) {
+    return refusedPage({ ...page, error, answers })
+  }
+
+  return finishSave(page, saved)
+}
+
 function saveRoute(question, path) {
   return {
     method: 'POST',
     path,
     options: dataAssetOptions({ form: formRulesOf(question) }),
-    async handler(request, h) {
-      const context = await readQuestionContext(request, question)
-      if (context.state === publicationStates.retired) {
-        return retiredPage(h, context)
-      }
-
-      const { identifier } = context
-      const returnTo = request.payload.return
-      const makeView = viewMaker(request, question, returnTo)
-      const { answers, formErrors } = checkAnswers(
-        question,
-        request.payload,
-        context.choices
-      )
-      if (formErrors) {
-        const revision = Number(request.payload.revision)
-        const view = makeView(context, {
-          values: request.payload,
-          formErrors,
-          revision
-        })
-        return showForm(h, view, true)
-      }
-
-      let saved
-      try {
-        saved = await saveAnswers({ request, question, context, answers })
-      } catch (error) {
-        return refusedPage({
-          error,
-          request,
-          h,
-          question,
-          context,
-          answers,
-          makeView
-        })
-      }
-
-      if (saved.body.meta.returnedToDraft) {
-        rememberDraftAgain(request, saved.body.data.attributes.titleName)
-      }
-      return redirectTo(
-        h,
-        leadsTo({
-          identifier,
-          question,
-          returnTo,
-          links: linksFor(identifier)
-        })
-      )
-    }
+    handler: (request, h) => saveQuestion(question, request, h)
   }
 }
 

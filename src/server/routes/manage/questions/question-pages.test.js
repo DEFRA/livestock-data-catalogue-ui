@@ -368,6 +368,18 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
       expect(state.sent.document.data.attributes.titleName).toBe('Spaced Out')
     })
 
+    test('Should let a deprecated data asset be changed, sending nothing about its state, as it stays deprecated (journeys 2 and 3 criterion 16, MNT-AC-055)', async () => {
+      const state = stubQuestionApi({ document: documentIn('DEPRECATED') })
+
+      const { response } = await save({ titleName: 'Another' })
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(aboutAddress)
+      expect(JSON.stringify(state.sent.document)).not.toContain(
+        'publicationState'
+      )
+    })
+
     test("Should normalise a browser's line breaks to \\n, as the API counts them (REG-AC-042)", async () => {
       const state = stubQuestionApi()
 

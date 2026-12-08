@@ -66,7 +66,7 @@ export function buildSectionPage({
   names,
   links,
   message,
-  draftAgain = null
+  draftAgain
 }) {
   const { data } = document
   const spec = section.summary

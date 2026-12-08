@@ -6,22 +6,31 @@ import { chooseMessages, singleQuestion } from './question-helpers.js'
  */
 
 const section = 'classification'
-const selectAll = 'Select all that apply'
+
+/**
+ * Ticked from a list that has the same name as the member it saves (a code is
+ * the ID of a value).
+ * @param {string} name - `categories` or `jurisdictions`
+ * @param {string} message - for none ticked, and a code that isn't in the list
+ */
+function checkboxesField(name, message) {
+  return {
+    type: 'checkboxes',
+    id: name,
+    member: name,
+    list: name,
+    resourceType: name,
+    hint: 'Select all that apply',
+    messages: chooseMessages(message)
+  }
+}
 
 export const classificationQuestions = [
   singleQuestion({
     path: 'classification/categories',
     section,
     heading: 'Which categories describe this data asset?',
-    field: {
-      type: 'checkboxes',
-      id: 'categories',
-      member: 'categories',
-      list: 'categories',
-      resourceType: 'categories',
-      hint: selectAll,
-      messages: chooseMessages('Select at least one category')
-    }
+    field: checkboxesField('categories', 'Select at least one category')
   }),
   singleQuestion({
     path: 'classification/keywords',
@@ -53,14 +62,6 @@ export const classificationQuestions = [
     path: 'classification/jurisdictions',
     section,
     heading: 'Where does this data asset apply?',
-    field: {
-      type: 'checkboxes',
-      id: 'jurisdictions',
-      member: 'jurisdictions',
-      list: 'jurisdictions',
-      resourceType: 'jurisdictions',
-      hint: selectAll,
-      messages: chooseMessages('Select at least one jurisdiction')
-    }
+    field: checkboxesField('jurisdictions', 'Select at least one jurisdiction')
   })
 ]
