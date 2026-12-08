@@ -273,6 +273,20 @@ The pages say what to do and link to Report a problem. They never show a stack t
 the status number. A server error is logged at `error` with its stack, and a refused request is logged at `warn` with
 only its status. Tests check each page's title, heading and wording, that no details reach a page, and axe.
 
+## Security headers
+
+Every response, including error pages, redirects, files and the health check, sends:
+
+- `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY`, from hapi's route
+  security options in `src/server/server.js`
+- `Referrer-Policy: no-referrer`, so no address (and no search words in it) goes to another site
+- no `X-XSS-Protection` header (`xss: false`), because browsers have removed that feature and it can add flaws
+- `Permissions-Policy`, which turns off the browser features the service doesn't use (camera, microphone, geolocation,
+  payment, USB and the others listed in `src/server/plugins/security-headers.js`)
+- `X-Robots-Tag: noindex, nofollow`, because the service is for signed-in staff and has nothing to index
+- a `Content-Security-Policy` (`src/server/plugins/content-security-policy.js`) that allows only this service's own
+  scripts, styles, images, fonts and connections: `connect-src` is `'self'` only, with no `wss` and no `data:`
+
 ## Branding and page layout
 
 The catalogue is a Defra staff service that isn't on GOV.UK, so it follows

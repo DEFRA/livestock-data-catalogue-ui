@@ -57,7 +57,7 @@ describe('#contentSecurityPolicy', () => {
 
     expect(policy.split(';')).toEqual([
       "base-uri 'self'",
-      "connect-src 'self' wss data:",
+      "connect-src 'self'",
       "default-src 'self'",
       "font-src 'self' data:",
       "form-action 'self'",
@@ -70,6 +70,16 @@ describe('#contentSecurityPolicy', () => {
       "style-src 'self' 'nonce-RANDOM'",
       "worker-src 'self'"
     ])
+  })
+
+  test('Should only let the page connect back to the service: no wss and no data: connections', async () => {
+    const resp = await server.inject({ method: 'GET', url: '/' })
+    const connectSources = resp.headers['content-security-policy']
+      .split(';')
+      .find((directive) => directive.startsWith('connect-src'))
+
+    expect(connectSources).toBe("connect-src 'self'")
+    expect(connectSources).not.toMatch(/wss|data:|\*/)
   })
 
   test('Should only let a page set its base address to the service itself', async () => {

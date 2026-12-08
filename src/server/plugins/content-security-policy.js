@@ -9,7 +9,7 @@ const contentSecurityPolicy = {
   options: {
     defaultSrc: ['self'],
     baseUri: ['self'],
-    connectSrc: ['self', 'wss', 'data:'],
+    connectSrc: ['self'],
     imgSrc: ['self', 'data:'],
     mediaSrc: ['self'],
     fontSrc: ['self', 'data:'],
