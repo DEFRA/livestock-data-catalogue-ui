@@ -33,6 +33,11 @@ const maxAgePrefix = 'max-age='
 
 // One entry for each list, so the cache can never hold more than 16 lists
 const cache = new Map()
+// The fetch each list has under way, so users who arrive together share it
+const inFlight = new Map()
+// Goes up whenever a list is dropped, so a fetch that started before the drop
+// can't put its out-of-date list back
+let generation = 0
 
 /**
  * How long the API says a list may be kept, in seconds. Only a `public`
@@ -62,9 +67,48 @@ function readValues(body) {
   )
 }
 
+async function fetchAndKeep(client, name) {
+  const startedIn = generation
+  const { body, cacheControl } = await client.get(referenceLists[name], {
+    schema: referenceListDocument
+  })
+  const values = readValues(body)
+
+  const seconds = Math.min(
+    config.get('referenceData.cacheSeconds'),
+    maxAgeSeconds(cacheControl)
+  )
+  if (seconds > 0 && startedIn === generation) {
+    cache.set(name, {
+      values,
+      expiresAt: Date.now() + seconds * millisecondsInSecond
+    })
+  }
+
+  return values
+}
+
+async function fetchShared(client, name) {
+  const pending = fetchAndKeep(client, name)
+  inFlight.set(name, pending)
+  try {
+    return await pending
+  } finally {
+    // Not deleted if a drop has already cleared it, or another fetch replaced it
+    if (inFlight.get(name) === pending) {
+      inFlight.delete(name)
+    }
+  }
+}
+
 /**
  * A reference list: each value with its `id` (its code), `name` and the other
  * attributes. The same frozen list is given to every caller.
+ *
+ * Users who ask for a list that isn't kept share one fetch, so a cold start or
+ * an expiry makes one call, not one for each user. The fetch uses the token of
+ * whoever asked first, so a user who shared it and saw it fail makes their own
+ * call with their own token: one user's refused token is never another's error.
  * @param {ReturnType<import('./client.js').createCatalogueApiClient>} client
  * @param {keyof typeof referenceLists} name - for example domains
  * @returns {Promise<readonly object[]>}
@@ -79,25 +123,17 @@ export async function getReferenceList(client, name) {
     return cached.values
   }
 
-  // Two requests at the same moment can both fetch the list. The result is the
-  // same for both, so that costs one extra call, not a wrong answer
-  const { body, cacheControl } = await client.get(referenceLists[name], {
-    schema: referenceListDocument
-  })
-  const values = readValues(body)
-
-  const seconds = Math.min(
-    config.get('referenceData.cacheSeconds'),
-    maxAgeSeconds(cacheControl)
-  )
-  if (seconds > 0) {
-    cache.set(name, {
-      values,
-      expiresAt: Date.now() + seconds * millisecondsInSecond
-    })
+  const pending = inFlight.get(name)
+  if (pending) {
+    try {
+      return await pending
+    } catch {
+      // The failure may be the first user's (their token, their timeout), so
+      // this user asks for themselves
+    }
   }
 
-  return values
+  return fetchShared(client, name)
 }
 
 /**
@@ -106,12 +142,16 @@ export async function getReferenceList(client, name) {
  * @param {keyof typeof referenceLists} name
  */
 export function dropReferenceList(name) {
+  generation += 1
   cache.delete(name)
+  inFlight.delete(name)
 }
 
 /**
  * Empties the cache. For tests.
  */
 export function clearReferenceDataCache() {
+  generation += 1
   cache.clear()
+  inFlight.clear()
 }

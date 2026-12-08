@@ -1,7 +1,11 @@
 import { vi } from 'vitest'
 
 import { config } from '#/config/config.js'
-import { exampleResponse, hasOperation } from '#/test-helpers/openapi.js'
+import {
+  asFetchResponse,
+  exampleResponse,
+  hasOperation
+} from '#/test-helpers/openapi.js'
 import {
   backendRequests,
   fetchMock,
@@ -30,6 +34,15 @@ function domainsAnswer(cacheControl = 'public, max-age=300') {
 
 function stubDomains(cacheControl) {
   stubBackend({ 'GET /v1/domains': () => domainsAnswer(cacheControl) })
+}
+
+function errorAnswerOf(status, code) {
+  return [
+    JSON.stringify({
+      errors: [{ status: String(status), ...(code ? { code } : {}) }]
+    }),
+    { status }
+  ]
 }
 
 function setCacheSeconds(seconds) {
@@ -215,6 +228,153 @@ describe('#getReferenceList', () => {
     await expect(
       getReferenceList(clientFor(), 'domains')
     ).rejects.toMatchObject({ kind: errorKinds.invalidResponse })
+  })
+
+  describe('When users ask for a list that is not kept at the same moment', () => {
+    /** A backend that answers each call only when the test lets it */
+    function gatedBackend(path = '/v1/domains') {
+      const gates = []
+      stubBackend({
+        [`GET ${path}`]: (request) =>
+          new Promise((resolve) => {
+            gates.push({
+              token: request.headers.get('authorization'),
+              open: (answer) => resolve(answer)
+            })
+          })
+      })
+      return gates
+    }
+
+    async function settle() {
+      await vi.advanceTimersByTimeAsync(0)
+    }
+
+    test('Should share one fetch, so a cold start makes one call and not one for each user', async () => {
+      const gates = gatedBackend()
+
+      const calls = [1, 2, 3].map((user) =>
+        getReferenceList(clientFor(`fake-token-${user}`), 'domains')
+      )
+      await settle()
+      gates[0].open(domainsAnswer())
+      const results = await Promise.all(calls)
+
+      expect(gates).toHaveLength(1)
+      expect(results[1]).toBe(results[0])
+      expect(results[2]).toBe(results[0])
+      expect(backendRequests()).toHaveLength(1)
+    })
+
+    test('Should keep the shared answer for the next callers', async () => {
+      const gates = gatedBackend()
+
+      const first = getReferenceList(clientFor(), 'domains')
+      await settle()
+      gates[0].open(domainsAnswer())
+      await first
+      await getReferenceList(clientFor(), 'domains')
+
+      expect(backendRequests()).toHaveLength(1)
+    })
+
+    test('Should not share a fetch between different lists', async () => {
+      const gates = []
+      const gated = (path) => () =>
+        new Promise((resolve) => {
+          gates.push({ path, open: resolve })
+        })
+      stubBackend({
+        'GET /v1/domains': gated('/v1/domains'),
+        'GET /v1/licences': gated('/v1/licences')
+      })
+
+      const domains = getReferenceList(clientFor(), 'domains')
+      const licences = getReferenceList(clientFor(), 'licences')
+      await settle()
+      const [domainsGate, licencesGate] = gates
+      licencesGate.open(
+        asFetchResponse(exampleResponse('/v1/licences', 'get', 200))
+      )
+      domainsGate.open(domainsAnswer())
+
+      expect(gates.map(({ path }) => path)).toEqual([
+        '/v1/domains',
+        '/v1/licences'
+      ])
+      expect((await licences)[0].id).toBe('OGL')
+      expect((await domains)[0].id).toBe('ANIMAL')
+    })
+
+    test('Should let a user whose fetch failed try again, and not keep the failure', async () => {
+      const gates = gatedBackend()
+
+      const first = getReferenceList(clientFor('fake-token-one'), 'domains')
+      await settle()
+      gates[0].open(errorAnswerOf(500, 'UNEXPECTED'))
+
+      await expect(first).rejects.toMatchObject({
+        kind: errorKinds.unavailable
+      })
+      stubDomains()
+      await getReferenceList(clientFor('fake-token-two'), 'domains')
+
+      // The stub was replaced, so this counts the second user's own call
+      expect(backendRequests()).toHaveLength(1)
+    })
+
+    test("Should never give one user another user's refused token: a user who shared a failed fetch asks again with their own token", async () => {
+      const gates = gatedBackend()
+
+      const first = getReferenceList(clientFor('fake-token-one'), 'domains')
+      const second = getReferenceList(clientFor('fake-token-two'), 'domains')
+      await settle()
+      gates[0].open(errorAnswerOf(401))
+      await expect(first).rejects.toMatchObject({ kind: errorKinds.signIn })
+      await settle()
+
+      expect(gates).toHaveLength(2)
+      expect(gates[1].token).toBe('Bearer fake-token-two')
+      gates[1].open(domainsAnswer())
+      await expect(second).resolves.toHaveLength(2)
+    })
+
+    test('Should not reuse a fetch that was started before the list was dropped, or keep its answer', async () => {
+      const gates = gatedBackend()
+
+      const stale = getReferenceList(clientFor(), 'domains')
+      await settle()
+      dropReferenceList('domains')
+      const fresh = getReferenceList(clientFor(), 'domains')
+      await settle()
+
+      expect(gates).toHaveLength(2)
+      gates[1].open(domainsAnswer())
+      await fresh
+      gates[0].open(domainsAnswer())
+      await stale
+
+      // Only the fetch started after the drop is kept
+      await getReferenceList(clientFor(), 'domains')
+      expect(gates).toHaveLength(2)
+    })
+
+    test('Should not keep an answer fetched before a drop when nothing newer was kept', async () => {
+      const gates = gatedBackend()
+
+      const stale = getReferenceList(clientFor(), 'domains')
+      await settle()
+      dropReferenceList('domains')
+      gates[0].open(domainsAnswer())
+      await stale
+
+      const next = getReferenceList(clientFor(), 'domains')
+      await settle()
+
+      expect(gates).toHaveLength(2)
+      gates[1].open(domainsAnswer())
+      await next
+    })
   })
 
   test('Should give a list that nobody can change, because every user shares it', async () => {

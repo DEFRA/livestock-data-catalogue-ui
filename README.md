@@ -483,7 +483,7 @@ try {
 - `getReferenceList(client, 'domains')` gives one of the 16 reference lists. A list is kept for
   `REFERENCE_DATA_CACHE_SECONDS` (5 minutes) in each instance's memory, shared by every user, and for no longer than the
   API's `Cache-Control: public, max-age=300` allows. It is not kept in Redis, which CDP frontends use for short-lived
-  session state only, and the lists hold no personal data. `dropReferenceList(name)` drops a list from this instance after
+  session state only, and the lists hold no personal data. Users who ask for a list that isn't kept at the same moment share one fetch; a user who saw the shared fetch fail asks again with their own token, so one user's refused token is never another's error. `dropReferenceList(name)` drops a list from this instance after
   an administrator adds a value, and other instances show it within 5 minutes.
 
 ### The navigation and the user's capabilities
