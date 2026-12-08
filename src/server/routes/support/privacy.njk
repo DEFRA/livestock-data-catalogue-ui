@@ -63,6 +63,18 @@
 
       <p class="govuk-body">To ask for a correction, email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>. Names and email addresses come from Microsoft Entra ID, so a correction may also need to be made there.</p>
 
+      <h2 class="govuk-heading-m">Information about the people an administrator registers</h2>
+
+      <p class="govuk-body">A catalogue administrator registers Defra staff, so that the catalogue can name them as responsible for a data asset. This section is about the administrators who do it, and the staff they register.</p>
+
+      <p class="govuk-body">What an administrator types and sees: to find someone, the administrator types part of their name. This service sends it to the catalogue system, which searches Microsoft Entra ID. It is sent in the body of a request, never in a web address, so the platform’s logs of addresses do not hold it. The administrator then sees the name and email address of each person found, and chooses one. The list of registered people shows each person’s name, email address and organisation to catalogue administrators.</p>
+
+      <p class="govuk-body">What this service keeps: the name typed, and the name, email address and object ID of each person found, are kept on our servers in the administrator’s session until the administrator chooses one of them. Then only the chosen person’s name and object ID are kept, and the rest are deleted. They are kept until the person is registered, the administrator starts a new search, or the session ends, which is at most {{ sessionKeptFor }} after the administrator last uses the service. They are deleted when the administrator signs out. The name of the person who has just been registered is kept until the confirmation page has been shown once. Our own logs do not hold them.</p>
+
+      <p class="govuk-body">What the catalogue system stores: only the person’s object ID and their organisation. It reads their name and email address from Microsoft Entra ID when they are needed, and does not store them.</p>
+
+      <p class="govuk-body">Registering a person is an action by an administrator: the person does not have to do anything. If they have questions about it, they can email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>.</p>
+
       <h2 class="govuk-heading-m">Why we can use your information</h2>
 
       <p class="govuk-body">The lawful basis is public task, which is Article 6(1)(e) of the UK GDPR. We need your information to run this service, which Defra provides for its staff as part of its work as a government department.</p>

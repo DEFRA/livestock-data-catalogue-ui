@@ -8,8 +8,13 @@ import {
   checkAgainst,
   dataAssetDocument,
   dataAssetListDocument,
+  directoryUserListDocument,
   errorDocument,
   listDocument,
+  organisationDocument,
+  organisationListDocument,
+  personDocument,
+  personListDocument,
   referenceListDocument,
   signedInUserDocument
 } from './response-schemas.js'
@@ -492,5 +497,166 @@ describe('#checkAgainst', () => {
     expect(checkAgainst(signedInUserDocument, 'text').problems).toEqual([
       'body: object.base'
     ])
+  })
+})
+
+describe('#organisationDocument and #organisationListDocument', () => {
+  function organisation() {
+    return structuredClone(example('/v1/organisations').data[0])
+  }
+
+  test("Should accept the contract's examples", () => {
+    expect(
+      checkAgainst(organisationListDocument, example('/v1/organisations'))
+        .isValid
+    ).toBe(true)
+    expect(
+      checkAgainst(organisationDocument, { data: organisation() }).isValid
+    ).toBe(true)
+  })
+
+  test('Should accept an organisation with no parent, abbreviated name, description or website', () => {
+    const resource = organisation()
+    resource.relationships.parentOrganisation.data = null
+    delete resource.relationships.parentOrganisation
+    delete resource.attributes.abbreviatedName
+    delete resource.attributes.description
+    delete resource.attributes.websiteReference
+
+    expect(checkAgainst(organisationDocument, { data: resource }).isValid).toBe(
+      true
+    )
+  })
+
+  test.each([
+    ['another type', (resource) => (resource.type = 'people')],
+    ['an ID that is not a GUID', (resource) => (resource.id = 'ea')],
+    ['no name', (resource) => delete resource.attributes.name],
+    [
+      'a name of more than 200 characters',
+      (resource) => (resource.attributes.name = 'n'.repeat(201))
+    ],
+    [
+      'a description of more than 2,000 characters',
+      (resource) => (resource.attributes.description = 'd'.repeat(2001))
+    ],
+    [
+      'a website of more than 2,048 characters',
+      (resource) => (resource.attributes.websiteReference = 'w'.repeat(2049))
+    ],
+    ['no type', (resource) => delete resource.relationships.organisationType],
+    [
+      'a type with no code',
+      (resource) => (resource.relationships.organisationType.data.id = '')
+    ],
+    [
+      'a parent that is not an organisation',
+      (resource) =>
+        (resource.relationships.parentOrganisation.data.type = 'people')
+    ]
+  ])('Should refuse an organisation with %s', (_name, change) => {
+    const resource = organisation()
+    change(resource)
+
+    expect(checkAgainst(organisationDocument, { data: resource }).isValid).toBe(
+      false
+    )
+  })
+
+  test('Should refuse a list with no page counts', () => {
+    const body = example('/v1/organisations')
+    delete body.meta.page
+
+    expect(checkAgainst(organisationListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#personListDocument and #personDocument', () => {
+  function list() {
+    return example('/v1/people')
+  }
+
+  test("Should accept the contract's examples", () => {
+    expect(checkAgainst(personListDocument, list()).isValid).toBe(true)
+    expect(checkAgainst(personDocument, { data: list().data[0] }).isValid).toBe(
+      true
+    )
+  })
+
+  test.each(['found', 'notFound', 'unavailable'])(
+    'Should accept a person whose directory status is %s, with no name or email address when the directory could not give them',
+    (status) => {
+      const body = list()
+      body.data[0].meta.directoryStatus = status
+      body.data[0].attributes.name = status === 'found' ? 'Example' : null
+      body.data[0].attributes.emailAddressReference = null
+
+      expect(checkAgainst(personListDocument, body).isValid).toBe(true)
+    }
+  )
+
+  test.each([
+    ['another type', (body) => (body.data[0].type = 'organisations')],
+    ['an ID that is not a GUID', (body) => (body.data[0].id = 'p1')],
+    ['no directory status', (body) => delete body.data[0].meta.directoryStatus],
+    [
+      'a directory status it does not know',
+      (body) => (body.data[0].meta.directoryStatus = 'maybe')
+    ],
+    [
+      'a name of more than 256 characters',
+      (body) => (body.data[0].attributes.name = 'n'.repeat(257))
+    ],
+    [
+      'an email address of more than 320 characters',
+      (body) =>
+        (body.data[0].attributes.emailAddressReference = 'e'.repeat(321))
+    ],
+    ['no page counts', (body) => delete body.meta.page]
+  ])('Should refuse a list with %s', (_name, change) => {
+    const body = list()
+    change(body)
+
+    expect(checkAgainst(personListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#directoryUserListDocument', () => {
+  function search() {
+    return exampleResponse('/v1/directory-users/searches', 'post', 200).body
+  }
+
+  test("Should accept the contract's example", () => {
+    expect(checkAgainst(directoryUserListDocument, search()).isValid).toBe(true)
+  })
+
+  test('Should accept a user with no email address', () => {
+    const body = search()
+    delete body.data[0].attributes.emailAddressReference
+
+    expect(checkAgainst(directoryUserListDocument, body).isValid).toBe(true)
+  })
+
+  test('Should accept nobody found', () => {
+    expect(
+      checkAgainst(directoryUserListDocument, { data: [], meta: { total: 0 } })
+        .isValid
+    ).toBe(true)
+  })
+
+  test.each([
+    ['another type', (body) => (body.data[0].type = 'people')],
+    ['an ID that is not a GUID', (body) => (body.data[0].id = 'u1')],
+    ['no name', (body) => delete body.data[0].attributes.name],
+    ['an empty name', (body) => (body.data[0].attributes.name = '')],
+    [
+      'more than 25 users, which the API never sends',
+      (body) => (body.data = Array.from({ length: 26 }, () => body.data[0]))
+    ]
+  ])('Should refuse an answer with %s', (_name, change) => {
+    const body = search()
+    change(body)
+
+    expect(checkAgainst(directoryUserListDocument, body).isValid).toBe(false)
   })
 })

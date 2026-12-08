@@ -1,0 +1,54 @@
+{#
+  Registered people (UI-PAGES.md section 6.4): one GOV.UK summary card for each
+  person, 10 to a page, with GOV.UK pagination. A table would run off a 320 px
+  screen, because an email address is one long word (WCAG 1.4.10), and a
+  summary list stacks its keys and values and breaks long words, with no custom
+  styles. Names and email addresses are Microsoft Entra ID's, shown as the API
+  sends them and escaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">People</h1>
+
+      {{ govukButton({
+        text: "Register a person",
+        href: registerHref
+      }) }}
+
+      {% if people | length %}
+        {% for person in people %}
+          {% set rows = [] %}
+          {% if person.email %}
+            {% set emailLink %}<a class="govuk-link" href="{{ person.email.href }}">{{ person.email.text }}</a>{% endset %}
+            {% set rows = rows.concat([{
+              key: { text: "Email address" },
+              value: { html: emailLink }
+            }]) %}
+          {% endif %}
+          {% set rows = rows.concat([{
+            key: { text: "Organisation" },
+            value: { text: person.organisationName }
+          }]) %}
+
+          {{ govukSummaryList({
+            card: { title: { text: person.name } },
+            rows: rows
+          }) }}
+        {% endfor %}
+
+        {% if pagination %}
+          {{ govukPagination(pagination) }}
+        {% endif %}
+      {% else %}
+        <p class="govuk-body">Nobody has been registered yet.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

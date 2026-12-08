@@ -360,6 +360,7 @@ describe('Support pages', () => {
         'Who is responsible for your information',
         'What information we collect and why',
         'Information about the people responsible for data assets',
+        'Information about the people an administrator registers',
         'Why we can use your information',
         'Who can see your information',
         'How long we keep your information',
@@ -488,6 +489,60 @@ describe('Support pages', () => {
       )
 
       expect(content).not.toMatch(/approv/i)
+    })
+
+    test('Should say what registering a person types, shows, keeps and stores, and that the name is in no address or log', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter(
+          $,
+          'Information about the people an administrator registers'
+        ).text()
+      )
+
+      expect(content).toContain(
+        'It is sent in the body of a request, never in a web address, so the platform’s logs of addresses do not hold it.'
+      )
+      expect(content).toContain(
+        'The administrator then sees the name and email address of each person found, and chooses one.'
+      )
+      expect(content).toContain(
+        'The list of registered people shows each person’s name, email address and organisation to catalogue administrators.'
+      )
+      expect(content).toContain(
+        'the name typed, and the name, email address and object ID of each person found, are kept on our servers in the administrator’s session until the administrator chooses one of them. Then only the chosen person’s name and object ID are kept, and the rest are deleted. They are kept until the person is registered, the administrator starts a new search, or the session ends, which is at most 4 hours after the administrator last uses the service. They are deleted when the administrator signs out.'
+      )
+      expect(content).toContain(
+        'The name of the person who has just been registered is kept until the confirmation page has been shown once. Our own logs do not hold them.'
+      )
+      expect(content).toContain(
+        'What the catalogue system stores: only the person’s object ID and their organisation.'
+      )
+    })
+
+    test('Should follow the session cache time in the section about registering people', async () => {
+      stubConfig({ 'session.cache.ttl': 2 * hour })
+
+      const { $ } = await load('/privacy')
+
+      expect(
+        normalise(
+          sectionAfter(
+            $,
+            'Information about the people an administrator registers'
+          ).text()
+        )
+      ).toContain('at most 2 hours after the administrator last uses')
+    })
+
+    test('Should give the feedback address to ask about being registered', async () => {
+      const { $ } = await load('/privacy')
+      const link = sectionAfter(
+        $,
+        'Information about the people an administrator registers'
+      ).find('a')
+
+      expect(link.text()).toBe(feedbackEmail)
     })
 
     test('Should give the lawful basis: public task, UK GDPR Article 6(1)(e)', async () => {

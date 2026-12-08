@@ -292,6 +292,15 @@ names, organisations and email addresses, and the creator's and last reviewer's 
 them from Microsoft Entra ID, and the UI keeps no copy: not in the session, not in a cache and not in a log. The
 privacy notice says so.
 
+A catalogue administrator who registers a person (U12) is the one exception to "no copy": the name they type to find
+someone, and the Object ID, name and email address of each person Microsoft Entra ID found (at most 25), are kept in their
+server-side session only until they choose one. Then only the chosen person's Object ID and name are kept (no email
+address, and none of the others), until the person is registered, a new search or opening the page to find someone
+forgets them, or the session ends (signing out or in resets it). The name of the person just registered is kept until the
+confirmation page has shown it once. They are never in an address (the name goes in a POST form to the UI and in a POST
+body to the API), never in a log, and the chosen Object ID is always one of those kept, never taken from a form alone. The
+privacy notice says so.
+
 The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
 so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
 registers, so a new cookie, or a changed name or lifetime, fails the build until the page is updated.
@@ -672,6 +681,88 @@ call for them), so a draft, an unknown identifier or a failure costs one call.
 To test a catalogue page, stub the backend with `stubBackend(catalogueHandlers({ ... }))` from
 `test-helpers/catalogue-stubs.js`: it answers every list a catalogue page reads from the pinned contract's examples, and
 a test changes only what it cares about. `expectNoAccessibilityViolations` (axe) checks every page state.
+
+## Administration pages
+
+For catalogue administrators only (UI-PAGES.md section 6). "Manage the catalogue" in the navigation, and `/admin`, lead to
+them. A data steward or a catalogue user sees "Page not found" on every one, for GET and POST, and a security event is
+logged (the API refuses them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). A link on `/admin` is
+added by the pull request that builds its page.
+
+| Page                 | Address                                            | Plan item | What it does                                                                                   |
+| -------------------- | -------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| Manage the catalogue | `/admin`                                           | U11       | Links to the administration pages                                                              |
+| Organisations        | `/admin/organisations`                             | U11       | Every organisation by name, 10 to a page                                                       |
+| Add                  | `/admin/organisations/add`                         | U11       | One page for every question                                                                    |
+| An organisation      | `/admin/organisations/{organisationId}`            | U11       | A summary list with a Change link for each answer                                              |
+| Change an answer     | `/admin/organisations/{organisationId}/{question}` | U11       | One question page each: `name`, `abbreviated-name`, `type`, `parent`, `website`, `description` |
+| People               | `/admin/people`                                    | U12       | Registered people with their name, email address and organisation, 10 to a page                |
+| Find a person        | `/admin/people/find`                               | U12       | The name to search Microsoft Entra ID for, in a POST form                                      |
+| Choose the person    | `/admin/people/find/results`                       | U12       | Up to 25 matches as radios: the name as the label, the email address as the hint               |
+| Organisation         | `/admin/people/register`                           | U12       | Which organisation the person works for; registers them                                        |
+| Person registered    | `/admin/people/registered`                         | U12       | The outcome page (UD23): shown once, straight after registering                                |
+
+Code: `src/server/routes/admin/`. What the administration routes share is in `admin-route.js` (`adminOptions`: the
+administrator check, which runs before anything in the request is checked, the address's checks, and for a form the form
+checks), `admin-form.js` (checking the answers with the page's own words), `admin-message.js` (the success message for
+the next page) and `admin-pages.js` (the 10-to-a-page lists). The organisation pages are in `organisations/`: the
+questions, their words and their checks are in `organisation-fields.js`.
+
+- **Forms.** Every POST has the CSRF token. The payload is checked against an allow-list of the page's own fields, each
+  text, at most 16 KB in all: anything else (a field the page doesn't have, a field sent twice, a changed form) is the
+  problem page with status 400, is logged as a security event, and sends nothing to the API. Then each answer is checked
+  with Joi, trimmed, against the length, and for a choice against the list the page offered (the organisation types from
+  the reference list, and every organisation, read to the end of its pages). Every problem is found at once and shown
+  with the GOV.UK error pattern, status 400 and the answers kept. The API checks everything again, and its field errors
+  show on the same fields (`formErrorsFrom`); a code the page didn't expect is the problem page.
+- **Changing an organisation.** The page's hidden `revision` field holds the ETag the page was opened at, and the save
+  sends it as `If-Match`. On a 412 the page is shown again with the user's answer kept and the new revision: a field
+  whose saved value differs says what it is now ("Someone else changed this to … Check your answer, then save it
+  again"), and the summary links to it, or to the first field when none differs. A blank optional answer is sent as
+  `null`, which removes it.
+- **After a save** the cached organisation names are dropped (`dropRecordNames`), so the change shows at once on this
+  instance (others within 5 minutes), the success message is kept in the user's server-side session for the next page
+  only (never in an address), and the user is redirected with a 303.
+- **Websites.** The same rule as the API's: an `https` or `http` address with an ASCII host and no spaces or user name. A
+  test compares it with the pinned contract. Only `https` addresses are shown as links (UD19).
+- **Lists are summary cards, not tables.** A table with 3 or 4 columns ran off a 320 px screen (WCAG 1.4.10, reflow): in a
+  headless browser, a frame 320 px wide, the organisations table was 482 px wide and the people table 906 px wide (an
+  email address is one long word, and neither `govuk-!-text-break-word` nor fewer columns can shrink a table's
+  columns). A GOV.UK summary card for each record stacks its keys and values and breaks long words, with no custom
+  styles, and measured 320 px for both lists. The design review (UI-DESIGN-REVIEW.md) allows "a compact summary list"
+  for this. Each card's title is the name (a link to the organisation, on the organisations list).
+- **Checking the tables at 320 px.** jsdom has no layout, so `npm test` can't check reflow. Do it by hand when a list or
+  the stylesheet changes, with a Chromium browser (Microsoft Edge or Chrome; set `BROWSER` if it is not in the usual
+  place on macOS):
+
+  ```bash
+  npm run build:frontend
+  node scripts/check-reflow.mjs
+  ```
+
+  It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`, which does nothing
+  unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame.
+  Result on 8 December 2026: `organisations.html: content 320 px: fits` and `people.html: content 320 px: fits`.
+
+- **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
+  name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
+  most 25 people (the page asks for more of the name when it gets 25). The name must be 2 to 100 characters, in Unicode
+  NFC, of the characters the API accepts (a test compares the pattern with the pinned contract). The people found are
+  kept in the user's session (`registration-state.js`, see [Personal data](#personal-data)) only until one is chosen,
+  which has to be one of them; then only that person's Object ID and name are kept. Opening the page to find someone, or a
+  new search, forgets both. The register form carries the chosen person's Object ID in a hidden field, and the save
+  registers only if it equals the session's chosen person (otherwise nobody is registered and the user goes back to the
+  register page); the Object ID sent to the API is always the session's. Registering sends `POST /v1/people`. `DIRECTORY_UNAVAILABLE` (on the search
+  or on registering) is the problem page with "We could not reach Microsoft Entra ID. Nobody has been registered. Try
+  again later." and status 503; `PERSON_NOT_IN_DIRECTORY` and `PERSON_ALREADY_REGISTERED` are pages that explain them
+  (status 422 and 409, no error summary, because nothing on the form is wrong) and forget the person. The outcome page
+  takes its panel title from the session, shows once, and otherwise sends the user to the list.
+- **Matches show no organisation.** The directory search gives only a person's Object ID, name and email address
+  (`DirectoryUser` in the contract), so the matches have the name and the email address; the organisation is chosen on the
+  next page and shown in the list of registered people.
+- **Testing.** `createBrowser(server)` in `test-helpers/browser.js` keeps the session and CSRF cookies between requests, as
+  a browser does (`get`, `post` and `submit`), and `administratorHandlers` in `test-helpers/admin.js` stubs the backend
+  for a signed-in administrator. `captureLogs` records what a server logs, so a test can check no answer is in it.
 
 ## Local Development
 

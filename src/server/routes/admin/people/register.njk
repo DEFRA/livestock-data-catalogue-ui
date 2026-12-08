@@ -1,0 +1,50 @@
+{#
+  Which organisation does the person work for (UI-PAGES.md section 6.4): every
+  organisation, as radios. The person's Object ID is not in this form: it is
+  kept in the session, so a form can't change who is registered.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorSummary | length %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          errorList: errorSummary
+        }) }}
+      {% endif %}
+
+      {% if hasOrganisations %}
+        <form method="post" action="{{ formAction }}" novalidate>
+          <input type="hidden" name="crumb" value="{{ crumb }}">
+          <input type="hidden" name="{{ personFieldId }}" value="{{ chosenId }}">
+
+          {{ govukRadios(radios) }}
+
+          {{ govukButton({
+            text: "Register person",
+            preventDoubleClick: true
+          }) }}
+        </form>
+      {% else %}
+        <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+
+        <p class="govuk-body">There are no organisations yet. <a class="govuk-link" href="{{ addOrganisationHref }}">Add an organisation</a> first.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

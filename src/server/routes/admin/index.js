@@ -1,0 +1,17 @@
+import { landingController } from './landing-controller.js'
+import { organisationRoutes } from './organisations/index.js'
+import { peopleRoutes } from './people/index.js'
+
+/**
+ * Sets up the administration pages (UI-PAGES.md section 6), for catalogue
+ * administrators only. These routes are registered in
+ * src/server/plugins/router.js.
+ */
+export const admin = {
+  plugin: {
+    name: 'admin',
+    register(server) {
+      server.route([landingController, ...organisationRoutes, ...peopleRoutes])
+    }
+  }
+}

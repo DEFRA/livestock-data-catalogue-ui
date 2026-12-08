@@ -1,0 +1,18 @@
+{#
+  One question of an administration form, from the parameters a view builds
+  (see organisation-form-view.js): the GOV.UK input, radios or character count
+  that the question needs. Every value is autoescaped by the components.
+#}
+{% from "govuk/components/character-count/macro.njk" import govukCharacterCount %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/radios/macro.njk" import govukRadios %}
+
+{% macro appAdminField(field) -%}
+  {%- if field.macro == "radios" -%}
+    {{ govukRadios(field.params) }}
+  {%- elif field.macro == "characterCount" -%}
+    {{ govukCharacterCount(field.params) }}
+  {%- else -%}
+    {{ govukInput(field.params) }}
+  {%- endif -%}
+{%- endmacro %}

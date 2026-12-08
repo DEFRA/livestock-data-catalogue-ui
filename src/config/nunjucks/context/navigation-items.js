@@ -36,7 +36,7 @@ export const navigationItems = [
   {
     text: 'Manage the catalogue',
     href: '/admin',
-    isBuilt: false,
+    isBuilt: true,
     isVisibleTo: (capabilities) => capabilities.canAdministerCatalogue
   }
 ]

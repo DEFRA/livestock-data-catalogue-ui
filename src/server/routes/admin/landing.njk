@@ -1,0 +1,22 @@
+{#
+  Manage the catalogue (UI-PAGES.md section 6.1): a list of links, each with a
+  sentence saying what it is for.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">Manage the catalogue</h1>
+
+      <ul class="govuk-list">
+        {% for link in links %}
+          <li>
+            <a class="govuk-link govuk-link--no-visited-state govuk-!-font-weight-bold" href="{{ link.href }}">{{ link.text }}</a>
+            <p class="govuk-body">{{ link.description }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endblock %}
