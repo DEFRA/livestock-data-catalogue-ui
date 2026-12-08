@@ -188,7 +188,7 @@ describe('#homeController', () => {
       ).toHaveLength(1)
     })
 
-    test('Should list the data assets as the API gives them, with type, date and a grey Deprecated tag', async () => {
+    test('Should list the data assets as the API gives them, with type, date and a yellow Deprecated tag', async () => {
       const { $ } = await loadHome()
       const table = tableCalled($, 'Recently updated')
       const rows = table
@@ -242,7 +242,7 @@ describe('#homeController', () => {
       ])
       const tags = table.find('.govuk-tag')
       expect(tags).toHaveLength(1)
-      expect(tags.hasClass('govuk-tag--grey')).toBe(true)
+      expect(tags.hasClass('govuk-tag--yellow')).toBe(true)
       expect(normalise(tags.text())).toBe('Deprecated')
     })
 

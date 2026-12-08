@@ -846,9 +846,10 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   the server-side session, never in the address, so a reload or an edited address can't show a false banner.
 - `manage-refusal.js` and `refusal.njk`: the pages that explain a refusal (UI-PAGES.md section 5.18).
 - `manage-problem.js`: the problem page that says a save may not have been saved (UI-PAGES.md section 3.1).
-- `publication-state-tag.js`: the state tags. Green for Published, yellow for Deprecated, and grey for Draft and
-  Retired, never red (the interim decision of 8 December 2026, UI-DESIGN-REVIEW.md). This is a different colour for
-  Deprecated from the catalogue pages' grey tag, until the designer confirms the colours (UQ8).
+- `src/server/common/helpers/data-assets/publication-state-tag.js`: the one map of state tag colours for the whole
+  service, used by the manage pages and, through a Nunjucks global, the catalogue pages. Green for Published, yellow for
+  Deprecated, and grey for Draft and Retired, never red (the interim decision of 8 December 2026,
+  UI-DESIGN-REVIEW.md), until the designer confirms the colours (UQ8).
 - `form.njk`: the page every manage form uses, with a back link, the error summary, a caption and heading, the
   questions, the CSRF token and (for a change to a data asset) the revision. The questions are built by the helpers
   that the administration forms share (below).

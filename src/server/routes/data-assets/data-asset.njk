@@ -34,7 +34,7 @@
 
       {% if isDeprecated %}
         <p class="govuk-body">
-          {{ govukTag({ text: "Deprecated", classes: "govuk-tag--grey" }) }}
+          {{ govukTag({ text: "Deprecated", classes: publicationStateClasses("DEPRECATED") }) }}
         </p>
 
         {% set replacementHtml -%}

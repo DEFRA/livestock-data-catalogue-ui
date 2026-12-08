@@ -1,5 +1,5 @@
 import { dataAssetHref } from '#/server/common/helpers/data-assets/summaries.js'
-import { publicationStates } from '../publication-state-tag.js'
+import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
 
 /**
  * The "Manage this data asset" links of the overview (UI-PAGES.md section

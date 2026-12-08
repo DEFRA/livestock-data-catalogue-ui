@@ -9,7 +9,7 @@ import {
   manageAddress,
   manageDataAssetAddress
 } from '../manage-paths.js'
-import { publicationStateTag } from '../publication-state-tag.js'
+import { publicationStateTag } from '#/server/common/helpers/data-assets/publication-state-tag.js'
 
 /**
  * What Your data assets shows (UI-PAGES.md section 5.1): each data asset the

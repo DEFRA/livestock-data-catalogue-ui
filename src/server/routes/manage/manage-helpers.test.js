@@ -7,7 +7,6 @@ import { manageAddress, manageDataAssetAddress } from './manage-paths.js'
 import { rememberManageMessage, takeManageMessage } from './manage-message.js'
 import { mayHaveSaved, mayNotHaveSavedPage } from './manage-problem.js'
 import { refusalPage } from './manage-refusal.js'
-import { publicationStateTag } from './publication-state-tag.js'
 
 describe('#manageDataAssetAddress', () => {
   test('Should build the manage address, and the address of a page after it', () => {
@@ -74,38 +73,6 @@ describe('The message for the next page', () => {
 
     request.yar.set('manageMessage', { text: 'not a string' })
     expect(takeManageMessage(request)).toBeNull()
-  })
-})
-
-describe('#publicationStateTag', () => {
-  const names = new Map([
-    ['DRAFT', 'Draft'],
-    ['PUBLISHED', 'Published'],
-    ['DEPRECATED', 'Deprecated'],
-    ['RETIRED', 'Retired']
-  ])
-
-  test.each([
-    ['DRAFT', 'Draft', 'govuk-tag--grey'],
-    ['PUBLISHED', 'Published', 'govuk-tag--green'],
-    ['DEPRECATED', 'Deprecated', 'govuk-tag--yellow'],
-    ['RETIRED', 'Retired', 'govuk-tag--grey']
-  ])(
-    'Should show %s as %s in a GOV.UK colour, and never red',
-    (code, text, classes) => {
-      const tag = publicationStateTag(code, names)
-
-      expect(tag).toEqual({ text, classes })
-      expect(tag.classes).not.toContain('red')
-    }
-  )
-
-  test('Should say so when the name is not in the list, and never show the code', () => {
-    expect(publicationStateTag('NEW_STATE', names)).toEqual({
-      text: 'State not available',
-      classes: 'govuk-tag--grey'
-    })
-    expect(publicationStateTag(null, names).text).toBe('State not available')
   })
 })
 

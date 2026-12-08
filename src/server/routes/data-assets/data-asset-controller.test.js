@@ -1229,14 +1229,14 @@ describe('#dataAssetController', () => {
       return document
     }
 
-    test('Should show a grey Deprecated tag and a warning that links to the replacement', async () => {
+    test('Should show a yellow Deprecated tag and a warning that links to the replacement', async () => {
       stubDataAsset(deprecatedDocument('PUBLISHED'))
 
       const { $ } = await load()
       const warning = $('.govuk-warning-text')
 
       expect(normalise($('main .govuk-tag').first().text())).toBe('Deprecated')
-      expect($('main .govuk-tag').first().hasClass('govuk-tag--grey')).toBe(
+      expect($('main .govuk-tag').first().hasClass('govuk-tag--yellow')).toBe(
         true
       )
       expect(normalise(warning.find('.govuk-warning-text__text').text())).toBe(

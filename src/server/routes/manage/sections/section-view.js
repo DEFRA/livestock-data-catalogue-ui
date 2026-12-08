@@ -7,7 +7,7 @@ import {
   materialityOf
 } from '#/server/common/content/material-members.js'
 import { manageDataAssetAddress } from '../manage-paths.js'
-import { publicationStates } from '../publication-state-tag.js'
+import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
 import { createRowBuilder } from './answer-rows.js'
 
 /**

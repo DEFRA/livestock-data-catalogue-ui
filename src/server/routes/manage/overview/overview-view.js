@@ -10,7 +10,7 @@ import { sections } from '../manage-sections.js'
 import {
   publicationStates,
   publicationStateTag
-} from '../publication-state-tag.js'
+} from '#/server/common/helpers/data-assets/publication-state-tag.js'
 import { buildManageActions } from './overview-actions.js'
 import { taskStatuses } from './task-list.js'
 

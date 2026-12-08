@@ -15,7 +15,7 @@ A data asset's overview, section summaries and "Your data assets" link to questi
 - **A row for an answer that can't be reached yet says "Not provided"**, not a link, and a summary with no way to change an answer has no material change warning, because nothing can be saved yet.
 - **The sections of the task list are one list** (`manage-sections.js`), used by the overview, the section summaries and (from U19) check and publish, with the publication checks' members that belong to each section, so a check is attributed to a section in one place. A check the UI doesn't know shows in no section and is logged.
 - **The preview is the catalogue page's own rendering**, read and built by the same functions, so a manager sees exactly what catalogue users will.
-- **The state tags** are green for Published, yellow for Deprecated, and grey for Draft and Retired, never red (the interim decision of 8 December 2026). The catalogue pages' Deprecated tag is grey, so the designer is asked to confirm the colours (UQ8).
+- **The state tags** are one map for the whole service (`src/server/common/helpers/data-assets/publication-state-tag.js`): green for Published, yellow for Deprecated, and grey for Draft and Retired, never red (the interim decision of 8 December 2026). The catalogue pages and the manage pages both use it, so a Deprecated data asset has the same tag everywhere. The designer is asked to confirm the colours (UQ8).
 - **Your data assets is a list of summary cards, not the plan's table**, because a table of 5 columns was 571 px wide in a 320 px frame (WCAG 1.4.10, reflow), as the administration lists' tables were.
 
 ## Consequences
@@ -30,4 +30,3 @@ Bad:
 
 - Until U15 to U21 are built, the overview and the summaries are mostly read-only: they show the task list and the answers, with few links.
 - The registry is a second list to keep in step with the routes, which the tests check.
-- A Deprecated data asset's tag is yellow in manage and grey in the catalogue until the designer decides.
