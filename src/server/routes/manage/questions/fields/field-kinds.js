@@ -4,6 +4,7 @@ import { choiceField, loadChoices } from './choice-field.js'
 import { dateField } from './date-field.js'
 import { frequencyField } from './frequency-field.js'
 import { keywordsField } from './keywords-field.js'
+import { searchedField } from './searched-field.js'
 import { textField } from './text-field.js'
 import { yesNoField } from './yes-no-field.js'
 
@@ -34,6 +35,7 @@ export const fieldKinds = {
   address: addressField,
   bytes: bytesField,
   radios: choiceField,
+  searched: searchedField,
   checkboxes: choiceField,
   date: dateField,
   frequency: frequencyField,

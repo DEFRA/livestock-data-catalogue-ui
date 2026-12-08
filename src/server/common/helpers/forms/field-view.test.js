@@ -143,6 +143,26 @@ describe('#radiosFieldView and #checkboxesFieldView', () => {
     }
   )
 
+  test.each([
+    ['radios', radiosFieldView],
+    ['checkboxes', checkboxesFieldView]
+  ])(
+    'Should break a long word in the legend of %s only when the field says it holds text someone supplied',
+    (_macro, view) => {
+      const context = { fieldErrors: noErrors, isPageHeading: true }
+
+      const supplied = view({ ...field, hasUserText: true }, items, context)
+      const written = view(field, items, context)
+
+      expect(supplied.params.fieldset.legend.classes).toBe(
+        'govuk-fieldset__legend--l app-break-anywhere'
+      )
+      expect(written.params.fieldset.legend.classes).toBe(
+        'govuk-fieldset__legend--l'
+      )
+    }
+  )
+
   test('Should use a smaller legend when the page has its own heading', () => {
     const { params } = checkboxesFieldView(field, items, {
       fieldErrors: { choice: { text: 'Select one' } },

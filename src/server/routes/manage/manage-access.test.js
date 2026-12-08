@@ -13,9 +13,11 @@ import {
   identifier
 } from '#/test-helpers/manage-data-asset.js'
 import { manageHandlers } from '#/test-helpers/manage.js'
+import { informationAssetResource } from '#/test-helpers/information-assets.js'
 import { listAnswer } from '#/test-helpers/records.js'
 
 const base = `/manage/data-assets/${identifier}`
+const relationshipId = '00000000-0000-4000-8000-000000000901'
 const manageGets = [
   '/manage/data-assets',
   '/manage/data-assets/create',
@@ -47,7 +49,19 @@ const manageGets = [
   `${base}/dates/area`,
   `${base}/review/frequency`,
   `${base}/responsibility`,
-  `${base}/responsibility/delivery-group`
+  `${base}/responsibility/delivery-group`,
+  `${base}/information-asset`,
+  `${base}/information-asset/choose`,
+  `${base}/information-asset/add`,
+  `${base}/related-resources`,
+  `${base}/related-resources/add`,
+  `${base}/related-resources/${relationshipId}/remove`
+]
+// The pages of adding a related resource that follow the first, which send a
+// user who has not been through it back to it
+const relatedAddPages = [
+  `${base}/related-resources/add/data-asset`,
+  `${base}/related-resources/add/web-address`
 ]
 // The pages that only a catalogue administrator may use, which the API also
 // has to say they can use for the data asset (`canAssignRoles`)
@@ -83,7 +97,13 @@ const managePosts = [
   `${base}/dates/coverage`,
   `${base}/dates/area`,
   `${base}/review/frequency`,
-  `${base}/responsibility/delivery-group`
+  `${base}/responsibility/delivery-group`,
+  `${base}/information-asset/choose`,
+  `${base}/information-asset/add`,
+  `${base}/related-resources/add`,
+  `${base}/related-resources/add/data-asset`,
+  `${base}/related-resources/add/web-address`,
+  `${base}/related-resources/${relationshipId}/remove`
 ]
 
 describe('The manage pages for people who may not use them (UI-PAGES.md section 2, journeys 2 and 3 criterion 2)', () => {
@@ -111,7 +131,11 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
         {
           [`GET ${dataAssetPath}`]: () => dataAssetAnswer(completeDocument()),
           [`GET ${checksPath}`]: () => checksAnswer(),
-          'GET /v1/people': () => listAnswer([], { path: '/v1/people' })
+          'GET /v1/people': () => listAnswer([], { path: '/v1/people' }),
+          'GET /v1/information-assets': () =>
+            listAnswer([informationAssetResource()], {
+              path: '/v1/information-assets'
+            })
         },
         { roles }
       )
@@ -133,7 +157,11 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
       stubRoles(roles)
       const browser = createBrowser(server)
 
-      for (const url of [...manageGets, ...assignRolesPages]) {
+      for (const url of [
+        ...manageGets,
+        ...relatedAddPages,
+        ...assignRolesPages
+      ]) {
         const { response, $ } = await browser.get(url)
 
         expect(response.statusCode, url).toBe(statusCodes.notFound)

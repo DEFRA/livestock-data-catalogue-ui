@@ -7,7 +7,9 @@
 // (measured at 320 px: the home page's tables were 834 px wide with the GOV.UK
 // utility, and 320 px with this class). Use the GOV.UK utility wherever it
 // works (a block of text, a label, an error message), and this class only on a
-// hint or in a table's cell.
+// hint, in a table's cell or on a legend, which is as wide as its longest word
+// (the page's heading when it names what it is about, such as the address of a
+// related resource to remove: 1,066 px with the GOV.UK utility, 320 px with this).
 .app-break-anywhere {
   overflow-wrap: anywhere;
 }

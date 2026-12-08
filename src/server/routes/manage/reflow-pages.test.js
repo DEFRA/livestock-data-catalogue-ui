@@ -42,11 +42,28 @@ import {
   stubDistributionApi
 } from '#/test-helpers/distributions.js'
 import {
+  informationAssetDocument,
+  informationAssetResource,
+  stubInformationAssetApi
+} from '#/test-helpers/information-assets.js'
+import {
   people,
   records,
   responsibilityDocument,
   stubResponsibilityApi
 } from '#/test-helpers/responsibility.js'
+import {
+  addAddress as relatedAddAddress,
+  dataAssetAddress as relatedDataAssetAddress,
+  ids as relatedIds,
+  relatedAddress,
+  relatedDocument,
+  relationshipResource,
+  searchResult,
+  stubRelatedApi,
+  targetResource,
+  webAddressAddress as relatedWebAddressAddress
+} from '#/test-helpers/related-resources.js'
 
 /**
  * A manual step, not part of `npm test`: it writes the manage pages as HTML
@@ -64,7 +81,7 @@ const longWord =
 const unbrokenLength = 70
 const states = ['DRAFT', 'PUBLISHED', 'DEPRECATED', 'RETIRED']
 // Identifiers have no 0, I or L
-const identifierEndings = 'ABCDEFGHJK'
+const identifierEndings = 'ABCDEFGHJKM'
 const questions = '/manage/data-assets/DA11115'
 
 describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
@@ -410,5 +427,159 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
       expect(response.statusCode, file).toBe(statusCodes.badRequest)
       writeReflowPage(file, response)
     }
+  })
+  test('Should write the pages about the information asset', async () => {
+    // Long names and retention periods in every place they can be shown (the
+    // summary, the radios and the boxes), with words that have no hyphen to
+    // break at
+    const unbroken = 'x'.repeat(unbrokenLength)
+    const longName = `${longTitle} ${longWord}`
+    const document = informationAssetDocument({ state: 'PUBLISHED' })
+    document.data.attributes.titleName = longName
+    const record = document.included.find(
+      ({ type }) => type === 'informationAssets'
+    )
+    record.attributes.name = `${longTitle} ${unbroken}`
+    record.attributes.retentionPeriodDescription = `${longWord} ${unbroken}`
+    stubInformationAssetApi({
+      document,
+      assets: [
+        informationAssetResource({
+          name: `${longTitle} ${unbroken}`,
+          retention: `${longWord} ${unbroken}`
+        })
+      ]
+    })
+    const browser = createBrowser(server)
+    mkdirSync(reflowOutDir, { recursive: true })
+    const information = `${questions}/information-asset`
+
+    for (const [file, url] of [
+      ['information-asset-summary.html', information],
+      ['information-asset-choose.html', `${information}/choose`],
+      ['information-asset-add.html', `${information}/add`]
+    ]) {
+      const { response } = await browser.get(url)
+      expect(response.statusCode, url).toBe(statusCodes.ok)
+      writeReflowPage(file, response)
+    }
+
+    // The page with errors, with what was typed kept in the boxes
+    const { response } = await browser.submit(
+      `${information}/add`,
+      `${information}/add`,
+      {
+        revision: '3',
+        name: unbroken.repeat(4),
+        retentionPeriodDescription: ''
+      }
+    )
+    expect(response.statusCode).toBe(statusCodes.badRequest)
+    writeReflowPage('information-asset-add-error.html', response)
+  })
+
+  test('Should write the pages about related resources', async () => {
+    // Long titles, identifiers and addresses in every place they can be shown
+    // (the summary, the radios of the search and the question), with words
+    // that have no hyphen to break at
+    const unbroken = 'x'.repeat(unbrokenLength)
+    const longName = `${longTitle} ${longWord}`
+    const document = relatedDocument({
+      state: 'PUBLISHED',
+      relationships: [
+        relationshipResource({
+          id: relatedIds.derived,
+          target: 'DA11112',
+          description: `${longWord} ${unbroken}`
+        }),
+        relationshipResource({
+          id: relatedIds.external,
+          target: `https://${unbroken}.example.gov.uk/${unbroken}`,
+          description: unbroken
+        }),
+        relationshipResource({
+          id: relatedIds.insecure,
+          type: 'REPLACES',
+          target: `http://${unbroken}.example.gov.uk/${unbroken}`
+        }),
+        relationshipResource({ id: relatedIds.unseen, target: 'DA11115' })
+      ],
+      targets: [
+        targetResource('DA11112', `${longTitle} ${unbroken}`),
+        targetResource('DA11115')
+      ]
+    })
+    document.data.attributes.titleName = longName
+    const results = Array.from({ length: 11 }, (_, index) =>
+      searchResult(
+        `DA2111${identifierEndings[index]}`,
+        `${longTitle} ${unbroken} ${index + 1}`
+      )
+    )
+    stubRelatedApi({ document, results, total: 23 })
+    const browser = createBrowser(server)
+    mkdirSync(reflowOutDir, { recursive: true })
+    const search = (words) =>
+      `${relatedDataAssetAddress}?${new URLSearchParams({ q: words })}`
+
+    for (const [file, url] of [
+      ['related-summary.html', relatedAddress],
+      ['related-remove.html', `${relatedAddress}/${relatedIds.derived}/remove`],
+      ['related-add.html', relatedAddAddress]
+    ]) {
+      const { response } = await browser.get(url)
+      expect(response.statusCode, url).toBe(statusCodes.ok)
+      writeReflowPage(file, response)
+    }
+
+    // The pages after the first need its answers, as a user gives them
+    await browser.post(relatedAddAddress, {
+      revision: '3',
+      relationshipType: 'DERIVED_FROM',
+      isInCatalogue: 'yes'
+    })
+    for (const [file, url] of [
+      ['related-search.html', relatedDataAssetAddress],
+      ['related-search-results.html', search('movements')]
+    ]) {
+      const { response } = await browser.get(url)
+      expect(response.statusCode, url).toBe(statusCodes.ok)
+      writeReflowPage(file, response)
+    }
+    stubRelatedApi({ document, results: [] })
+    const none = await browser.get(search(unbroken))
+    expect(none.response.statusCode).toBe(statusCodes.ok)
+    writeReflowPage('related-search-none.html', none.response)
+    // More words than are allowed, which are kept in the search box
+    const noWords = await browser.get(search(`${unbroken} ${unbroken}`))
+    expect(noWords.response.statusCode).toBe(statusCodes.badRequest)
+    writeReflowPage('related-search-error.html', noWords.response)
+
+    await browser.post(relatedAddAddress, {
+      revision: '3',
+      relationshipType: 'DERIVED_FROM',
+      isInCatalogue: 'no'
+    })
+    const web = await browser.get(relatedWebAddressAddress)
+    expect(web.response.statusCode).toBe(statusCodes.ok)
+    writeReflowPage('related-web-address.html', web.response)
+
+    // The pages with errors, with what was typed kept in the boxes
+    const webError = await browser.post(relatedWebAddressAddress, {
+      revision: '3',
+      targetResourceIdentifier: `http://${unbroken}.example.gov.uk/${unbroken}`,
+      description: ''
+    })
+    expect(webError.response.statusCode).toBe(statusCodes.badRequest)
+    writeReflowPage('related-web-address-error.html', webError.response)
+    const addError = await browser.post(relatedAddAddress, { revision: '3' })
+    expect(addError.response.statusCode).toBe(statusCodes.badRequest)
+    writeReflowPage('related-add-error.html', addError.response)
+    const removeAddress = `${relatedAddress}/${relatedIds.derived}/remove`
+    const removeError = await browser.submit(removeAddress, removeAddress, {
+      revision: '3'
+    })
+    expect(removeError.response.statusCode).toBe(statusCodes.badRequest)
+    writeReflowPage('related-remove-error.html', removeError.response)
   })
 })

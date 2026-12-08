@@ -12,10 +12,11 @@ describe('#sectionController', () => {
   })
 
   test('Should refuse a section that has no summary, because it has nothing to show', () => {
-    const unbuilt = sections.find(({ path }) => path === 'information-asset')
+    const about = sections.find(({ path }) => path === 'about')
+    const unbuilt = { ...about, path: 'no-summary', summary: undefined }
 
     expect(() => sectionController(unbuilt)).toThrow(
-      'The section information-asset has no summary to show'
+      'The section no-summary has no summary to show'
     )
   })
 })

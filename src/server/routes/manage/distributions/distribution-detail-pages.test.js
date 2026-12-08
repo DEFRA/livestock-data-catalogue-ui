@@ -235,6 +235,36 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
       }
     )
 
+    test.each([
+      ['https://api.example.gov.uk/movements?api_key=abc', 'accessReference'],
+      ['http://files.example.gov.uk/m.csv?Signature=abc', 'downloadReference'],
+      ['amqps://broker.example.gov.uk:5671/?password=abc', 'brokerReference']
+    ])(
+      'Should refuse %j, which has a credential in it, with a clear message, and send nothing',
+      async (answer, field) => {
+        const state = stubDistributionApi()
+
+        const { response, $ } = await submitForm(
+          server,
+          `${streamAddress}/addresses`,
+          {
+            accessReference: '',
+            downloadReference: '',
+            brokerReference: '',
+            topicName: '',
+            [field]: answer
+          }
+        )
+
+        expect(response.statusCode).toBe(statusCodes.badRequest)
+        expect(summaryOf($)).toEqual([
+          ['Remove keys, tokens and passwords from the address', `#${field}`]
+        ])
+        expect($(`#${field}`).val()).toBe(answer)
+        expect(changes(state)).toHaveLength(0)
+      }
+    )
+
     test('Should refuse a broker address that is not one, and a topic or an address that is too long, all at once', async () => {
       const state = stubDistributionApi()
 

@@ -46,6 +46,8 @@ export async function readDataAsset(client, identifier, include) {
  * @property {string|null} state - its publication state's code
  * @property {string} title
  * @property {Record<string, object[]>} choices - what each question offers
+ * @property {{ choices: object[], view: object }} [search] - what the page's
+ * search found, for a page that has one
  */
 
 /**
@@ -55,9 +57,16 @@ export async function readDataAsset(client, identifier, include) {
  * @param {{ data: object, included?: object[] }} options.document
  * @param {number} options.revision
  * @param {Record<string, object[]>} options.choices
+ * @param {{ choices: object[], view: object }} [options.search]
  * @returns {QuestionContext}
  */
-export function contextFrom({ identifier, document, revision, choices }) {
+export function contextFrom({
+  identifier,
+  document,
+  revision,
+  choices,
+  search
+}) {
   return {
     identifier,
     data: document.data,
@@ -65,7 +74,8 @@ export function contextFrom({ identifier, document, revision, choices }) {
     revision,
     state: relatedId(document.data, 'publicationState'),
     title: document.data.attributes.titleName,
-    choices
+    choices,
+    search
   }
 }
 
@@ -132,10 +142,29 @@ export async function readQuestionContext(request, definition) {
     params: request.params,
     request
   })
-  const choices = await loadChoicesFor(client, question.fields)
+  // A page for a user who has to start again has nothing to offer
+  if (question.startAgainAt) {
+    return {
+      question,
+      context: contextFrom({ identifier, document, revision, choices: {} })
+    }
+  }
+
+  const [choices, search] = await Promise.all([
+    loadChoicesFor(client, question.fields),
+    question.search?.load({ client, request, identifier })
+  ])
 
   return {
     question,
-    context: contextFrom({ identifier, document, revision, choices })
+    context: contextFrom({
+      identifier,
+      document,
+      revision,
+      choices: search
+        ? { ...choices, [question.search.fieldId]: search.choices }
+        : choices,
+      search
+    })
   }
 }

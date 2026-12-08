@@ -5,13 +5,17 @@
   own label or legend is the heading. Every POST carries the CSRF token, and a
   change to a data asset carries the revision it was opened at. The questions
   come from the page's own view and are drawn by the administration forms'
-  field macro.
+  field macro. A page that finds what it offers with a search has the search
+  first, a form that gets the same address with the words in it (so the words
+  are never in a form that changes anything), then what the search found, and
+  the form that saves only when the search found something to choose from.
 #}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 {% from "partials/form-field.njk" import appFormField %}
@@ -64,6 +68,37 @@
         {{ appSavingNotice(warning, inset) }}
       {% endif %}
 
+      {% if search %}
+        <form method="get" action="{{ search.action }}" novalidate>
+          {% if returnTo %}
+            <input type="hidden" name="return" value="{{ returnTo }}">
+          {% endif %}
+          {{ govukInput({
+            id: "q",
+            name: "q",
+            value: search.words,
+            label: { text: search.label, classes: "govuk-label--m" },
+            hint: { text: search.hint },
+            autocomplete: "off",
+            errorMessage: { text: search.error } if search.error else undefined
+          }) }}
+          {{ govukButton({
+            text: search.buttonText,
+            classes: "govuk-button--secondary",
+            preventDoubleClick: true
+          }) }}
+        </form>
+
+        {% if search.result %}
+          {% if search.result.heading %}
+            <h2 class="govuk-heading-m">{{ search.result.heading }}</h2>
+          {% endif %}
+          {# It has the words searched for, which can be one long word #}
+          <p class="govuk-body govuk-!-text-break-word">{{ search.result.text }}</p>
+        {% endif %}
+      {% endif %}
+
+      {% if not (search and search.hidesForm) %}
       <form method="post" action="{{ formAction }}" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">
         {% if revision %}
@@ -99,6 +134,7 @@
           preventDoubleClick: true
         }) }}
       </form>
+      {% endif %}
     </div>
   </div>
 {% endblock %}

@@ -42,6 +42,21 @@ export const distributionChangedDocument = Joi.object({
 }).unknown(true)
 
 /**
+ * A relationship to another data asset or to a web address that the API has
+ * just added (POST on a data asset's related resources): the relationship, and
+ * `meta.returnedToDraft`.
+ */
+export const relationshipChangedDocument = Joi.object({
+  data: resource
+    .keys({
+      type: Joi.string().valid('dataAssetRelationships').required(),
+      id: uuid.required()
+    })
+    .required(),
+  meta: returnedToDraftMeta
+}).unknown(true)
+
+/**
  * The answer to removing something from inside a data asset (DELETE on a
  * distribution): 200, not 204, with only `meta.returnedToDraft`.
  */
@@ -73,6 +88,22 @@ export const keywordDocument = Joi.object({
   data: resource
     .keys({
       type: Joi.string().valid('keywords').required(),
+      id: uuid.required(),
+      attributes: Joi.object({ name: name.min(1).required() })
+        .unknown(true)
+        .required()
+    })
+    .required()
+}).unknown(true)
+
+/**
+ * An information asset the API has just added (POST /v1/information-assets):
+ * its ID, which a data asset is linked to it by, and its name.
+ */
+export const informationAssetDocument = Joi.object({
+  data: resource
+    .keys({
+      type: Joi.string().valid('informationAssets').required(),
       id: uuid.required(),
       attributes: Joi.object({ name: name.min(1).required() })
         .unknown(true)

@@ -8,10 +8,14 @@ import {
 } from '#/server/common/helpers/catalogue-api/json-api.js'
 import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
 import { getReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'
-import { recordNames } from '#/server/common/helpers/data-assets/names.js'
+import {
+  recordNames,
+  referenceNames
+} from '#/server/common/helpers/data-assets/names.js'
 import {
   dataServicesPath,
   deliveryGroupsPath,
+  informationAssetsPath,
   organisationsPath
 } from '#/server/common/helpers/forms/api-paths.js'
 import {
@@ -21,6 +25,7 @@ import {
 import { choiceRule } from '#/server/common/helpers/forms/form-checks.js'
 import { loadNamedRecords } from '#/server/common/helpers/forms/form-records.js'
 import { describePerson } from '../../../data-assets/data-asset-people.js'
+import { nameOfCode } from '../../sections/answer-rows.js'
 
 /**
  * A question answered by choosing from what the page offers (UI-PAGES.md
@@ -43,6 +48,8 @@ export const organisationsList = 'organisations'
 export const deliveryGroupsList = 'deliveryGroups'
 // The data services a distribution can be delivered by: a paged list of records
 export const dataServicesList = 'dataServices'
+// The information assets a data asset can be governed by: a paged list of records
+export const informationAssetsList = 'informationAssets'
 // The radio that means "no answer is an answer": a data asset with no delivery
 // group. No ID or code is this, so it can't be mistaken for a choice
 export const noneValue = 'none'
@@ -81,11 +88,20 @@ function licenceChoice({ id, name, versionNumber }) {
   )
 }
 
+/**
+ * A relationship type's description only repeats its name ("Derived from the
+ * target"), so it is the name alone (UI-PAGES.md section 5.9).
+ */
+function nameOnlyChoice({ id, name }) {
+  return { value: id, text: name }
+}
+
 // How a reference list's values are drawn when it isn't a name with its
 // description as the hint
 const listChoices = new Map([
   ['distributionFormats', formatChoice],
-  ['licences', licenceChoice]
+  ['licences', licenceChoice],
+  ['relationshipTypes', nameOnlyChoice]
 ])
 
 /** The organisation and email address that tell people with one name apart */
@@ -156,11 +172,42 @@ async function loadDataServices(client) {
     .sort(byName)
 }
 
+/**
+ * Every information asset, with its security classification and retention
+ * period as the hint (UI-PAGES.md section 5.8): they are what choosing one
+ * gives the data asset.
+ */
+async function loadInformationAssets(client) {
+  const [{ data }, classifications] = await Promise.all([
+    listAll(client, informationAssetsPath),
+    referenceNames(client, 'securityClassifications')
+  ])
+
+  return data
+    .filter(({ attributes }) => typeof attributes?.name === 'string')
+    .map((record) => {
+      const retention = record.attributes.retentionPeriodDescription
+      const classification = nameOfCode(
+        classifications,
+        relatedId(record, 'securityClassification')
+      )
+
+      return withHint(
+        { value: record.id, text: record.attributes.name },
+        [classification, retention && `kept for ${retention}`]
+          .filter(Boolean)
+          .join(listSeparator)
+      )
+    })
+    .sort(byName)
+}
+
 const pagedLists = new Map([
   [peopleList, loadPeople],
   [organisationsList, loadOrganisations],
   [deliveryGroupsList, loadDeliveryGroups],
-  [dataServicesList, loadDataServices]
+  [dataServicesList, loadDataServices],
+  [informationAssetsList, loadInformationAssets]
 ])
 
 /**
@@ -261,8 +308,11 @@ function arranged(field, items, chosen) {
     return items
   }
 
+  // With nothing listed there is nothing to be "or" from
   const before = items.filter(({ value }) => value !== field.dividedCode)
-  return [...before, { divider: noneDivider }, ...after]
+  return before.length === 0
+    ? after
+    : [...before, { divider: noneDivider }, ...after]
 }
 
 /** The values a radio can have besides the list's own: none, and the others */

@@ -13,6 +13,22 @@
  * keyboard for numbers (`inputmode`), a `suffix` and the number of `rows`.
  */
 
+/**
+ * A message can have an address or a name in it that is one long word, which the
+ * GOV.UK utility breaks at the edge of a narrow screen (WCAG 1.4.10).
+ */
+const breakLongWords = 'govuk-!-text-break-word'
+
+/**
+ * A question whose legend holds text that someone supplied, such as removing a
+ * related resource by its address (a field says so with `hasUserText`), has it
+ * in the page's heading. A legend is as wide as its longest word, which the
+ * GOV.UK utility does not change (measured at 320 px: 1,066 px wide with it, and
+ * 320 px with the service's own class, see components/_break-anywhere.scss). Any
+ * other legend is words the service wrote, so it has neither.
+ */
+const breakAnywhere = 'app-break-anywhere'
+
 const headingSizes = {
   label: { page: 'govuk-label--l', form: 'govuk-label--m' },
   legend: {
@@ -35,15 +51,17 @@ function textOf(field, isPageHeading) {
   return isPageHeading ? field.question : field.label
 }
 
+/** The legend's size, and the class that breaks what someone supplied */
+function legendClasses(field, isPageHeading) {
+  return [
+    sizeOf(headingSizes.legend, isPageHeading),
+    ...(field.hasUserText ? [breakAnywhere] : [])
+  ].join(' ')
+}
+
 function sizeOf(sizes, isPageHeading) {
   return isPageHeading ? sizes.page : sizes.form
 }
-
-/**
- * A message can have an address or a name in it that is one long word, which the
- * GOV.UK utility breaks at the edge of a narrow screen (WCAG 1.4.10).
- */
-const breakLongWords = 'govuk-!-text-break-word'
 
 function commonParams(field, fieldErrors) {
   const error = fieldErrors[field.id]
@@ -130,7 +148,7 @@ export function checkboxesFieldView(
       fieldset: {
         legend: {
           text: textOf(field, isPageHeading),
-          classes: sizeOf(headingSizes.legend, isPageHeading),
+          classes: legendClasses(field, isPageHeading),
           isPageHeading
         }
       },
@@ -168,7 +186,7 @@ export function dateFieldView(
       fieldset: {
         legend: {
           text: textOf(field, isPageHeading),
-          classes: sizeOf(headingSizes.legend, isPageHeading),
+          classes: legendClasses(field, isPageHeading),
           isPageHeading
         }
       },
@@ -205,7 +223,7 @@ export function radiosFieldView(field, items, { fieldErrors, isPageHeading }) {
       fieldset: {
         legend: {
           text: textOf(field, isPageHeading),
-          classes: sizeOf(headingSizes.legend, isPageHeading),
+          classes: legendClasses(field, isPageHeading),
           isPageHeading
         }
       },

@@ -897,6 +897,7 @@ describe('The registry of kinds', () => {
       'frequency',
       'keywords',
       'radios',
+      'searched',
       'text',
       'yesNo'
     ])

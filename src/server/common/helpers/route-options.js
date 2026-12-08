@@ -22,6 +22,15 @@ const maxFormBytes = maxFormKilobytes * bytesInKilobyte
 export const restrictedPlugin = 'restricted'
 
 /**
+ * The name under which a route's options say that a user who has to sign in to
+ * use it is returned to its path without its query (`route.settings.plugins`):
+ * for a route whose address holds what the user searched for, which is not kept
+ * in the sign-in address, the sign-in state or anywhere else it would be copied
+ * to. See plugins/auth-session.js.
+ */
+export const signInWithoutQueryPlugin = 'signInWithoutQuery'
+
+/**
  * The capability a restricted route needs, if the matched route is one.
  * @param {import('@hapi/hapi').Request} request
  * @returns {string|undefined}

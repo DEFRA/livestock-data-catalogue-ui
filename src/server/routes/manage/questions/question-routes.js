@@ -11,6 +11,7 @@ import { indexIncluded } from '#/server/common/helpers/catalogue-api/json-api.js
 import { uuidSchema } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
 import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
+import { signInWithoutQueryPlugin } from '#/server/common/helpers/route-options.js'
 import { logRecordSaved } from '#/server/common/helpers/logging/record-saved-event.js'
 import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
@@ -22,7 +23,9 @@ import {
   addingYes,
   flowOf,
   nextTo,
-  returnToPublish
+  questionAddress,
+  returnToPublish,
+  stepAddress
 } from './question-address.js'
 import {
   apiFieldsOf,
@@ -46,7 +49,7 @@ import {
   refusalPageFor,
   retiredPage
 } from './question-failures.js'
-import { buildQuestionView } from './question-view.js'
+import { buildQuestionView, searchErrorsOf } from './question-view.js'
 
 const retiredIsReadOnly = 'RETIRED_IS_READ_ONLY'
 const mustStayComplete = 'DEPRECATED_MUST_STAY_COMPLETE'
@@ -57,6 +60,43 @@ const returnQuery = Joi.object({
 // A part of a page's address that is an ID in the data asset, such as
 // {assignmentId}, which is checked as a UUID before anything else
 const addressParameterPattern = /\{(\w{1,32})\}/g
+
+/**
+ * The checks of an address's query: where the user came from and whether they
+ * are adding, and for a page that has a search, the search words.
+ */
+function queryOf(definition) {
+  return definition.search
+    ? returnQuery.keys(definition.search.query)
+    : returnQuery
+}
+
+/**
+ * The user has to start again at an earlier page, because what the page needs
+ * from it is not kept (their session ended, or they came to the page directly).
+ */
+function startAgain(h, identifier, question) {
+  return redirectTo(
+    h,
+    questionAddress(identifier, { path: question.startAgainAt })
+  )
+}
+
+/**
+ * Where a page that has nothing to ask leads instead (its `skipTo`, a step), such
+ * as the choice of an information asset when there are none: straight on to the
+ * page that adds one. Nothing when the page has something to ask, or the step's
+ * page isn't built.
+ */
+function skipAddress(request, question, context) {
+  const step = question.skipTo?.(context)
+  return step
+    ? stepAddress(step, {
+        links: linksFor(context.identifier),
+        flow: flowOf(request.query, question)
+      })
+    : null
+}
 
 function showForm(h, view, hasErrors) {
   const response = h.view('manage/form', view)
@@ -175,7 +215,8 @@ async function conflictPage(failure) {
     identifier: context.identifier,
     document,
     revision,
-    choices: context.choices
+    choices: context.choices,
+    search: context.search
   })
   const formErrors = conflictErrorsOf({
     question,
@@ -258,7 +299,7 @@ function pageRoute(definition, path) {
   return {
     method: 'GET',
     path,
-    options: routeOptions(definition, { query: returnQuery }),
+    options: routeOptions(definition, { query: queryOf(definition) }),
     async handler(request, h) {
       const { question, context } = await readQuestionContext(
         request,
@@ -268,19 +309,29 @@ function pageRoute(definition, path) {
         // Nothing can change, so there is nothing to ask (UI-PAGES.md section 5)
         throw Boom.notFound()
       }
+      if (question.startAgainAt) {
+        return startAgain(h, context.identifier, question)
+      }
+      const skipped = skipAddress(request, question, context)
+      if (skipped) {
+        return redirectTo(h, skipped)
+      }
 
       const makeView = viewMaker(
         request,
         question,
         flowOf(request.query, question)
       )
+      // A search the user made wrongly is shown as an error, with no results
+      const formErrors = searchErrorsOf(context)
       return showForm(
         h,
         makeView(context, {
           values: savedValuesOf(question, context),
+          formErrors,
           revision: context.revision
         }),
-        false
+        formErrors !== null
       )
     }
   }
@@ -319,6 +370,8 @@ function finishSave({ request, h, question, context, answers }, saved) {
     context.identifier,
     saved.savedRecord ?? body.data ?? saveTargetOf(question, context.identifier)
   )
+  // What the page kept for a later page is no longer needed
+  question.forget?.(request)
   if (body.meta.returnedToDraft) {
     // A change to the title says the new one. Others change something inside
     // the data asset, so the title is the one the page was opened at
@@ -357,6 +410,9 @@ async function saveQuestion(definition, request, h) {
   if (context.state === publicationStates.retired) {
     return retiredPage(h, context)
   }
+  if (question.startAgainAt) {
+    return startAgain(h, context.identifier, question)
+  }
 
   const makeView = viewMaker(
     request,
@@ -372,6 +428,8 @@ async function saveQuestion(definition, request, h) {
   if (formErrors) {
     return errorsPage(page, context, formErrors)
   }
+  // A page that saves nothing yet keeps its answers for a later page
+  question.keep?.(request, answers)
   if (question.isSaveNeeded?.(answers) === false) {
     // The user answered that nothing should change, such as "No" to
     // withdrawing someone, or chose to add a data service first
@@ -413,7 +471,19 @@ function routeOptions(definition, checks) {
     ? assignRolesOptions
     : dataAssetOptions
 
-  return optionsFor({ params, ...checks })
+  const options = optionsFor({ params, ...checks })
+
+  // The search words are in the address, so a user who has to sign in is
+  // returned without them
+  return definition.search
+    ? {
+        ...options,
+        plugins: {
+          ...options.plugins,
+          [signInWithoutQueryPlugin]: { isEnabled: true }
+        }
+      }
+    : options
 }
 
 /**

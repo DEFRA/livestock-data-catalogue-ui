@@ -13,6 +13,36 @@ import { noticeFor } from './question-notice.js'
  */
 
 const registerPersonAddress = '/admin/people/find'
+const searchFieldId = 'q'
+
+/**
+ * The errors of a search the user made wrongly (no words, or too many), for
+ * the error summary, which links to the search box. A page with no search, or a
+ * search with nothing wrong, has none.
+ * @param {{ search?: { view: { error: string|null } } }} context
+ * @returns {import('#/server/common/helpers/forms/form-checks.js').FormErrors|null}
+ */
+export function searchErrorsOf({ search }) {
+  const text = search?.view.error
+  return text
+    ? {
+        errorSummary: [{ text, href: `#${searchFieldId}` }],
+        fieldErrors: {}
+      }
+    : null
+}
+
+/**
+ * Where the page's form posts to: the page's own address, with the search
+ * words the results came from, so the answer is checked against the same
+ * results. The words are in the address, which is never logged.
+ */
+function formActionOf(identifier, question, search) {
+  const address = questionAddress(identifier, question)
+  return search?.view.words
+    ? `${address}?${new URLSearchParams({ [searchFieldId]: search.view.words })}`
+    : address
+}
 
 /**
  * The error summary's links go to the box the problem is in, which is the
@@ -79,7 +109,7 @@ export function buildQuestionView({
   isAdministrator,
   links
 }) {
-  const { identifier, title, state, choices } = context
+  const { identifier, title, state, choices, search } = context
   const isSingle = question.fields.length === 1
   const fieldErrors = formErrors?.fieldErrors ?? {}
   const views = question.fields.map((field) =>
@@ -96,7 +126,11 @@ export function buildQuestionView({
     caption: question.caption ?? title,
     ...(isSingle ? {} : { heading: question.heading }),
     backHref: backTo({ identifier, question, flow, params, links }),
-    formAction: questionAddress(identifier, question),
+    formAction: formActionOf(identifier, question, search),
+    // The search that finds what the page's radios offer, and its address
+    search: search
+      ? { ...search.view, action: questionAddress(identifier, question) }
+      : undefined,
     submitText: question.submitText ?? 'Save and continue',
     revision,
     returnTo: flow.returnTo,

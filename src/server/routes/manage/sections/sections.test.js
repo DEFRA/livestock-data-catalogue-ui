@@ -144,19 +144,12 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
       }
     )
 
-    test('Should not exist for a section whose page is a later pull request', async () => {
+    test('Should not exist for an address that is not a section', async () => {
       stubApi()
 
-      for (const path of [
-        'distributions',
-        'information-asset',
-        'related-resources',
-        'no-such-section'
-      ]) {
-        const { response } = await load(path)
+      const { response } = await load('no-such-section')
 
-        expect(response.statusCode, path).toBe(statusCodes.notFound)
-      }
+      expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
     test('Should show text from the API as text, never as markup', async () => {
