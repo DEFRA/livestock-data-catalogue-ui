@@ -1315,7 +1315,8 @@ checked before anything else is read. Then `GET …/publication-checks`.
   has. A `DATES_CONFLICT` on `nextReviewDate` links to `review/record`, which is built in U20, and to the Review summary
   until then (`fallbackPath`). A data steward who can't assign roles is told to ask a catalogue administrator to add a data
   owner or data steward, and linked to the Who is responsible summary. A check with a code or member the UI doesn't know
-  shows as its `detail`, escaped, with no link, and is logged with its code and member only, so it never hides.
+  shows as its `detail`, escaped, with no link, and is logged as a warning with its code and member as fields of their own
+  (the member cut to `[\w/.-]` and 100 characters), never in the message, so it never hides.
 - **Ready:** "Check before you publish [title]": a summary card for each section with the rows of its summary
   (`check-cards.js`) and a Change link on each row that returns here after saving (`?return=publish`, which the question
   pages already keep in a hidden field), "A data custodian is recommended. You can still publish without one." when the
@@ -1339,8 +1340,9 @@ checked before anything else is read. Then `GET …/publication-checks`.
   "Its identifier is [identifier]", "What happens next", links to the data asset in the catalogue, Your data assets and, for
   a data steward, "Create another data asset", the contact details ("If you need help, contact the catalogue team at
   `FEEDBACK_EMAIL`") and "What did you think of this service?". **It shows once, from the server-side session** (the interim
-  decision of 8 December 2026): publishing keeps the data asset's identifier in the session, the page takes it, and a reload,
-  the Back button, a copied or typed address, or another browser goes to the overview instead. The data asset is read and
+  decision of 8 December 2026): publishing keeps the data asset's identifier and the time in the session, the page takes it,
+  and a reload, the Back button, a copied or typed address, another browser, or more than 2 minutes after publishing
+  (`shownForMilliseconds`) goes to the overview instead. The data asset is read and
   the user's right to manage it checked first; if it isn't published the page is "Page not found".
 
 **Long words at 320 px.** The home page's 2 browse tables, its table of recently updated data assets and the search page
