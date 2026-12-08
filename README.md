@@ -807,15 +807,13 @@ it. A catalogue user sees "Page not found" on every one, for GET and POST, and a
 them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). Which data assets a user manages is for the API
 to say: a page that reads a data asset checks `meta.permissions.canManage` and shows "Page not found" when it isn't true.
 
-| Page             | Address                      | Plan item | What it does                                                                                                     |
-| ---------------- | ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
-| Your data assets | `/manage/data-assets`        | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)        |
-| Create           | `/manage/data-assets/create` | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only |
-
-| Create | `/manage/data-assets/create` | U13 | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only |
-| Overview | `/manage/data-assets/{identifier}` | U14 | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state |
-| Section summary | `/manage/data-assets/{identifier}/{section}` | U14 | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it |
-| Preview | `/manage/data-assets/{identifier}/preview` | U14 | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview |
+| Page             | Address                                      | Plan item | What it does                                                                                                                                     |
+| ---------------- | -------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your data assets | `/manage/data-assets`                        | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                        |
+| Create           | `/manage/data-assets/create`                 | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                 |
+| Overview         | `/manage/data-assets/{identifier}`           | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state     |
+| Section summary  | `/manage/data-assets/{identifier}/{section}` | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it |
+| Preview          | `/manage/data-assets/{identifier}/preview`   | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                   |
 
 Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U15 to U21) add to it:
 
