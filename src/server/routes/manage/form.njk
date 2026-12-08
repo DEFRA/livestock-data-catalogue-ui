@@ -93,7 +93,8 @@
           {% if search.result.heading %}
             <h2 class="govuk-heading-m">{{ search.result.heading }}</h2>
           {% endif %}
-          <p class="govuk-body">{{ search.result.text }}</p>
+          {# It has the words searched for, which can be one long word #}
+          <p class="govuk-body govuk-!-text-break-word">{{ search.result.text }}</p>
         {% endif %}
       {% endif %}
 

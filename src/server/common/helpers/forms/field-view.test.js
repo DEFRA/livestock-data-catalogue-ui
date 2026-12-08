@@ -135,7 +135,7 @@ describe('#radiosFieldView and #checkboxesFieldView', () => {
         fieldset: {
           legend: {
             text: 'Which?',
-            classes: 'govuk-fieldset__legend--l',
+            classes: 'govuk-fieldset__legend--l app-break-anywhere',
             isPageHeading: true
           }
         }
@@ -151,7 +151,7 @@ describe('#radiosFieldView and #checkboxesFieldView', () => {
 
     expect(params.fieldset.legend).toMatchObject({
       text: 'Choice',
-      classes: 'govuk-fieldset__legend--m'
+      classes: 'govuk-fieldset__legend--m app-break-anywhere'
     })
     expect(params.errorMessage).toEqual({
       text: 'Select one',

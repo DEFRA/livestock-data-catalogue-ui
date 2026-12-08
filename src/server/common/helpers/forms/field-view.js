@@ -13,11 +13,26 @@
  * keyboard for numbers (`inputmode`), a `suffix` and the number of `rows`.
  */
 
+/**
+ * A message can have an address or a name in it that is one long word, which the
+ * GOV.UK utility breaks at the edge of a narrow screen (WCAG 1.4.10).
+ */
+const breakLongWords = 'govuk-!-text-break-word'
+
+/**
+ * A question that names what it is about, such as removing a related resource
+ * by its address, has the name in its legend, which is the page's heading. A
+ * legend is as wide as its longest word, which the GOV.UK utility does not
+ * change (measured at 320 px: 1,066 px wide with it, and 320 px with the
+ * service's own class, see components/_break-anywhere.scss).
+ */
+const breakAnywhere = 'app-break-anywhere'
+
 const headingSizes = {
   label: { page: 'govuk-label--l', form: 'govuk-label--m' },
   legend: {
-    page: 'govuk-fieldset__legend--l',
-    form: 'govuk-fieldset__legend--m'
+    page: `govuk-fieldset__legend--l ${breakAnywhere}`,
+    form: `govuk-fieldset__legend--m ${breakAnywhere}`
   }
 }
 
@@ -38,12 +53,6 @@ function textOf(field, isPageHeading) {
 function sizeOf(sizes, isPageHeading) {
   return isPageHeading ? sizes.page : sizes.form
 }
-
-/**
- * A message can have an address or a name in it that is one long word, which the
- * GOV.UK utility breaks at the edge of a narrow screen (WCAG 1.4.10).
- */
-const breakLongWords = 'govuk-!-text-break-word'
 
 function commonParams(field, fieldErrors) {
   const error = fieldErrors[field.id]
