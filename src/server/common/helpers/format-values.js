@@ -98,3 +98,12 @@ export function truncateText(text, maxLength) {
   const lastSpace = cut.lastIndexOf(' ')
   return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd()}${ellipsis}`
 }
+
+/**
+ * A text with its first letter in capitals, for a sentence made from a phrase.
+ * @param {string} text
+ * @returns {string}
+ */
+export function capitalised(text) {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
+}

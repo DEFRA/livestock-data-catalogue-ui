@@ -5,6 +5,8 @@
  * boxes that have it. The API's calendar dates are `2026-11-25`.
  */
 
+import { capitalised } from '#/server/common/helpers/format-values.js'
+
 export const dateParts = ['day', 'month', 'year']
 
 const monthNames = [
@@ -38,10 +40,6 @@ const isoDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/
  * | { status: 'valid', iso: string }
  * | { status: 'invalid', message: string, boxes: string[] }} DateOutcome
  */
-
-function capitalised(text) {
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
-}
 
 /** A whole number of at most `maxDigits` digits in a range, or NaN */
 function numberBetween(text, { min, max, maxDigits }) {

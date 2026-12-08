@@ -1,9 +1,20 @@
 import {
+  capitalised,
   formatByteSize,
   formatCalendarDate,
   isHttpsAddress,
   truncateText
 } from './format-values.js'
+
+describe('#capitalised', () => {
+  test('Should put the first letter in capitals and leave the rest as it is', () => {
+    expect(capitalised('the date it was created')).toBe(
+      'The date it was created'
+    )
+    expect(capitalised('API')).toBe('API')
+    expect(capitalised('')).toBe('')
+  })
+})
 
 describe('#formatCalendarDate', () => {
   test.each([

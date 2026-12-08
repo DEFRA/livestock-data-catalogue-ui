@@ -1,3 +1,5 @@
+import { capitalised } from '#/server/common/helpers/format-values.js'
+
 /**
  * What the question definitions share (UI-PAGES.md section 5.5). A question is
  * one page: its address after the manage address, the section whose summary it
@@ -98,7 +100,7 @@ export function chooseMessages(message) {
  * @param {string} dateName - such as "the date the data asset was created"
  */
 export function dateMessages(dateName) {
-  const realDate = `${dateName.charAt(0).toUpperCase()}${dateName.slice(1)} must be a real date`
+  const realDate = `${capitalised(dateName)} must be a real date`
 
   return {
     REQUIRED: `Enter ${dateName}`,
