@@ -523,6 +523,50 @@ describe('Adding a related resource (UI-PAGES.md section 5.9)', () => {
       await expectNoAccessibilityViolations(response.payload)
     })
 
+    test.each([
+      'https://www.example.gov.uk/reports?access_token=abc',
+      'https://www.example.gov.uk/reports?page=2&API-Key=abc',
+      'https://www.example.gov.uk/reports#signature=abc'
+    ])(
+      'Should refuse %s, which has a credential in it, and send nothing',
+      async (credentialAddress) => {
+        const state = stubRelatedApi()
+        const { browser } = await open()
+
+        const { response, $ } = await browser.post(webAddressAddress, {
+          revision: '3',
+          targetResourceIdentifier: credentialAddress,
+          description: ''
+        })
+
+        expect(response.statusCode).toBe(statusCodes.badRequest)
+        expect(summaryOf($)).toEqual([
+          [
+            'Remove keys, tokens and passwords from the address',
+            '#targetResourceIdentifier'
+          ]
+        ])
+        expect($('#targetResourceIdentifier').val()).toBe(credentialAddress)
+        expect(changes(state)).toHaveLength(0)
+        await expectNoAccessibilityViolations(response.payload)
+      }
+    )
+
+    test('Should accept an address with other parameters in it', async () => {
+      const state = stubRelatedApi()
+      const { browser } = await open()
+
+      const { response } = await browser.post(webAddressAddress, {
+        revision: '3',
+        targetResourceIdentifier:
+          'https://www.example.gov.uk/reports?page=2&tokenizer=x',
+        description: ''
+      })
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(changes(state)).toHaveLength(1)
+    })
+
     test('Should refuse a description over 2,000 characters, keeping what was typed', async () => {
       const state = stubRelatedApi()
       const { browser } = await open()

@@ -1178,6 +1178,11 @@ this data asset.
   shown as text. A blank address removes the old one (`null`). Every address (access, download, broker and a data
   service's endpoint) has the hint "Do not include keys, tokens or passwords in the address", because an address is saved
   and shown to everyone who can see the data asset.
+  **An address with a credential in it is refused** (all of the address kinds, `hasCredentialParameter`): a parameter in
+  its query, or in its fragment when that is written as parameters, named `token`, `access_token`, `key`, `api_key`,
+  `apikey`, `sig`, `signature`, `sas`, `password`, `secret` or `code` (any case, ignoring `-` and `_`) gets "Remove keys,
+  tokens and passwords from the address". A name that only contains one (`tokenizer`, `keyword`) and a word in the path are
+  accepted. The related resource's web address has the same check.
 - **Data service** (`data-service`): radios of every data service (100 to a page, following `links.next`, UD24) with its
   endpoint address as the hint, then "or", "None" (removes it) and "Add a new data service", which saves nothing and
   leads to `add-data-service`. That page adds the data service with `POST /v1/data-services` (it has no revision: it is in
