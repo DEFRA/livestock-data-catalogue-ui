@@ -45,10 +45,14 @@ export const managePages = [
   ),
   ...page(
     'U15',
-    false,
+    true,
     'classification/categories',
     'classification/keywords',
-    'classification/jurisdictions',
+    'classification/jurisdictions'
+  ),
+  ...page(
+    'U15',
+    false,
     'status/lifecycle',
     'status/update-frequency',
     'access-and-provenance/access-rights',

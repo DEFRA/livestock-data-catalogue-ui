@@ -827,6 +827,7 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
     )
 
     test('Should have no warning while there is no way to change an answer, because saving is not possible yet', async () => {
+      restore = markNoQuestionPageBuilt()
       stubApi({ document: completeDocument({ state: 'PUBLISHED' }) })
 
       const { $ } = await load('classification')

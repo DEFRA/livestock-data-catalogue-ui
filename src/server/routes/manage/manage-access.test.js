@@ -30,7 +30,10 @@ const manageGets = [
   `${base}/about/description`,
   `${base}/about/type`,
   `${base}/about/domain`,
-  `${base}/about/version`
+  `${base}/about/version`,
+  `${base}/classification/categories`,
+  `${base}/classification/keywords`,
+  `${base}/classification/jurisdictions`
 ]
 const managePosts = [
   '/manage/data-assets/create',
@@ -38,7 +41,10 @@ const managePosts = [
   `${base}/about/description`,
   `${base}/about/type`,
   `${base}/about/domain`,
-  `${base}/about/version`
+  `${base}/about/version`,
+  `${base}/classification/categories`,
+  `${base}/classification/keywords`,
+  `${base}/classification/jurisdictions`
 ]
 
 describe('The manage pages for people who may not use them (UI-PAGES.md section 2, journeys 2 and 3 criterion 2)', () => {
