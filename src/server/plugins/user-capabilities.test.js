@@ -334,14 +334,42 @@ describe('Reading what the signed-in user may see from the API (UD4)', () => {
       })
     })
 
-    test('Should ask the backend again on the next page, because nothing was kept', async () => {
+    test('Should ask the backend once for a minute, and log one security event, not one for every request', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-08T12:00:00Z'))
       backendAnswer = () =>
         new Response(...asFetchResponse(exampleResponse('/v1/me', 'get', 403)))
       const { jar } = await signIn(server)
 
-      await get(jar)
-      await get(jar)
+      const first = await get(jar)
+      vi.setSystemTime(new Date('2026-12-08T12:00:59Z'))
+      const second = await get(jar)
+      const third = await get(jar)
 
+      expect(
+        [first, second, third].map(({ statusCode }) => statusCode)
+      ).toEqual([
+        statusCodes.forbidden,
+        statusCodes.forbidden,
+        statusCodes.forbidden
+      ])
+      expect(meCalls()).toHaveLength(1)
+      expect(logged.filter(({ args }) => args[0]?.event)).toHaveLength(1)
+    })
+
+    test('Should ask again after a minute, so a role given in Entra ID shows soon', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-08T12:00:00Z'))
+      backendAnswer = () =>
+        new Response(...asFetchResponse(exampleResponse('/v1/me', 'get', 403)))
+      const { jar } = await signIn(server)
+      await get(jar)
+      backendAnswer = () => new Response(...meResponse(['DataSteward']))
+
+      vi.setSystemTime(new Date('2026-12-08T12:01:00Z'))
+      const response = await get(jar)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
       expect(meCalls()).toHaveLength(2)
     })
 

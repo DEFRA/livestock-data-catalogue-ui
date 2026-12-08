@@ -15,6 +15,10 @@ import { signedInUserDocument } from './response-schemas.js'
 
 const sessionKey = 'userCapabilities'
 const millisecondsInSecond = 1000
+// How long "this user has no catalogue role" is kept in their session, so a user
+// with no role doesn't call the backend and log a security warning on every
+// request. Short, so a role given in Entra ID shows soon
+const deniedCacheSeconds = 60
 
 export const catalogueRoles = Object.freeze({
   user: 'CatalogueUser',
@@ -45,20 +49,21 @@ export function describeCapabilities(roles = [], personId = null) {
 }
 
 /**
- * Reads the answer kept in the session, if it is for this user and fresh.
+ * Reads the answer kept in the session, if it is for this user and fresh. The
+ * answer is either the user's roles or that they have none.
  */
 function readCached(request, userId) {
   const cached = request.yar.get(sessionKey)
   const isUsable =
     typeof userId === 'string' &&
     cached?.userId === userId &&
-    Array.isArray(cached.roles) &&
+    (cached.denied === true || Array.isArray(cached.roles)) &&
     cached.expiresAt > Date.now()
 
   return isUsable ? cached : null
 }
 
-function keep(request, userId, { roles, personId }) {
+function keep(request, userId, answer, seconds) {
   // With no user ID there is nobody to tie the answer to, so nothing is kept
   if (typeof userId !== 'string') {
     return
@@ -66,15 +71,12 @@ function keep(request, userId, { roles, personId }) {
 
   request.yar.set(sessionKey, {
     userId,
-    roles,
-    personId,
-    expiresAt:
-      Date.now() +
-      config.get('userPermissions.cacheSeconds') * millisecondsInSecond
+    ...answer,
+    expiresAt: Date.now() + seconds * millisecondsInSecond
   })
 }
 
-async function readFromBackend(request) {
+async function readFromBackend(request, userId) {
   try {
     const { body } = await request.catalogueApi.get('/v1/me', {
       schema: signedInUserDocument
@@ -85,12 +87,14 @@ async function readFromBackend(request) {
       error instanceof CatalogueApiError &&
       error.status === statusCodes.forbidden
     ) {
-      // Assignment in Microsoft Entra ID should prevent this
+      // Assignment in Microsoft Entra ID should prevent this. It is logged
+      // once, then kept for a minute, so the log isn't filled by one user
       logSecurityEvent(
         request,
         'catalogue-user-has-no-role',
         'The catalogue API says the signed-in user has no catalogue role. Check their assignment in Microsoft Entra ID'
       )
+      keep(request, userId, { denied: true }, deniedCacheSeconds)
       throw Boom.forbidden()
     }
     throw error
@@ -105,15 +109,23 @@ async function readFromBackend(request) {
 export async function loadUserCapabilities(request) {
   const userId = request.auth.credentials?.id
   const cached = readCached(request, userId)
+  if (cached?.denied) {
+    throw Boom.forbidden()
+  }
   if (cached) {
     return describeCapabilities(cached.roles, cached.personId)
   }
 
-  const user = await readFromBackend(request)
+  const user = await readFromBackend(request, userId)
   const capabilities = describeCapabilities(
     user.attributes.roles,
     user.relationships.person.data?.id ?? null
   )
-  keep(request, userId, capabilities)
+  keep(
+    request,
+    userId,
+    { roles: capabilities.roles, personId: capabilities.personId },
+    config.get('userPermissions.cacheSeconds')
+  )
   return capabilities
 }

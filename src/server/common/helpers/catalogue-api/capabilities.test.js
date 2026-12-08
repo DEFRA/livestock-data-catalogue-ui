@@ -257,6 +257,86 @@ describe('#loadUserCapabilities', () => {
       }),
       expect.stringContaining('no catalogue role')
     )
+  })
+
+  test('Should keep "no catalogue role" for 60 seconds, so the user\'s next requests make no call and log nothing', async () => {
+    const forbidden = errorFromResponse(403, 'GET', [{ code: 'FORBIDDEN' }])
+    const request = fakeRequest({ getMe: vi.fn().mockRejectedValue(forbidden) })
+
+    await expect(loadUserCapabilities(request)).rejects.toMatchObject({
+      output: { statusCode: 403 }
+    })
+    expect(request.store.get(sessionKey)).toEqual({
+      userId,
+      denied: true,
+      expiresAt: now.getTime() + 60 * 1000
+    })
+
+    vi.setSystemTime(new Date(now.getTime() + 59 * 1000))
+    await expect(loadUserCapabilities(request)).rejects.toMatchObject({
+      output: { statusCode: 403 }
+    })
+    await expect(loadUserCapabilities(request)).rejects.toMatchObject({
+      output: { statusCode: 403 }
+    })
+
+    expect(request.catalogueApi.get).toHaveBeenCalledTimes(1)
+    expect(request.logger.warn).toHaveBeenCalledTimes(1)
+  })
+
+  test('Should ask again, and log again, once the 60 seconds have passed', async () => {
+    const forbidden = errorFromResponse(403, 'GET', [{ code: 'FORBIDDEN' }])
+    const request = fakeRequest({ getMe: vi.fn().mockRejectedValue(forbidden) })
+
+    await expect(loadUserCapabilities(request)).rejects.toBeDefined()
+    vi.setSystemTime(new Date(now.getTime() + 60 * 1000))
+    await expect(loadUserCapabilities(request)).rejects.toBeDefined()
+
+    expect(request.catalogueApi.get).toHaveBeenCalledTimes(2)
+    expect(request.logger.warn).toHaveBeenCalledTimes(2)
+  })
+
+  test('Should give the user their roles once they have been given one, even when a denial was kept', async () => {
+    const request = fakeRequest({
+      kept: { userId, denied: true, expiresAt: now.getTime() - 1 },
+      getMe: vi.fn().mockResolvedValue({ body: meBody(['DataSteward']) })
+    })
+
+    const capabilities = await loadUserCapabilities(request)
+
+    expect(capabilities.canCreateDataAssets).toBe(true)
+    expect(request.store.get(sessionKey).denied).toBeUndefined()
+  })
+
+  test('Should not use a denial kept for another user, or for a session with no user ID', async () => {
+    const kept = {
+      userId: '22222222-2222-2222-2222-222222222222',
+      denied: true,
+      expiresAt: now.getTime() + 1000
+    }
+    const otherUser = fakeRequest({
+      kept,
+      getMe: vi.fn().mockResolvedValue({ body: meBody(['CatalogueUser']) })
+    })
+    const noUserId = fakeRequest({
+      credentials: { accessToken: 'fake' },
+      kept: { ...kept, userId: undefined },
+      getMe: vi.fn().mockResolvedValue({ body: meBody(['CatalogueUser']) })
+    })
+
+    await expect(loadUserCapabilities(otherUser)).resolves.toBeDefined()
+    await expect(loadUserCapabilities(noUserId)).resolves.toBeDefined()
+  })
+
+  test('Should not keep a denial for a session with no user ID, because it could not be tied to the user', async () => {
+    const forbidden = errorFromResponse(403, 'GET', [{ code: 'FORBIDDEN' }])
+    const request = fakeRequest({
+      credentials: { accessToken: 'fake' },
+      getMe: vi.fn().mockRejectedValue(forbidden)
+    })
+
+    await expect(loadUserCapabilities(request)).rejects.toBeDefined()
+
     expect(request.yar.set).not.toHaveBeenCalled()
   })
 

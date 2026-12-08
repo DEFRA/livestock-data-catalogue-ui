@@ -489,7 +489,7 @@ try {
 The `user-capabilities` plugin reads `GET /v1/me` before each page for a signed-in user and keeps the roles and the
 registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call
 ([ADR 0006](docs/adr/0006-user-capabilities-from-the-api.md)). It skips `/auth/` and `/public/`, so signing out never needs
-the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged.
+the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged once; the refusal is kept in their session for 60 seconds, so the next requests make no call. On a page that is open to everyone (auth mode `try`, such as the footer pages) any failure to read the roles leaves the navigation with only "Sign out" and the page still opens.
 
 `src/config/nunjucks/context/navigation-items.js` lists the navigation's links. A link is shown only when its page is built
 (`isBuilt`) and its `isVisibleTo` rule says the user's capabilities allow it, then "Sign out". **To add a link, the pull
