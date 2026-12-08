@@ -29,6 +29,10 @@ Core delivery platform Node.js Frontend Template.
   - [Running against a local backend](#running-against-a-local-backend)
 - [Support pages](#support-pages)
 - [Catalogue pages](#catalogue-pages)
+  - [Search](#search)
+  - [Data asset](#data-asset)
+  - [Testing the catalogue pages](#testing-the-catalogue-pages)
+- [Local Development](#local-development)
   - [Setup](#setup)
   - [Development](#development)
   - [Production](#production)
@@ -606,7 +610,7 @@ browse tables, and for the data asset types' names. With no published data asset
 assets yet." in place of the tables. An API failure shows the problem page (see
 [When an API call fails](#when-an-api-call-fails)).
 
-#### Search
+### Search
 
 The search page keeps its words and filters in the address (UD10), so results can be bookmarked and the back button works.
 The request log records the path only, never the query string, and the page never logs the words. CDP's own proxy
@@ -628,7 +632,7 @@ Results, counts and options come from the API's `meta.total` and `meta.facets`, 
 Names come from the reference lists (kept for 5 minutes) and from `GET /v1/organisations` and `GET /v1/delivery-groups`,
 which are read to the end of their pages.
 
-#### Data asset
+### Data asset
 
 `/data-assets/{identifier}` shows one published or deprecated data asset with its distributions. The identifier is checked
 against `^DA[1-9A-HJKM-Z]{5}$` by the route (`dataAssetIdentifierSchema`) before anything else, and anything else is
@@ -652,6 +656,8 @@ everything it shows (never `approvedBy`), together with the 13 reference lists i
 - **Language.** A keyword in Welsh, Scottish Gaelic or Irish has `lang="cy"`, `lang="gd"` or `lang="ga"`.
 - **Custom pieces.** `app-related-items` (the related items aside) and `app-skip-to-results` (search) are built from
   GOV.UK Frontend's helpers in `src/client/stylesheets/components/`.
+
+### Testing the catalogue pages
 
 To test a catalogue page, stub the backend with `stubBackend(catalogueHandlers({ ... }))` from
 `test-helpers/catalogue-stubs.js`: it answers every list a catalogue page reads from the pinned contract's examples, and
