@@ -2,6 +2,7 @@ import { formErrorsFrom } from '#/server/common/helpers/catalogue-api/form-error
 import { invalidResponseError } from '#/server/common/helpers/catalogue-api/errors.js'
 import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
 import { recordPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
+import { logRecordSaved } from '#/server/common/helpers/logging/record-saved-event.js'
 import { checkForm } from './admin-form.js'
 import { rememberMessage } from './admin-message.js'
 import { redirectTo } from './admin-pages.js'
@@ -114,9 +115,19 @@ export async function addRecord({
  * @param {string} saved.message - for the success banner
  * @param {string} saved.address - the page to go to
  * @param {() => void} saved.dropCache - drops what the change makes out of date
+ * @param {{ action: string, record: Record<string, string> }} [saved.logged] -
+ * what to log about the save: a fixed action and identifiers only, never what
+ * was typed (see logRecordSaved)
  */
-export function finishSave(request, h, { message, address, dropCache }) {
+export function finishSave(
+  request,
+  h,
+  { message, address, dropCache, logged }
+) {
   dropCache()
+  if (logged) {
+    logRecordSaved(request, logged)
+  }
   rememberMessage(request, message)
   return redirectTo(h, address)
 }

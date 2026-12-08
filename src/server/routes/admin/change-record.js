@@ -32,6 +32,9 @@ import { conflictErrors } from './change-conflict.js'
  * @property {string} conflictTitle - the error summary of a 412
  * @property {(name: string) => string} changedMessage - the success message
  * @property {() => void} dropCache - drops what a change makes out of date
+ * @property {string} [changedAction] - the fixed action to log when a change
+ * is saved, such as delivery-group-changed. Nothing is logged without it
+ * @property {string} [recordType] - the record's JSON:API type, for the log
  * @property {(resource: object) => Record<string, string>} readValues - the
  * answers as the form holds them, with the record's `name`
  * @property {(client: object, field: object) => Promise<object>} [loadChoices]
@@ -189,7 +192,15 @@ function saveHandler(record, field) {
     return finishSave(request, h, {
       message: record.changedMessage(saved.body.data.attributes.name),
       address: itemAddress(record, id),
-      dropCache: record.dropCache
+      dropCache: record.dropCache,
+      ...(record.changedAction
+        ? {
+            logged: {
+              action: record.changedAction,
+              record: { type: record.recordType, id }
+            }
+          }
+        : {})
     })
   }
 }

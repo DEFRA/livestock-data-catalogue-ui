@@ -748,6 +748,11 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   (UD19). The extra members (vocabulary address, address, media type and version) are optional in the API, so the page
   marks them "(optional)" and never refuses what the API accepts. The API's refusal of a delivery mechanism as a data
   asset type (`DELIVERY_MECHANISM_NOT_A_TYPE`, S08) shows on the code.
+- **What a save logs.** A saved delivery group (added or changed) and an added reference value each log one `info` line
+  with a fixed message, the ECS `event` fields (`category: database`, `type: change`, the action and `outcome: success`)
+  and identifiers only: the record's type and ID, or the list and the code (`logRecordSaved`). Never the name, the
+  description or anything else the user typed, and nothing about the user: the API records who made the change. A
+  refused or failed save logs no such line.
 - **Websites.** The same rule as the API's: an `https` or `http` address with an ASCII host and no spaces or user name. A
   test compares it with the pinned contract. Only `https` addresses are shown as links (UD19).
 - **Lists are summary cards, not tables.** A table with 3 or 4 columns ran off a 320 px screen (WCAG 1.4.10, reflow): in a

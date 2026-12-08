@@ -37,6 +37,13 @@ const maxDescription = 2000
 const maxName = 200
 const manyOrganisationsCount = 120
 
+const savedMessage = 'A catalogue administrator saved a change to the catalogue'
+
+/** The lines logged about a save: there is at most one for each save */
+function savedLines(logs) {
+  return logs.entries.filter(({ args }) => args[1] === savedMessage)
+}
+
 const validAnswers = {
   name: 'Example Livestock Delivery Group',
   organisation: ids.department,
@@ -639,6 +646,43 @@ describe('Add a delivery group (S04)', () => {
   })
 
   describe('What is logged', () => {
+    test('Should log one info line when a delivery group is added, with its type and ID only', async () => {
+      await add(validAnswers)
+
+      const lines = savedLines(logs)
+      expect(lines).toHaveLength(1)
+      expect(lines[0].level).toBe('info')
+      expect(lines[0].args[0]).toEqual({
+        event: {
+          kind: 'event',
+          category: ['database'],
+          type: ['change'],
+          action: 'delivery-group-added',
+          outcome: 'success'
+        },
+        record: { type: 'deliveryGroups', id: ids.deliveryGroup }
+      })
+      expect(logs.text()).not.toContain(validAnswers.name)
+      expect(logs.text()).not.toContain(validAnswers.description)
+      expect(logs.text()).not.toContain(ids.department)
+    })
+
+    test.each([
+      ['an answer is wrong', { name: '' }],
+      ['a field is not one the page has', { owner: 'x' }]
+    ])('Should log no save when %s', async (_name, change) => {
+      await add({ ...validAnswers, ...change })
+
+      expect(savedLines(logs)).toHaveLength(0)
+    })
+
+    test('Should log no save when the API refuses it', async () => {
+      stubApi({ 'POST /v1/delivery-groups': () => apiError(500, 'UNEXPECTED') })
+      await add(validAnswers)
+
+      expect(savedLines(logs)).toHaveLength(0)
+    })
+
     test('Should log no answer when a form is saved, refused or fails', async () => {
       const secret = 'Distinctive Delivery Group Name'
       await add({ ...validAnswers, name: secret })

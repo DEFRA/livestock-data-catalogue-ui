@@ -37,6 +37,8 @@ export const changeDeliveryGroupRoutes = createChangeRoutes({
     'Someone else changed this delivery group after you opened this page',
   changedMessage: (name) => `Delivery group changed. Its name is ${name}`,
   dropCache: () => dropRecordNames(deliveryGroupsPath),
+  changedAction: 'delivery-group-changed',
+  recordType: 'deliveryGroups',
   readValues: readDeliveryGroup,
   ruleFor: (field) => deliveryGroupRules([])[field.id],
   buildFormPage: ({ field, values, formErrors }) =>

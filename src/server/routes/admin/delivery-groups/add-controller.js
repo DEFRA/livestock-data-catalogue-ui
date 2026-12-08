@@ -86,11 +86,15 @@ export const addDeliveryGroupController = {
       apiFields: apiFieldsFor(deliveryGroupFieldIds),
       showForm: (formErrors) =>
         showForm(h, { values: request.payload, formErrors, organisations }),
-      finish: (values) =>
+      finish: (values, body) =>
         finishSave(request, h, {
           message: `Delivery group added. Its name is ${values.name}`,
           address: deliveryGroupsAddress,
-          dropCache: () => dropRecordNames(deliveryGroupsPath)
+          dropCache: () => dropRecordNames(deliveryGroupsPath),
+          logged: {
+            action: 'delivery-group-added',
+            record: { type: 'deliveryGroups', id: body.data.id }
+          }
         })
     })
   }

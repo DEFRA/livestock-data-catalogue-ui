@@ -64,7 +64,11 @@ function saveHandler(page) {
         finishSave(request, h, {
           message: `Value added. Its code is ${values.code}`,
           address: listAddress(page),
-          dropCache: () => dropReferenceList(page.key)
+          dropCache: () => dropReferenceList(page.key),
+          logged: {
+            action: 'reference-value-added',
+            record: { list: page.key, code: values.code }
+          }
         })
     })
   }

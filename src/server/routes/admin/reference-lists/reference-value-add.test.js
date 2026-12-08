@@ -133,6 +133,13 @@ const questionsOf = {
 }
 const plainQuestions = ['Code', 'Name', 'Description (optional)']
 
+const savedMessage = 'A catalogue administrator saved a change to the catalogue'
+
+/** The lines logged about a save: there is at most one for each save */
+function savedLines(logs) {
+  return logs.entries.filter(({ args }) => args[1] === savedMessage)
+}
+
 const validAnswers = {
   code: 'LIVESTOCK_UNIT',
   name: 'Livestock Unit',
@@ -1068,6 +1075,42 @@ describe('Add a reference value (S02, S08 to S13, S15 to S17, S19 to S23, S25)',
   })
 
   describe('What is logged', () => {
+    test('Should log one info line when a value is added, with the list and the code in capitals only', async () => {
+      await add('domains', {
+        ...validAnswers,
+        code: 'livestock_unit',
+        name: 'Distinctive Value Name'
+      })
+
+      const lines = savedLines(logs)
+      expect(lines).toHaveLength(1)
+      expect(lines[0].level).toBe('info')
+      expect(lines[0].args[0]).toEqual({
+        event: {
+          kind: 'event',
+          category: ['database'],
+          type: ['change'],
+          action: 'reference-value-added',
+          outcome: 'success'
+        },
+        record: { list: 'domains', code: 'LIVESTOCK_UNIT' }
+      })
+      expect(logs.text()).not.toContain('Distinctive Value Name')
+      expect(logs.text()).not.toContain(validAnswers.description)
+    })
+
+    test('Should log no save when an answer is wrong, the API refuses the value, or the form is changed', async () => {
+      await add('domains', { ...validAnswers, name: '' })
+      await add('domains', { ...validAnswers, owner: 'x' })
+      stubApi('domains', 'domains', {
+        'POST /v1/domains': () =>
+          fieldErrorAnswer(409, 'CODE_IN_USE', codePointer)
+      })
+      await add('domains', validAnswers)
+
+      expect(savedLines(logs)).toHaveLength(0)
+    })
+
     test('Should log no answer when a value is saved, refused or fails', async () => {
       const secret = 'Distinctive Reference Value'
       await add('domains', { ...validAnswers, name: secret })

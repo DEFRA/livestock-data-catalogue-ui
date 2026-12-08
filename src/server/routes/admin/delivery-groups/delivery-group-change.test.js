@@ -34,6 +34,13 @@ const savedSince = 4
 const maxName = 200
 const maxDescription = 2000
 
+const savedMessage = 'A catalogue administrator saved a change to the catalogue'
+
+/** The lines logged about a save: there is at most one for each save */
+function savedLines(logs) {
+  return logs.entries.filter(({ args }) => args[1] === savedMessage)
+}
+
 const fields = [
   ['name', 'Delivery group name', 'name'],
   ['description', 'Description of the delivery group (optional)', 'description']
@@ -557,6 +564,45 @@ describe('Change a delivery group (S04)', () => {
 
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(sent.ifMatch).toBe(`"${savedSince}"`)
+    })
+  })
+
+  describe('What is logged when a change is saved', () => {
+    test('Should log one info line, with the type and ID of the delivery group only', async () => {
+      await change('name', { name: 'Distinctive New Name' })
+      await change('description', {
+        description: 'Distinctive new description'
+      })
+
+      const lines = savedLines(logs)
+      expect(lines).toHaveLength(2)
+      expect(lines[0].level).toBe('info')
+      expect(lines[0].args[0]).toEqual({
+        event: {
+          kind: 'event',
+          category: ['database'],
+          type: ['change'],
+          action: 'delivery-group-changed',
+          outcome: 'success'
+        },
+        record: { type: 'deliveryGroups', id: ids.deliveryGroup }
+      })
+      expect(logs.text()).not.toContain('Distinctive')
+    })
+
+    test('Should log no save when the answer is wrong, the API refuses it, or someone else changed it first', async () => {
+      await change('name', { name: '' })
+      stubApi({
+        [`PATCH ${apiPath}`]: () => apiError(412, 'REVISION_MISMATCH')
+      })
+      await change('name', { name: 'Another' })
+      stubApi({
+        [`PATCH ${apiPath}`]: () =>
+          fieldErrorAnswer(409, 'NAME_IN_USE', '/data/attributes/name')
+      })
+      await change('name', { name: 'Taken' })
+
+      expect(savedLines(logs)).toHaveLength(0)
     })
   })
 
