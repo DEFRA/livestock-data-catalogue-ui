@@ -11,6 +11,7 @@ import { indexIncluded } from '#/server/common/helpers/catalogue-api/json-api.js
 import { uuidSchema } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
 import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
+import { signInWithoutQueryPlugin } from '#/server/common/helpers/route-options.js'
 import { logRecordSaved } from '#/server/common/helpers/logging/record-saved-event.js'
 import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
@@ -470,7 +471,19 @@ function routeOptions(definition, checks) {
     ? assignRolesOptions
     : dataAssetOptions
 
-  return optionsFor({ params, ...checks })
+  const options = optionsFor({ params, ...checks })
+
+  // The search words are in the address, so a user who has to sign in is
+  // returned without them
+  return definition.search
+    ? {
+        ...options,
+        plugins: {
+          ...options.plugins,
+          [signInWithoutQueryPlugin]: { isEnabled: true }
+        }
+      }
+    : options
 }
 
 /**

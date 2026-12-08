@@ -9,6 +9,7 @@ import { apiError, errorAnswer } from '#/test-helpers/catalogue-stubs.js'
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 import {
   addAddress,
+  base,
   dataAssetAddress,
   dataAssetsPath,
   ids,
@@ -553,6 +554,49 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
 
       expect(logs.text()).not.toContain('confidential')
       expect(logs.text()).not.toContain('cattle')
+    })
+  })
+
+  describe('A user who has to sign in', () => {
+    const signIn = (path) => `/auth/sign-in?next=${encodeURIComponent(path)}`
+
+    test('Should be returned to the page without the search words, which are not carried to the sign-in page', async () => {
+      stubRelatedApi({ results: matches(2) })
+      const browser = createBrowser(server, null)
+
+      const { response } = await browser.get(
+        `${dataAssetAddress}?q=confidential+cattle&return=publish`
+      )
+
+      expect(response.statusCode).toBe(statusCodes.found)
+      expect(response.headers.location).toBe(signIn(dataAssetAddress))
+      expect(response.headers.location).not.toContain('confidential')
+      expect(logs.text()).not.toContain('confidential')
+    })
+
+    test('Should be returned to the page without the words when the form that saves is sent', async () => {
+      stubRelatedApi({ results: matches(2) })
+      const browser = createBrowser(server, null)
+
+      const { response } = await browser.post(
+        searchAddress('confidential cattle'),
+        { revision: '3', targetResourceIdentifier: 'DA2111A' }
+      )
+
+      expect(response.headers.location).toBe(signIn(dataAssetAddress))
+    })
+
+    test('Should be returned with the query on every other manage page, as before', async () => {
+      stubRelatedApi()
+      const browser = createBrowser(server, null)
+
+      const { response } = await browser.get(
+        `${base}/about/title?return=publish`
+      )
+
+      expect(response.headers.location).toBe(
+        signIn(`${base}/about/title?return=publish`)
+      )
     })
   })
 

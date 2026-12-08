@@ -1264,7 +1264,10 @@ say "Catalogue users will see this change as soon as you save it."
   data asset the user can see is offered first, and one they can't see or that doesn't exist is the same 404, so it finds
   nothing and says nothing about whether it exists. The form that saves posts to the same address with the same words, and
   the choice is checked against that search's results. **The words are in the address, which the request log never
-  records** (a test fails if they are in any log entry), and the search is run again on each POST.
+  records** (a test fails if they are in any log entry), and the search is run again on each POST. **A user who has to sign in is
+  returned to the page without the words** (`signInWithoutQuery` on the route, `signInAddressFor` in
+  `plugins/auth-session.js`), so they are not carried in the sign-in address or its saved state; every other route keeps
+  its query, including the search page's (UD10).
 - **Web address** (`add/web-address`) asks "What is its web address?", which must be `https` (BQ20; the pattern is the
   contract's, and is compared with it by a test), at most 2,048 characters, not spell-checked, with the hint "For example,
   https://www.example.com/reports – do not include keys, tokens or passwords in the address".
