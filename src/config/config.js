@@ -79,6 +79,11 @@ export const config = convict({
     format: String,
     default: serviceName
   },
+  serviceDisplayName: {
+    doc: 'The name of the service on pages, in page titles and in the header. serviceName stays the machine name used in logs, cookie names and cache keys',
+    format: String,
+    default: 'Livestock Data Catalogue'
+  },
   root: {
     doc: 'Project root',
     format: String,

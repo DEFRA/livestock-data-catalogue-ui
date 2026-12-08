@@ -49,7 +49,6 @@ describe('#cacheControl', () => {
 
   test.each([
     ['the home page', '/', signedIn, statusCodes.ok],
-    ['the about page', '/about', signedIn, statusCodes.ok],
     ['the cookies page', '/cookies', undefined, statusCodes.ok],
     ['the signed-out page', '/auth/signed-out', undefined, statusCodes.ok],
     [
@@ -70,7 +69,7 @@ describe('#cacheControl', () => {
       undefined,
       statusCodes.internalServerError
     ],
-    ['a redirect to sign in', '/about', undefined, redirectStatus]
+    ['a redirect to sign in', '/', undefined, redirectStatus]
   ])('Should send no-store with %s', async (_name, url, auth, statusCode) => {
     const response = await server.inject({ method: 'GET', url, auth })
 
@@ -87,7 +86,6 @@ describe('#cacheControl', () => {
 
   test.each([
     ['the home page', '/', signedIn],
-    ['the about page', '/about', signedIn],
     ['the cookies page', '/cookies', undefined],
     ['the signed-out page', '/auth/signed-out', undefined],
     ['the page not found page', '/no-such-page', signedIn]

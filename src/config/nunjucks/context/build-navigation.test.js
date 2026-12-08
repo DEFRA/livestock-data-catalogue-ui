@@ -5,39 +5,25 @@ function mockRequest(options) {
 }
 
 describe('#buildNavigation', () => {
-  test('Should provide expected navigation details', () => {
+  test('Should have no links for a user who is not signed in, because every page they lead to needs sign-in', () => {
     expect(
-      buildNavigation(mockRequest({ path: '/non-existent-path' }))
-    ).toEqual([
-      {
-        current: false,
-        text: 'Home',
-        href: '/'
-      },
-      {
-        current: false,
-        text: 'About',
-        href: '/about'
-      }
-    ])
+      buildNavigation(
+        mockRequest({ path: '/cookies', auth: { isAuthenticated: false } })
+      )
+    ).toEqual([])
+  })
+
+  test('Should have no links when the request has no sign-in details', () => {
+    expect(buildNavigation(mockRequest({ path: '/cookies' }))).toEqual([])
+    expect(buildNavigation()).toEqual([])
   })
 
   test('Should add a Sign out link for a signed-in user', () => {
     expect(
       buildNavigation(
-        mockRequest({ path: '/about', auth: { isAuthenticated: true } })
+        mockRequest({ path: '/', auth: { isAuthenticated: true } })
       )
     ).toEqual([
-      {
-        current: false,
-        text: 'Home',
-        href: '/'
-      },
-      {
-        current: true,
-        text: 'About',
-        href: '/about'
-      },
       {
         text: 'Sign out',
         href: '/auth/sign-out'
@@ -45,26 +31,11 @@ describe('#buildNavigation', () => {
     ])
   })
 
-  test('Should not add a Sign out link for a user who is not signed in', () => {
+  test('Should not link to a page that does not exist', () => {
     const navigation = buildNavigation(
-      mockRequest({ path: '/', auth: { isAuthenticated: false } })
+      mockRequest({ path: '/', auth: { isAuthenticated: true } })
     )
 
-    expect(navigation.map(({ text }) => text)).toEqual(['Home', 'About'])
-  })
-
-  test('Should provide expected highlighted navigation details', () => {
-    expect(buildNavigation(mockRequest({ path: '/' }))).toEqual([
-      {
-        current: true,
-        text: 'Home',
-        href: '/'
-      },
-      {
-        current: false,
-        text: 'About',
-        href: '/about'
-      }
-    ])
+    expect(navigation.map(({ href }) => href)).not.toContain('/about')
   })
 })

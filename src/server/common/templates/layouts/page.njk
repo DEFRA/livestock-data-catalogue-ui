@@ -1,48 +1,71 @@
+{#
+  Every page's layout.
+
+  The catalogue is a Defra staff service that isn't on GOV.UK, so it follows
+  Defra's branding guidance for services not on GOV.UK
+  (https://digital.defra.gov.uk/design/branding) and GOV.UK Frontend's
+  "Using GOV.UK Frontend without GOV.UK branding": the Generic header with the
+  Defra logo, our own footer, Helvetica or Arial, and Defra's brand colour. It
+  has no crown, GOV.UK logotype, GOV.UK header, GOV.UK footer or GDS Transport.
+  Defra's favicons, mobile home screen icons, manifest and sharing image take
+  the place of GOV.UK's, with the same file names, so GOV.UK Frontend's
+  template links them from assetPath and assetUrl.
+#}
 {% extends "govuk/template.njk" %}
 
-{# Import GOVUK components globally #}
 {% from "govuk/components/breadcrumbs/macro.njk" import govukBreadcrumbs %}
+{% from "govuk/components/generic-header/macro.njk" import govukGenericHeader %}
+{% from "govuk/components/phase-banner/macro.njk" import govukPhaseBanner %}
 {% from "govuk/components/service-navigation/macro.njk" import govukServiceNavigation %}
-
-{# Import custom components globally #}
-{% from "heading/macro.njk" import appHeading %}
-
-{% set mainClasses = "app-main-wrapper" %}
-
-{% block headIcons %}
-  <link rel="icon" sizes="48x48" href="{{ getAssetPath("node_modules/govuk-frontend/dist/govuk/assets/images/favicon.ico") }}">
-  <link rel="icon" sizes="any" href="{{ getAssetPath("node_modules/govuk-frontend/dist/govuk/assets/images/favicon.svg") }}" type="image/svg+xml" >
-  <link rel="mask-icon" href="{{ getAssetPath("node_modules/govuk-frontend/dist/govuk/assets/images/govuk-icon-mask.svg") }}" color="{{ themeColor }}">
-  <link rel="apple-touch-icon" href="{{ getAssetPath("node_modules/govuk-frontend/dist/govuk/assets/images/govuk-icon-180.png") }}">
-  <link rel="manifest" href="{{ getAssetPath("node_modules/govuk-frontend/dist/govuk/assets/manifest.json") }}">
-{% endblock %}
 
 {% block head %}
   <link href="{{ getAssetPath('src/client/stylesheets/application.scss') }}" rel="stylesheet">
 {% endblock %}
 
+{# "Error: " comes first when the page shows errors. The home page has no page
+   title of its own, so its title is the service name. #}
+{% block pageTitle -%}
+  {% if hasErrors %}Error: {% endif %}{% if pageTitle %}{{ pageTitle }} – {% endif %}{{ serviceDisplayName }}
+{%- endblock %}
 
-{% block header %}
-  {# serviceName being used in govukHeader will be @deprecated in v6. It has moved to govukServiceNavigation - https://github.com/alphagov/govuk-frontend/blob/main/CHANGELOG.md#move-service-name-and-navigation-links-from-the-govuk-header-to-service-navigation-component #}
-  {{ govukHeader({
-    homepageUrl: "https://www.gov.uk/",
-    classes: "app-header",
-    containerClasses: "govuk-width-container",
-    serviceName: serviceName,
-    serviceUrl: serviceUrl,
-    useTudorCrown: true
-  }) }}
-
-  {{ govukServiceNavigation({
-    navigation: navigation
+{% block govukHeader %}
+  {# Screen readers skip the logo, as Defra's guidance says, and read the
+     service name followed by the department's name #}
+  {% set defraLogo %}
+    <span class="app-generic-header__brand">
+      <img class="app-generic-header__logo" src="{{ getAssetPath('images/defra-logo.svg') }}" alt="" width="115" height="60">
+      <span class="app-generic-header__service-name">{{ serviceDisplayName }}</span>
+    </span>
+    <span class="govuk-visually-hidden">(Department for Environment, Food and Rural Affairs)</span>
+  {% endset %}
+  {{ govukGenericHeader({
+    classes: "app-generic-header",
+    logoHtml: defraLogo,
+    url: "/"
   }) }}
 {% endblock %}
 
-{% block pageTitle %}
-  {{ pageTitle }} | {{ serviceName }}
+{# The header has the service name, so the navigation has none. Someone who
+   isn't signed in has no links, because every page they lead to needs
+   sign-in. #}
+{% block govukServiceNavigation %}
+  {% if navigation | length %}
+    {{ govukServiceNavigation({
+      navigation: navigation
+    }) }}
+  {% endif %}
 {% endblock %}
 
-{% block beforeContent %}
+{% block headerEnd %}
+  {{ govukPhaseBanner({
+    tag: {
+      text: "Alpha"
+    },
+    html: 'This is a new service. Your <a class="govuk-link" href="/report-a-problem">feedback</a> will help us to improve it.'
+  }) }}
+{% endblock %}
+
+{% block containerStart %}
   {% if breadcrumbs.length > 1 %}
     {{ govukBreadcrumbs({
       items: breadcrumbs
@@ -52,25 +75,8 @@
 
 {% block content %}{% endblock %}
 
-{% block footer %}
-  {{ govukFooter({
-    meta: {
-      items: [
-        {
-          href: "https://www.gov.uk/help/privacy-notice",
-          text: "Privacy"
-        },
-        {
-          href: "/cookies",
-          text: "Cookies"
-        },
-        {
-          href: "https://www.gov.uk/help/accessibility-statement",
-          text: "Accessibility statement"
-        }
-      ]
-    }
-  }) }}
+{% block govukFooter %}
+  {% include "partials/app-footer.njk" %}
 {% endblock %}
 
 {% block bodyEnd %}

@@ -84,7 +84,7 @@ function postCallback(server, payload = 'code=fake-code&state=fake-state') {
   })
 }
 
-async function signIn(server, returnPath = '/about') {
+async function signIn(server, returnPath = '/') {
   const jar = {}
   const signInResponse = await server.inject({
     method: 'GET',
@@ -143,12 +143,12 @@ describe('Signing in with Microsoft Entra ID', () => {
     test('are sent to sign in, keeping the page and query they asked for', async () => {
       const response = await server.inject({
         method: 'GET',
-        url: '/about?view=all'
+        url: '/?view=all'
       })
 
       expect(response.statusCode).toBe(302)
       expect(response.headers.location).toBe(
-        '/auth/sign-in?next=%2Fabout%3Fview%3Dall'
+        '/auth/sign-in?next=%2F%3Fview%3Dall'
       )
     })
 
@@ -162,12 +162,12 @@ describe('Signing in with Microsoft Entra ID', () => {
     test('are sent to sign in when their session cookie is not valid', async () => {
       const response = await server.inject({
         method: 'GET',
-        url: '/about',
+        url: '/',
         headers: { cookie: `${sessionCookieName}=not-a-real-session` }
       })
 
       expect(response.statusCode).toBe(302)
-      expect(response.headers.location).toBe('/auth/sign-in?next=%2Fabout')
+      expect(response.headers.location).toBe('/auth/sign-in?next=%2F')
     })
 
     test.each([
@@ -196,7 +196,7 @@ describe('Signing in with Microsoft Entra ID', () => {
     test('sends the user to Microsoft to sign in', async () => {
       const response = await server.inject({
         method: 'GET',
-        url: '/auth/sign-in?next=%2Fabout'
+        url: '/auth/sign-in?next=%2F'
       })
 
       expect(response.statusCode).toBe(302)
@@ -220,17 +220,17 @@ describe('Signing in with Microsoft Entra ID', () => {
 
       const response = await server.inject({
         method: 'GET',
-        url: '/auth/sign-in?next=%2Fabout',
+        url: '/auth/sign-in?next=%2Fcookies',
         headers: { cookie: cookieHeader(jar) }
       })
       const pageResponse = await server.inject({
         method: 'GET',
-        url: '/about',
+        url: '/cookies',
         headers: { cookie: cookieHeader(jar) }
       })
 
       expect(response.statusCode).toBe(302)
-      expect(response.headers.location).toBe('/about')
+      expect(response.headers.location).toBe('/cookies')
       expect(oidc.login).not.toHaveBeenCalled()
       expect(pageResponse.statusCode).toBe(statusCodes.ok)
     })
@@ -272,13 +272,13 @@ describe('Signing in with Microsoft Entra ID', () => {
     test('returns the user to the page they asked for', async () => {
       const { callbackResponse, signedInResponse } = await signIn(
         server,
-        '/about?view=all'
+        '/?view=all'
       )
 
       expect(callbackResponse.statusCode).toBe(303)
       expect(callbackResponse.headers.location).toBe('/auth/signed-in')
       expect(signedInResponse.statusCode).toBe(302)
-      expect(signedInResponse.headers.location).toBe('/about?view=all')
+      expect(signedInResponse.headers.location).toBe('/?view=all')
     })
 
     test.each([
@@ -378,7 +378,7 @@ describe('Signing in with Microsoft Entra ID', () => {
     })
 
     test('starts a new session store after sign in so an earlier one cannot be reused', async () => {
-      const { jarBeforeSignedIn } = await signIn(server, '/about')
+      const { jarBeforeSignedIn } = await signIn(server, '/cookies')
 
       // Replaying the session store cookie from before sign in no longer finds the return path
       const replayResponse = await server.inject({
@@ -463,7 +463,7 @@ describe('Signing in with Microsoft Entra ID', () => {
 
       const response = await server.inject({
         method: 'GET',
-        url: '/about',
+        url: '/',
         headers: { cookie: cookieHeader(jar) }
       })
       const $ = cheerio.load(response.payload)
@@ -510,7 +510,7 @@ describe('Signing in with Microsoft Entra ID', () => {
 
       const response = await server.inject({
         method: 'GET',
-        url: '/about',
+        url: '/',
         headers: { cookie: cookieHeader(jar) }
       })
 
@@ -536,7 +536,7 @@ describe('Signing in with Microsoft Entra ID', () => {
 
       const response = await server.inject({
         method: 'GET',
-        url: '/about',
+        url: '/',
         headers: { cookie: cookieHeader(jar) }
       })
 
@@ -558,12 +558,12 @@ describe('Signing in with Microsoft Entra ID', () => {
 
       const response = await server.inject({
         method: 'GET',
-        url: '/about',
+        url: '/',
         headers: { cookie: cookieHeader(jar) }
       })
 
       expect(response.statusCode).toBe(302)
-      expect(response.headers.location).toBe('/auth/sign-in?next=%2Fabout')
+      expect(response.headers.location).toBe('/auth/sign-in?next=%2F')
       expect(clearedCookieNames(response)).toContain(sessionCookieName)
       expect(await server.userSessionCache.get(sessionId)).toBeNull()
     })
@@ -637,12 +637,12 @@ describe('Signing in with Microsoft Entra ID', () => {
 
       const response = await server.inject({
         method: 'GET',
-        url: '/about',
+        url: '/',
         headers: { cookie: cookieHeader(jar) }
       })
 
       expect(response.statusCode).toBe(302)
-      expect(response.headers.location).toBe('/auth/sign-in?next=%2Fabout')
+      expect(response.headers.location).toBe('/auth/sign-in?next=%2F')
     })
 
     test('still clears the session cookie when the session store cannot be reached', async () => {
@@ -728,9 +728,9 @@ describe('Signing in with Microsoft Entra ID', () => {
 
       expect(response.statusCode).toBe(statusCodes.ok)
       expect($('head > title').text().replace(/\s+/g, ' ').trim()).toBe(
-        `You have signed out | ${config.get('serviceName')}`
+        'You have signed out – Livestock Data Catalogue'
       )
-      expect($('h1.govuk-heading-l').text().trim()).toBe('You have signed out')
+      expect($('h1.govuk-heading-xl').text().trim()).toBe('You have signed out')
       expect($('main p.govuk-body').text().replace(/\s+/g, ' ').trim()).toBe(
         'Sign in to use the service again.'
       )

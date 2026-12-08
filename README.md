@@ -19,6 +19,7 @@ Core delivery platform Node.js Frontend Template.
   - [App Registration settings](#app-registration-settings)
   - [Signing in locally](#signing-in-locally)
   - [Personal data](#personal-data)
+- [Branding and page layout](#branding-and-page-layout)
 - [Local Development](#local-development)
   - [Setup](#setup)
   - [Development](#development)
@@ -94,8 +95,8 @@ There is no client secret: the service proves who it is to Entra ID with a short
 
 ### How sign-in works
 
-1. A user who is not signed in asks for a page, for example `/about`. They are sent to
-   `/auth/sign-in?next=%2Fabout`.
+1. A user who is not signed in asks for a page, for example `/`. They are sent to
+   `/auth/sign-in?next=%2F`.
 2. `/auth/sign-in` stores the return path in the session store (yar), if it is a path on this service, and sends the
    user to Entra ID. The request uses the authorisation code flow with PKCE and asks for these scopes:
    `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE> openid profile email offline_access user.read`. The API scope is the
@@ -228,6 +229,44 @@ needs, after the data protection impact assessment (DPIA) and an update to the p
 Every page, including error pages, and every redirect sends `Cache-Control: no-store`, so browsers don't keep pages
 (and their names, email addresses and CSRF tokens) in their cache or for the Back button. Files (assets and the
 favicon) and the JSON health check don't send it.
+
+## Branding and page layout
+
+The catalogue is a Defra staff service that isn't on GOV.UK, so it follows
+[Defra's branding guidance](https://digital.defra.gov.uk/design/branding) and GOV.UK Frontend's
+[Using GOV.UK Frontend without GOV.UK branding](https://frontend.design-system.service.gov.uk/using-govuk-frontend-without-govuk-branding/).
+Every page extends `src/server/common/templates/layouts/page.njk`, which has:
+
+- the Generic header (`govukGenericHeader`) with the Defra logo, which screen readers skip, and the service name in
+  Defra's brand colour. It has no crown, GOV.UK header or GOV.UK logotype
+- the service navigation (`govukServiceNavigation`), with links only for a user who is signed in
+- the phase banner (`govukPhaseBanner`), "Alpha", with a "feedback" link to `/report-a-problem`
+- our own footer, `src/server/common/templates/partials/app-footer.njk`, because there is no generic footer component
+  and services off GOV.UK must not use the GOV.UK footer
+- page titles as "[page title] – Livestock Data Catalogue", with "Error: " first when the page shows errors, and just
+  "Livestock Data Catalogue" on the home page
+
+How it is built, and what to change:
+
+- **Names.** `serviceDisplayName` in [src/config/config.js](./src/config/config.js) ("Livestock Data Catalogue") is the
+  name pages show. `serviceName` (`livestock-data-catalogue-ui`) stays the machine name for logs, cookie names and
+  cache keys.
+- **Font and colour.** [`_govuk-frontend.scss`](./src/client/stylesheets/_govuk-frontend.scss) sets `$govuk-font-family`
+  to Helvetica or Arial, so GDS Transport and its font files aren't built, and sets the `brand` colour in
+  `$govuk-functional-colours` to Defra's contrast-safe organisation colour from GOV.UK Frontend. No hex value is copied.
+  `src/config/nunjucks/context/theme-colour.js` reads the same colour for the browser's theme colour (`themeColor`).
+  `src/client/stylesheets/application.test.js` compiles the Sass and checks both.
+- **Icons, manifest and sharing image.** [src/client/assets](./src/client/assets) holds Defra's favicons
+  (`favicon.ico` and `favicon.svg`, from [Defra's digital service manual](https://digital.defra.gov.uk/design/branding)),
+  the Defra logo, and the mobile home screen icons, mask icon, sharing image and manifest. The icons and the sharing
+  image were made from Defra's favicon and logo. They keep the file names GOV.UK Frontend uses (`govuk-icon-180.png`,
+  `govuk-icon-192.png`, `govuk-icon-512.png`, `govuk-icon-mask.svg`, `govuk-opengraph-image.png` and `manifest.json`),
+  because GOV.UK Frontend's template links them by those names. [vite.config.js](./vite.config.js) copies the folder
+  to `.public` as it is (`publicDir`), so the names have no hash and the manifest's icon paths work. They are served
+  from `/public/images/...` and `/public/manifest.json`. Replace the icons and the sharing image if Defra publishes
+  its own.
+- **Footer links.** "Report a problem", "Accessibility statement", "Cookies" and "Privacy", and the Open Government
+  Licence statement, show on every page, so they work without signing in.
 
 ## Local Development
 

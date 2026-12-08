@@ -27,8 +27,7 @@ describe('Cookies page', () => {
     const response = await server.inject({ method: 'GET', url: '/cookies' })
     const $ = cheerio.load(response.payload)
 
-    expect($('title').text()).toContain('Cookies')
-    expect($('title').text()).toContain(config.get('serviceName'))
+    expect($('title').text()).toContain('Cookies – Livestock Data Catalogue')
   })
 
   test('Should list the essential cookies, including the CSRF cookie', async () => {

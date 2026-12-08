@@ -23,7 +23,7 @@ describe('#errors', () => {
     })
 
     expect(result).toEqual(
-      expect.stringContaining('Page not found | livestock-data-catalogue-ui')
+      expect.stringContaining('Page not found – Livestock Data Catalogue')
     )
     expect(statusCode).toBe(statusCodes.notFound)
   })
