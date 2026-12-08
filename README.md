@@ -1047,7 +1047,11 @@ Every page but the delivery group is for catalogue administrators only: `require
 anyone else, for GET and POST, before anything is read, and `meta.permissions.canAssignRoles` is checked on the data asset
 (a retired data asset has its own answers: "Page not found" when opened, "You cannot change [title]" for a save that
 arrives after it was retired). `ASK_CATALOGUE_ADMINISTRATOR` from the API is also "Page not found", with a security
-event. Each change is material, so a published data asset's page says so (UD15), the API's `meta.returnedToDraft` leaves
+event. A saved change is logged (`logRecordSaved`, one `info` line) with a fixed action (`data-owner-added`,
+`data-steward-added`, `data-custodian-added`, `data-owner-changed`, `assignment-ended`, `custodian-ended`,
+`assignment-withdrawn` or `custodian-withdrawn`) and identifiers only: the record's type and ID and the data asset's
+identifier, never a name, an email address or a date. A refusal, and "No" to withdrawing, log nothing. Each change is
+material, so a published data asset's page says so (UD15), the API's `meta.returnedToDraft` leaves
 the "draft again" banner for the summary, and a 412 shows the page again with the answers kept and the new revision (a
 page that adds something has no saved answer to name, so it says "Someone else changed this data asset after you opened
 this page" and "Check your answer, then save it again"). The codes the API gives with no member at fault are words of

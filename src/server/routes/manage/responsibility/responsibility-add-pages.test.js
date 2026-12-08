@@ -474,6 +474,42 @@ describe('The pages to add someone responsible (UI-PAGES.md section 5.6)', () =>
         expect(post.document.data).not.toHaveProperty('id')
       })
 
+      test('Should log that it was added, with identifiers only: the record type and ID and the data asset, never a name, an email address or a date', async () => {
+        stub()
+        logs.clear()
+
+        await submitForm(server, address, { ...choice, ...startedBoxes })
+
+        const saved = logs.entries.filter(
+          ({ args }) => args[0]?.event?.type?.[0] === 'change'
+        )
+        expect(saved).toHaveLength(1)
+        expect(saved[0].args[0].event.action).toBe(
+          `${page.path.split('/')[0]}-added`
+        )
+        expect(saved[0].args[0].record).toEqual({
+          type: page.type,
+          id: '00000000-0000-4000-8000-000000001999',
+          dataAsset: 'DA11115'
+        })
+        expect(JSON.stringify(saved[0].args)).not.toMatch(
+          /Example|@example|2026/
+        )
+      })
+
+      test('Should log nothing when the API refuses it', async () => {
+        stub({ answer: () => apiError(409, 'LIST_FULL') })
+        logs.clear()
+
+        await submitForm(server, address, { ...choice, ...startedBoxes })
+
+        expect(
+          logs.entries.filter(
+            ({ args }) => args[0]?.event?.type?.[0] === 'change'
+          )
+        ).toHaveLength(0)
+      })
+
       test('Should accept a month typed as a name', async () => {
         const state = stub()
 

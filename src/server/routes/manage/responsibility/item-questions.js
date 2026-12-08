@@ -39,6 +39,8 @@ const kinds = {
   assignment: {
     // What the page calls it before it knows whether it is an owner or a steward
     generic: 'assignment',
+    // What the log calls it
+    logName: 'assignment',
     parameter: 'assignmentId',
     segment: 'assignments',
     collection: 'governance-assignments',
@@ -52,6 +54,7 @@ const kinds = {
   },
   custodian: {
     generic: 'data custodian',
+    logName: 'custodian',
     parameter: 'custodianId',
     segment: 'custodians',
     collection: 'custodians',
@@ -102,6 +105,7 @@ function endQuestion(kind) {
     include: kind.include,
     heading: generic.heading,
     submitText: `End ${kind.generic}`,
+    savedAction: `${kind.logName}-ended`,
     fields: [endDateField(kind, generic)],
     resolve(details) {
       const { role, name, startDate } = kind.open(details, todayInLondon())
@@ -141,6 +145,7 @@ function withdrawQuestion(kind) {
     include: kind.include,
     heading: generic.heading,
     submitText: `Withdraw ${kind.generic}`,
+    savedAction: `${kind.logName}-withdrawn`,
     fields: [
       withdrawField(generic.heading, 'Select yes if you want to withdraw')
     ],

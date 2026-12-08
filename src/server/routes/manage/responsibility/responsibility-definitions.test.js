@@ -135,6 +135,28 @@ describe('The definitions of the pages about who is responsible', () => {
     }
   })
 
+  test('Should name what is logged when a catalogue administrator saves, on every page for administrators and none other', () => {
+    const actions = responsibilityQuestions
+      .filter(({ isAdministratorOnly }) => isAdministratorOnly)
+      .map(({ savedAction }) => savedAction)
+
+    expect(actions.sort()).toEqual([
+      'assignment-ended',
+      'assignment-withdrawn',
+      'custodian-ended',
+      'custodian-withdrawn',
+      'data-custodian-added',
+      'data-owner-added',
+      'data-owner-changed',
+      'data-steward-added'
+    ])
+    expect(
+      responsibilityQuestions.find(
+        ({ path }) => path === 'responsibility/delivery-group'
+      )
+    ).not.toHaveProperty('savedAction')
+  })
+
   test('Should keep every page that adds or changes something inside the data asset free of a saved answer, and say what it changes in each field, so the words of a published data asset are right', () => {
     for (const {
       path,

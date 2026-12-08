@@ -58,6 +58,7 @@ function assignmentPage(roleCode, slug) {
     path: `${section}/${slug}/add`,
     heading: `Add a ${role.name}`,
     submitText: `Add ${role.name}`,
+    savedAction: `${slug}-added`,
     beforeFields: { paragraphs: [notListed], hasRegisterPersonLink: true },
     fields: [
       {
@@ -111,6 +112,7 @@ const custodianPage = addedPage({
   path: `${section}/data-custodian/add`,
   heading: `Add a ${custodianRole.name}`,
   submitText: `Add ${custodianRole.name}`,
+  savedAction: 'data-custodian-added',
   fields: [
     {
       type: 'radios',

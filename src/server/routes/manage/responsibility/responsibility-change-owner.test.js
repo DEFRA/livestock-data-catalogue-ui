@@ -296,6 +296,25 @@ describe('Change the data owner (UI-PAGES.md section 5.6)', () => {
   })
 
   describe('Saving', () => {
+    test('Should log that the data owner was changed, with identifiers only, never a name, an email address or a date', async () => {
+      stubResponsibilityApi()
+      logs.clear()
+
+      await submitForm(server, address, handOver)
+
+      const saved = logs.entries.filter(
+        ({ args }) => args[0]?.event?.type?.[0] === 'change'
+      )
+      expect(saved).toHaveLength(1)
+      expect(saved[0].args[0].event.action).toBe('data-owner-changed')
+      expect(saved[0].args[0].record).toEqual({
+        type: 'dataAssetGovernanceAssignments',
+        id: '00000000-0000-4000-8000-000000001999',
+        dataAsset: 'DA11115'
+      })
+      expect(JSON.stringify(saved[0].args)).not.toMatch(/Example|@example|2999/)
+    })
+
     test('Should end the current data owner and add the new one in one change, with the revision the page was opened at, then go back to the summary', async () => {
       const state = stubResponsibilityApi()
 

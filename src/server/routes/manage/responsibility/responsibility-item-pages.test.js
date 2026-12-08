@@ -295,6 +295,29 @@ describe('Ending and withdrawing who is responsible (UI-PAGES.md section 5.6)', 
     })
 
     describe('Saving (criterion 18)', () => {
+      test('Should log that it was ended, with identifiers only, never a name or a date', async () => {
+        stubResponsibilityApi()
+        logs.clear()
+
+        await submitForm(server, address, endBoxes)
+
+        const saved = logs.entries.filter(
+          ({ args }) => args[0]?.event?.type?.[0] === 'change'
+        )
+        expect(saved).toHaveLength(1)
+        expect(saved[0].args[0].event.action).toBe(
+          item.segment === 'custodians' ? 'custodian-ended' : 'assignment-ended'
+        )
+        expect(saved[0].args[0].record).toEqual({
+          type: item.type,
+          id: item.id,
+          dataAsset: 'DA11115'
+        })
+        expect(JSON.stringify(saved[0].args)).not.toMatch(
+          /Example|@example|2999/
+        )
+      })
+
       test('Should set the end date of that record with the revision the page was opened at, then go back to the summary', async () => {
         const state = stubResponsibilityApi()
 
@@ -692,6 +715,35 @@ describe('Ending and withdrawing who is responsible (UI-PAGES.md section 5.6)', 
             attributes: { withdrawnFlag: true }
           }
         })
+      })
+
+      test('Should log that it was withdrawn when the answer is Yes, with identifiers only, and log nothing when it is No', async () => {
+        stubResponsibilityApi()
+        logs.clear()
+        await submitForm(server, address, { withdrawnFlag: 'no' })
+        const savedWhenNo = logs.entries.filter(
+          ({ args }) => args[0]?.event?.type?.[0] === 'change'
+        )
+        logs.clear()
+
+        await submitForm(server, address, { withdrawnFlag: 'yes' })
+
+        const saved = logs.entries.filter(
+          ({ args }) => args[0]?.event?.type?.[0] === 'change'
+        )
+        expect(savedWhenNo).toHaveLength(0)
+        expect(saved).toHaveLength(1)
+        expect(saved[0].args[0].event.action).toBe(
+          item.segment === 'custodians'
+            ? 'custodian-withdrawn'
+            : 'assignment-withdrawn'
+        )
+        expect(saved[0].args[0].record).toEqual({
+          type: item.type,
+          id: item.id,
+          dataAsset: 'DA11115'
+        })
+        expect(JSON.stringify(saved[0].args)).not.toMatch(/Example|@example/)
       })
 
       test('Should change nothing, and send nothing to the API, when the answer is No', async () => {

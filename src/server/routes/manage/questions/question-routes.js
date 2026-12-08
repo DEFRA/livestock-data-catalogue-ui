@@ -11,6 +11,7 @@ import { indexIncluded } from '#/server/common/helpers/catalogue-api/json-api.js
 import { uuidSchema } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
 import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
+import { logRecordSaved } from '#/server/common/helpers/logging/record-saved-event.js'
 import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
 import { rememberDraftAgain } from '../manage-message.js'
@@ -243,6 +244,18 @@ function pageRoute(definition, path) {
  * the API says the change sent a published data asset back to Draft.
  */
 function finishSave({ request, h, question, context }, saved) {
+  if (question.savedAction) {
+    // Identifiers only: the record's type and ID and the data asset's
+    // identifier, never a name, an email address or a date that was typed
+    logRecordSaved(request, {
+      action: question.savedAction,
+      record: {
+        type: saved.body.data.type,
+        id: saved.body.data.id,
+        dataAsset: context.identifier
+      }
+    })
+  }
   if (saved.body.meta.returnedToDraft) {
     // A change to the title says the new one. Others change something inside
     // the data asset, so the title is the one the page was opened at

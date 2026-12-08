@@ -103,6 +103,7 @@ export const changeDataOwnerQuestion = defineQuestion({
   hasSavedAnswers: false,
   include: assignmentsInclude,
   submitText: 'Change data owner',
+  savedAction: 'data-owner-changed',
   beforeFields: { paragraphs: [notListed], hasRegisterPersonLink: true },
   fields: changeFields({ owner: unknownOwner }),
   pageMessages: pageMessagesFor(unknownOwner),
