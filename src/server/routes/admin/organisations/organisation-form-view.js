@@ -46,7 +46,8 @@ function textField(field, context) {
       name: field.id,
       value: context.values[field.id],
       label: labelParams(field, context.isPageHeading),
-      spellcheck: false,
+      // Only an acronym or an address is never a word to check
+      ...(field.hasSpellcheck === false ? { spellcheck: false } : {}),
       ...(field.control === 'characterCount'
         ? { maxlength: field.maxLength, rows: 5 }
         : {}),

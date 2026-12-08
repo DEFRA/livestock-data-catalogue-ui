@@ -59,6 +59,7 @@ export const organisationFields = [
     label: 'Abbreviated name (optional)',
     question: 'Abbreviated name of the organisation (optional)',
     control: 'text',
+    hasSpellcheck: false,
     pointers: [attributePointer('abbreviatedName')],
     messages: { TOO_LONG: 'Abbreviated name must be 200 characters or fewer' }
   },
@@ -95,6 +96,7 @@ export const organisationFields = [
     question: 'Organisation website (optional)',
     hint: 'For example, https://www.example.com',
     control: 'text',
+    hasSpellcheck: false,
     pointers: [attributePointer('websiteReference')],
     messages: {
       TOO_LONG: 'Website address must be 2,048 characters or fewer',

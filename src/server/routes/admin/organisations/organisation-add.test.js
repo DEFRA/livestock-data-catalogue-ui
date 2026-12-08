@@ -145,6 +145,9 @@ describe('Add an organisation (S01, S02)', () => {
         'Description (optional)'
       )
       expect($('#websiteReference').attr('spellcheck')).toBe('false')
+      expect($('#abbreviatedName').attr('spellcheck')).toBe('false')
+      expect($('#description').attr('spellcheck')).toBeUndefined()
+      expect($('#name').attr('spellcheck')).toBeUndefined()
       expect(normalise($('#description-hint').text())).toBe(
         'Do not include personal data or anything above OFFICIAL'
       )
