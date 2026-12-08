@@ -1,5 +1,5 @@
-import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
 import { nameOrUnavailable } from '../admin-names.js'
+import { loadNamedRecords } from '../admin-record.js'
 import { noParent } from './organisation-fields.js'
 import { organisationsPath } from './organisation-paths.js'
 import { getReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'
@@ -12,10 +12,6 @@ import { getReferenceList } from '#/server/common/helpers/catalogue-api/referenc
  * is read.
  */
 
-function isNamed({ attributes }) {
-  return typeof attributes?.name === 'string'
-}
-
 /**
  * @param {ReturnType<import('#/server/common/helpers/catalogue-api/client.js').createCatalogueApiClient>} client
  * @param {object} needs
@@ -26,14 +22,12 @@ function isNamed({ attributes }) {
 export async function loadOrganisationChoices(client, { types, parents }) {
   const [typeValues, organisations] = await Promise.all([
     types ? getReferenceList(client, 'organisationTypes') : [],
-    parents ? listAll(client, organisationsPath) : { data: [] }
+    parents ? loadNamedRecords(client, organisationsPath) : []
   ])
 
   return {
     types: typeValues.map(({ id, name }) => ({ id, name })),
-    organisations: organisations.data
-      .filter(isNamed)
-      .map(({ id, attributes }) => ({ id, name: attributes.name }))
+    organisations
   }
 }
 

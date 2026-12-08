@@ -1,10 +1,8 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { formErrorsFrom } from '#/server/common/helpers/catalogue-api/form-errors.js'
 import { dropReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'
 import { referenceValueDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
-import { checkForm, formField } from '../admin-form.js'
-import { rememberMessage } from '../admin-message.js'
-import { redirectTo } from '../admin-pages.js'
+import { formField } from '../admin-form.js'
+import { renderForm } from '../admin-form-page.js'
+import { addRecord, finishSave } from '../admin-record.js'
 import { adminOptions } from '../admin-route.js'
 import { listAddress, referenceListPages } from './reference-list-catalogue.js'
 import { buildFormPage } from './reference-list-view.js'
@@ -24,15 +22,19 @@ import {
 
 function showForm(h, { page, values, formErrors }) {
   const title = `Add a value to ${page.name}`
-  const view = h.view('admin/form', {
-    pageTitle: title,
-    heading: title,
-    formAction: `${listAddress(page)}/add`,
-    backHref: listAddress(page),
-    submitText: 'Save value',
-    ...buildFormPage({ page, values, formErrors })
-  })
-  return formErrors ? view.code(statusCodes.badRequest) : view
+
+  return renderForm(
+    h,
+    {
+      pageTitle: title,
+      heading: title,
+      formAction: `${listAddress(page)}/add`,
+      backHref: listAddress(page),
+      submitText: 'Save value',
+      ...buildFormPage({ page, values, formErrors })
+    },
+    formErrors
+  )
 }
 
 /**
@@ -45,33 +47,26 @@ function showForm(h, { page, values, formErrors }) {
 function saveHandler(page) {
   const fieldIds = fieldsFor(page).map(({ id }) => id)
   const rules = referenceValueRules(page)
+  const apiFields = apiFieldsFor(page)
 
-  return async function addValue(request, h) {
-    const { values, formErrors } = checkForm(rules, request.payload, fieldIds)
-    if (formErrors) {
-      return showForm(h, { page, values: request.payload, formErrors })
-    }
-
-    try {
-      await request.catalogueApi.post(page.path, {
-        body: createDocument(page, values),
-        schema: referenceValueDocument
-      })
-    } catch (error) {
-      const apiErrors = formErrorsFrom(error, apiFieldsFor(page))
-      if (!apiErrors) {
-        throw error
-      }
-      return showForm(h, {
-        page,
-        values: request.payload,
-        formErrors: apiErrors
-      })
-    }
-
-    dropReferenceList(page.key)
-    rememberMessage(request, `Value added. Its code is ${values.code}`)
-    return redirectTo(h, listAddress(page))
+  return function addValue(request, h) {
+    return addRecord({
+      request,
+      rules,
+      fieldIds,
+      path: page.path,
+      createBody: (values) => createDocument(page, values),
+      schema: referenceValueDocument,
+      apiFields,
+      showForm: (formErrors) =>
+        showForm(h, { page, values: request.payload, formErrors }),
+      finish: (values) =>
+        finishSave(request, h, {
+          message: `Value added. Its code is ${values.code}`,
+          address: listAddress(page),
+          dropCache: () => dropReferenceList(page.key)
+        })
+    })
   }
 }
 

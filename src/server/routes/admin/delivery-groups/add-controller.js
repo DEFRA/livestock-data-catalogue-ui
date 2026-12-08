@@ -1,9 +1,10 @@
-import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { formErrorsFrom } from '#/server/common/helpers/catalogue-api/form-errors.js'
+import { dropRecordNames } from '#/server/common/helpers/catalogue-api/record-names.js'
 import { deliveryGroupDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
-import { checkForm, formField } from '../admin-form.js'
+import { formField } from '../admin-form.js'
+import { renderForm } from '../admin-form-page.js'
+import { addRecord, finishSave, loadNamedRecords } from '../admin-record.js'
+import { organisationsPath } from '../admin-paths.js'
 import { adminOptions } from '../admin-route.js'
-import { loadOrganisations, finishSave } from './delivery-group-api.js'
 import { createDocument } from './delivery-group-documents.js'
 import {
   apiFieldsFor,
@@ -23,21 +24,24 @@ const formFields = Object.fromEntries(
 )
 
 function showForm(h, { values, formErrors, organisations }) {
-  const view = h.view('admin/form', {
-    pageTitle: addTitle,
-    heading: addTitle,
-    formAction: addAddress,
-    backHref: deliveryGroupsAddress,
-    submitText: 'Save delivery group',
-    ...buildFormPage({
-      fieldIds: deliveryGroupFieldIds,
-      values,
-      formErrors,
-      organisations,
-      isPageHeading: false
-    })
-  })
-  return formErrors ? view.code(statusCodes.badRequest) : view
+  return renderForm(
+    h,
+    {
+      pageTitle: addTitle,
+      heading: addTitle,
+      formAction: addAddress,
+      backHref: deliveryGroupsAddress,
+      submitText: 'Save delivery group',
+      ...buildFormPage({
+        fieldIds: deliveryGroupFieldIds,
+        values,
+        formErrors,
+        organisations,
+        isPageHeading: false
+      })
+    },
+    formErrors
+  )
 }
 
 /**
@@ -49,7 +53,10 @@ export const addDeliveryGroupPageController = {
   path: addAddress,
   options: adminOptions(),
   async handler(request, h) {
-    const organisations = await loadOrganisations(request.catalogueApi)
+    const organisations = await loadNamedRecords(
+      request.catalogueApi,
+      organisationsPath
+    )
     return showForm(h, { values: {}, formErrors: null, organisations })
   }
 }
@@ -64,40 +71,27 @@ export const addDeliveryGroupController = {
   path: addAddress,
   options: adminOptions({ form: formFields }),
   async handler(request, h) {
-    const client = request.catalogueApi
-    const organisations = await loadOrganisations(client)
-    const { values, formErrors } = checkForm(
-      deliveryGroupRules(organisations.map(({ id }) => id)),
-      request.payload,
-      deliveryGroupFieldIds
+    const organisations = await loadNamedRecords(
+      request.catalogueApi,
+      organisationsPath
     )
-    if (formErrors) {
-      return showForm(h, { values: request.payload, formErrors, organisations })
-    }
 
-    try {
-      await client.post(deliveryGroupsPath, {
-        body: createDocument(values),
-        schema: deliveryGroupDocument
-      })
-    } catch (error) {
-      const apiErrors = formErrorsFrom(
-        error,
-        apiFieldsFor(deliveryGroupFieldIds)
-      )
-      if (!apiErrors) {
-        throw error
-      }
-      return showForm(h, {
-        values: request.payload,
-        formErrors: apiErrors,
-        organisations
-      })
-    }
-
-    return finishSave(request, h, {
-      message: `Delivery group added. Its name is ${values.name}`,
-      address: deliveryGroupsAddress
+    return addRecord({
+      request,
+      rules: deliveryGroupRules(organisations.map(({ id }) => id)),
+      fieldIds: deliveryGroupFieldIds,
+      path: deliveryGroupsPath,
+      createBody: createDocument,
+      schema: deliveryGroupDocument,
+      apiFields: apiFieldsFor(deliveryGroupFieldIds),
+      showForm: (formErrors) =>
+        showForm(h, { values: request.payload, formErrors, organisations }),
+      finish: (values) =>
+        finishSave(request, h, {
+          message: `Delivery group added. Its name is ${values.name}`,
+          address: deliveryGroupsAddress,
+          dropCache: () => dropRecordNames(deliveryGroupsPath)
+        })
     })
   }
 }
