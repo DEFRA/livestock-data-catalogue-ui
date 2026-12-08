@@ -18,6 +18,9 @@ const oneDecimalPlace = new Intl.NumberFormat('en-GB', {
   maximumFractionDigits: 1
 })
 const ellipsis = '…'
+const httpsPrefix = 'https://'
+// The authority of an address ends at the first of these
+const authorityEnd = /[/?#]/
 
 /**
  * A date from the API, as the pages show it.
@@ -54,15 +57,25 @@ export function formatByteSize(bytes) {
 /**
  * Only `https` addresses become links (UD19), so data can never make a
  * `javascript:` or other unsafe link, and an `http` address or a broker
- * reference shows as text.
+ * reference shows as text. An address with a user name or password, or an `@`
+ * before the host, is refused too: a link such as
+ * `https://example.gov.uk@other.example` would look like one place and go to
+ * another, and a link with a password in it is never one to offer.
  * @param {unknown} address
  * @returns {boolean}
  */
 export function isHttpsAddress(address) {
+  if (typeof address !== 'string' || !address.startsWith(httpsPrefix)) {
+    return false
+  }
+
+  const url = URL.parse(address)
+  const authority = address.slice(httpsPrefix.length).split(authorityEnd, 1)[0]
   return (
-    typeof address === 'string' &&
-    address.startsWith('https://') &&
-    URL.canParse(address)
+    url !== null &&
+    url.username === '' &&
+    url.password === '' &&
+    !authority.includes('@')
   )
 }
 

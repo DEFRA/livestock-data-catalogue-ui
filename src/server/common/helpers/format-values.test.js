@@ -52,7 +52,9 @@ describe('#formatByteSize', () => {
 describe('#isHttpsAddress', () => {
   test.each([
     'https://www.example.gov.uk',
-    'https://api.example.gov.uk/movements?page=1#top'
+    'https://api.example.gov.uk/movements?page=1#top',
+    'https://www.example.gov.uk/contact?email=someone@example.gov.uk',
+    'https://www.example.gov.uk/path/@name#a@b'
   ])('Should accept %s, which becomes a link', (address) => {
     expect(isHttpsAddress(address)).toBe(true)
   })
@@ -62,6 +64,11 @@ describe('#isHttpsAddress', () => {
     'amqps://broker.example.gov.uk',
     'kafka://broker.example.gov.uk:9092',
     'javascript:alert(1)',
+    'https://user:secret@www.example.gov.uk/',
+    'https://user@www.example.gov.uk/',
+    'https://www.example.gov.uk@other.example/',
+    'https://:@www.example.gov.uk/',
+    'https://@www.example.gov.uk',
     'HTTP://example.gov.uk',
     'https//example.gov.uk',
     'not an address',

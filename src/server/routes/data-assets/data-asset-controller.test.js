@@ -431,6 +431,7 @@ describe('#dataAssetController', () => {
     test.each([
       ['an http address', 'http://api.example.gov.uk/movements'],
       ['a javascript address', 'javascript:alert(1)'],
+      ['an address with a user name', 'https://example.gov.uk@other.example/'],
       ['a data address', 'data:text/html,<b>x</b>'],
       ['a broker address', 'kafka://broker.example.gov.uk:9092']
     ])('Should show %s as text, with no link', async (_scenario, address) => {
