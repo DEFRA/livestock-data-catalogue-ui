@@ -168,7 +168,8 @@ async function conflictPage(failure) {
   const question = resolveQuestion(definition, {
     data: document.data,
     included: indexIncluded(document),
-    params: request.params
+    params: request.params,
+    request
   })
   const fresh = contextFrom({
     identifier: context.identifier,

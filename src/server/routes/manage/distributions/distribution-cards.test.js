@@ -136,27 +136,54 @@ describe('#findDistribution and #nameOf', () => {
     relationships: { distributions: { data: [{ type: 'distributions', id }] } }
   }
 
-  test('Should find a distribution of the data asset by its ID, and refuse one that is not there', () => {
+  const request = () => ({ logger: { warn: vi.fn() } })
+
+  test('Should find a distribution of the data asset by its ID, and log nothing', () => {
     const included = new Map([[`distributions:${id}`, resource]])
+    const asked = request()
 
     expect(
-      findDistribution({ data, included, params: { distributionId: id } })
-    ).toBe(resource)
-    expect(() =>
       findDistribution({
         data,
         included,
-        params: { distributionId: '00000000-0000-4000-8000-000000000999' }
+        params: { distributionId: id },
+        request: asked
       })
-    ).toThrow('Not Found')
-    expect(() =>
-      findDistribution({
-        data,
-        included: new Map(),
-        params: { distributionId: id }
-      })
-    ).toThrow('Not Found')
+    ).toBe(resource)
+    expect(asked.logger.warn).not.toHaveBeenCalled()
   })
+
+  test.each([
+    [
+      'one that is not in the data asset',
+      new Map([[`distributions:${id}`, resource]]),
+      '00000000-0000-4000-8000-000000000999'
+    ],
+    ['one the API did not include', new Map(), id]
+  ])(
+    'Should refuse %s, and log a security event that holds no ID or name',
+    (_name, included, distributionId) => {
+      const asked = request()
+
+      expect(() =>
+        findDistribution({
+          data,
+          included,
+          params: { distributionId },
+          request: asked
+        })
+      ).toThrow('Not Found')
+      expect(asked.logger.warn).toHaveBeenCalledOnce()
+      const [fields, message] = asked.logger.warn.mock.calls[0]
+      expect(fields.event).toMatchObject({
+        action: 'manage-page-refused',
+        outcome: 'failure'
+      })
+      expect(`${JSON.stringify(fields)} ${message}`).not.toMatch(
+        new RegExp(`${distributionId}|Example`)
+      )
+    }
+  )
 
   test('Should call a distribution by its name, or "this distribution" when it has none', () => {
     expect(nameOf(resource)).toBe('Example API')

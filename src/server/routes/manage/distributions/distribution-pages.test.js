@@ -595,6 +595,29 @@ describe.each(pages)('The page "$slug" (UI-PAGES.md section 5.7)', (page) => {
       expect(response.statusCode).toBe(statusCodes.notFound)
     })
 
+    test('Should log a security event for a distribution that is not in this data asset, on GET and POST, and none for one that is', async () => {
+      stubDistributionApi()
+      const other = `${distributionsAddress}/${ids.bare}/${page.slug}`
+      const browser = createBrowser(server)
+      logs.clear()
+
+      await browser.get(other)
+      await browser.post(other, { revision: '3', ...page.valid })
+      const refused = logs.entries.filter(
+        ({ args }) => args[0]?.event?.action === 'manage-page-refused'
+      )
+      logs.clear()
+      await browser.get(address)
+
+      expect(refused).toHaveLength(2)
+      expect(JSON.stringify(refused)).not.toContain(ids.bare)
+      expect(
+        logs.entries.filter(
+          ({ args }) => args[0]?.event?.action === 'manage-page-refused'
+        )
+      ).toHaveLength(0)
+    })
+
     test('Should show "Page not found" for a retired data asset', async () => {
       stubDistributionApi({
         document: distributionsDocument({ state: 'RETIRED' })
