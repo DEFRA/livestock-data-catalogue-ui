@@ -40,6 +40,13 @@ function normalise(text) {
   return text.replace(/\s+/g, ' ').trim()
 }
 
+/** What follows a level 2 heading, up to the next one. */
+function sectionAfter($, heading) {
+  return $('main h2')
+    .filter((_index, element) => normalise($(element).text()) === heading)
+    .nextUntil('h2')
+}
+
 function headingsOf($, level) {
   return $(`main h${level}`)
     .map((_index, heading) => normalise($(heading).text()))
@@ -351,6 +358,7 @@ describe('Support pages', () => {
       expect(headingsOf($, 2)).toEqual([
         'Who is responsible for your information',
         'What information we collect and why',
+        'Information about the people responsible for data assets',
         'Why we can use your information',
         'Who can see your information',
         'How long we keep your information',
@@ -369,7 +377,9 @@ describe('Support pages', () => {
 
     test('Should say what the service holds about the people who sign in, and nothing it does not hold', async () => {
       const { $ } = await load('/privacy')
-      const content = normalise($('main').text())
+      const content = normalise(
+        sectionAfter($, 'What information we collect and why').text()
+      )
 
       expect(content).toContain('your name')
       expect(content).toContain('your email address')
@@ -377,8 +387,74 @@ describe('Support pages', () => {
       expect(content).toContain('object ID')
       expect(content).toContain('access token')
       expect(content).not.toMatch(
-        /data asset|data owner|data steward|organisation[s]? and email|catalogue managers|approved|search/i
+        /data owner|data steward|organisation[s]? and email|catalogue managers|approved/i
       )
+    })
+
+    test('Should say that the words you search for reach the platform’s logs, and not to search for a person', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter($, 'What information we collect and why').text()
+      )
+
+      expect(content).toContain(
+        'The words you search for are part of the address of the search page, so the platform’s logs keep them. Do not search for the name of a person.'
+      )
+      expect(content).toContain(
+        'Our own logs do not hold your name, email address, object ID, tokens or the words you search for.'
+      )
+    })
+
+    test('Should say what the data asset page shows about the people responsible for a data asset, and who sees it', async () => {
+      const { $ } = await load('/privacy')
+      const section = sectionAfter(
+        $,
+        'Information about the people responsible for data assets'
+      )
+      const content = normalise(section.text())
+
+      expect(content).toContain('this service shows anyone who is signed in:')
+      expect(
+        section
+          .find('li')
+          .map((_index, item) => normalise($(item).text()))
+          .get()
+      ).toEqual([
+        'the name, organisation and email address of its current data owner and data stewards',
+        'the name of the person who created it and the name of the person who last reviewed it'
+      ])
+      expect(content).toContain(
+        'The catalogue system reads each person’s name and email address from Microsoft Entra ID when the page is opened.'
+      )
+      expect(content).toContain(
+        'the page says that the name is not available, or that the person is no longer in Microsoft Entra ID'
+      )
+    })
+
+    test('Should say that it keeps no copy of the names and email addresses of the people responsible for data assets', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter(
+          $,
+          'Information about the people responsible for data assets'
+        ).text()
+      )
+
+      expect(content).toContain(
+        'This service does not keep a copy of these names or email addresses.'
+      )
+    })
+
+    test('Should not say the approver is shown, because catalogue users never see one', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter(
+          $,
+          'Information about the people responsible for data assets'
+        ).text()
+      )
+
+      expect(content).not.toMatch(/approv/i)
     })
 
     test('Should give the lawful basis: public task, UK GDPR Article 6(1)(e)', async () => {
@@ -400,7 +476,7 @@ describe('Support pages', () => {
       const content = normalise($('main').text())
 
       expect(content).toContain(
-        'No page of this service shows your name or email address to anyone else'
+        'No page of this service shows your sign-in details to anyone else. If you are registered in the catalogue as responsible for a data asset, the page of that data asset shows your name, organisation and email address to anyone who is signed in, as described above.'
       )
       expect(content).toContain('We do not use analytics')
       expect(content).toContain(

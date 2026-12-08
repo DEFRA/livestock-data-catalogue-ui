@@ -12,6 +12,15 @@ describe('#buildMailtoLink', () => {
     )
   })
 
+  test('Should build a link with no subject when none is given', () => {
+    expect(buildMailtoLink('example.person@example.gov.uk')).toBe(
+      'mailto:example.person@example.gov.uk'
+    )
+    expect(buildMailtoLink('a?b&c#d@example.gov.uk')).toBe(
+      'mailto:a%3Fb%26c%23d@example.gov.uk'
+    )
+  })
+
   test('Should encode characters in the address that could start a new part of the link', () => {
     expect(buildMailtoLink('a?b&c#d@example.gov.uk', 'Subject')).toBe(
       'mailto:a%3Fb%26c%23d@example.gov.uk?subject=Subject'

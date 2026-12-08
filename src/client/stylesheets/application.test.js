@@ -62,6 +62,12 @@ describe('The compiled stylesheet', () => {
     )
   })
 
+  test("Should rule the related items off in Defra's brand colour", () => {
+    expect(css).toContain(
+      `.app-related-items {\n  padding-top: 10px;\n  border-top: 4px solid var(--govuk-brand-colour, ${themeColour});`
+    )
+  })
+
   test("Should not keep the template's header and main styles", () => {
     expect(css).not.toMatch(/\.app-header|\.app-main-wrapper|\.app-heading/)
   })

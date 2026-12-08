@@ -280,6 +280,11 @@ safe code and their stack frames, never their message, and the messages `@defra/
 Entra ID's error text. A test reads the installed library and fails if its wording changes.
 CDP's own proxy logs still hold the full address, query string included (UD10 in the UI plan).
 
+A catalogue user also sees other people's details on a data asset's page: the current Data Owner's and Data Stewards'
+names, organisations and email addresses, and the creator's and last reviewer's names. They come from the API, which reads
+them from Microsoft Entra ID, and the UI keeps no copy: not in the session, not in a cache and not in a log. The
+privacy notice says so.
+
 The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
 so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
 registers, so a new cookie, or a changed name or lifetime, fails the build until the page is updated.
@@ -581,14 +586,17 @@ The pages catalogue users start from. They need sign-in, and each reads what it 
 `request.catalogueApi` (see [The catalogue API](#the-catalogue-api)). The UI decides no permission: the API's catalogue
 view returns only published and deprecated data assets, and the pages show what it returns.
 
-| Page   | Address        | Plan item | What it shows                                                                                                                                                  |
-| ------ | -------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home   | `/`            | U8        | A search form, the catalogue by domain and by owning organisation, and the 5 most recently updated data assets (UI-PAGES.md 4.1)                               |
-| Search | `/data-assets` | U9        | Search words, filters with counts, selected filters, results 10 to a page and pagination (UI-PAGES.md 4.2). The "Data assets" link in the navigation goes here |
+| Page       | Address                     | Plan item | What it shows                                                                                                                                                  |
+| ---------- | --------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home       | `/`                         | U8        | A search form, the catalogue by domain and by owning organisation, and the 5 most recently updated data assets (UI-PAGES.md 4.1)                               |
+| Search     | `/data-assets`              | U9        | Search words, filters with counts, selected filters, results 10 to a page and pagination (UI-PAGES.md 4.2). The "Data assets" link in the navigation goes here |
+| Data asset | `/data-assets/{identifier}` | U10       | A published or deprecated data asset: its details, who is responsible, and its distributions (UI-PAGES.md 4.3)                                                 |
 
 Code: `src/server/routes/home/` (the controller, the view model in `home-view.js` and `index.njk`) and
 `src/server/routes/data-assets/` (`search-query.js` reads the address, `search-data.js` asks the API,
-`search-view.js` builds what `search.njk` shows, and `search-controller.js` joins them). Shared by the
+`search-view.js` builds what `search.njk` shows, and `search-controller.js` joins them; `data-asset-*.js` build the data
+asset page: the lists of names, the sections, the people, the distributions and the related items, and
+`data-asset-controller.js` joins them). Shared by the
 catalogue pages, in `src/server/common/helpers/`: `format-values.js` (dates as "25 November 2026", sizes, `https`
 addresses and text cut for results), `pagination.js`, and `data-assets/` (name maps for codes and IDs, the search
 filters and addresses, and the reader that turns a list of data assets into results).
@@ -619,6 +627,31 @@ The page reads only these parameters, and ignores the rest: `q`, `type`, `domain
 Results, counts and options come from the API's `meta.total` and `meta.facets`, so the UI works out no count itself.
 Names come from the reference lists (kept for 5 minutes) and from `GET /v1/organisations` and `GET /v1/delivery-groups`,
 which are read to the end of their pages.
+
+#### Data asset
+
+`/data-assets/{identifier}` shows one published or deprecated data asset with its distributions. The identifier is checked
+against `^DA[1-9A-HJKM-Z]{5}$` by the route (`dataAssetIdentifierSchema`) before anything else, and anything else is
+"Page not found" with no API call. The page makes one call, `GET /v1/data-assets/{identifier}` with `include` for
+everything it shows (never `approvedBy`), together with the 13 reference lists it names things from and
+`GET /v1/organisations`, so a page waits for at most one timeout.
+
+- **Who sees it.** Anyone signed in, for published and deprecated data assets only. A draft or retired data asset is
+  "Page not found", even for its managers, who use the preview (a later pull request). So are `NOT_FOUND`, `FORBIDDEN`
+  and a data asset with no publication state. "Manage this data asset" shows only when the API says
+  `meta.permissions.canManage` is true.
+- **Names, never codes.** A code a list can't name leaves its row out. A date that isn't a real date leaves its row out.
+- **People.** The current Data Owner and Data Stewards show with name, organisation and email address (a `mailto:` link with
+  each part encoded), and the creator and last reviewer by name only. "Current" is worked out from each responsibility's
+  dates in London time, because a manager's answer also holds previous, future and withdrawn ones. When the API's
+  `meta.directoryStatus` is `unavailable` the page says "Name not available", and for `notFound` "No longer in Microsoft
+  Entra ID". The page keeps no copy of any name or email address.
+- **Addresses.** Only `https` addresses become links. An `http` address, a broker reference and anything else shows as
+  text.
+- **Related.** Only published and deprecated data assets, and external `https` addresses, however much the API returns.
+- **Language.** A keyword in Welsh, Scottish Gaelic or Irish has `lang="cy"`, `lang="gd"` or `lang="ga"`.
+- **Custom pieces.** `app-related-items` (the related items aside) and `app-skip-to-results` (search) are built from
+  GOV.UK Frontend's helpers in `src/client/stylesheets/components/`.
 
 To test a catalogue page, stub the backend with `stubBackend(catalogueHandlers({ ... }))` from
 `test-helpers/catalogue-stubs.js`: it answers every list a catalogue page reads from the pinned contract's examples, and

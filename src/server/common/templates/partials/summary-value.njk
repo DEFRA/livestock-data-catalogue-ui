@@ -1,0 +1,33 @@
+{#
+  The value of a summary list row, for the component's `html` option. Every
+  value is autoescaped, so what the API sends can never become markup. A row
+  has a `kind` (see data-asset-rows.js): text, a list of items (text in
+  another language has a `lang`), a link, people, or text with its source.
+#}
+{% macro appSummaryValue(row) -%}
+  {%- if row.kind == "items" -%}
+    <ul class="govuk-list">
+      {%- for item in row.items %}
+        <li{% if item.lang %} lang="{{ item.lang }}"{% endif %}>{{ item.text }}</li>
+      {%- endfor %}
+    </ul>
+  {%- elif row.kind == "link" -%}
+    <a class="govuk-link" href="{{ row.href }}">{{ row.text }}</a>
+  {%- elif row.kind == "people" -%}
+    <ul class="govuk-list">
+      {%- for person in row.people %}
+        <li>
+          {{ person.name }}{% if person.organisationName %}, {{ person.organisationName }}{% endif %}
+          {%- if person.emailAddress %}<br>
+          <a class="govuk-link" href="{{ person.emailHref }}">{{ person.emailAddress }}</a>
+          {%- endif %}
+        </li>
+      {%- endfor %}
+    </ul>
+  {%- elif row.kind == "source" -%}
+    <p class="govuk-body">{{ row.text }}</p>
+    <p class="govuk-body-s">{{ row.source }}</p>
+  {%- else -%}
+    {{ row.text }}
+  {%- endif -%}
+{%- endmacro %}
