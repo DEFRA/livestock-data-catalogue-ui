@@ -774,7 +774,8 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   `src/server/routes/manage/reflow-pages.test.js`, which do nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
   Result on 8 December 2026: `organisations.html`, `delivery-groups.html`, `delivery-group.html`,
   `delivery-group-form.html`, `people.html`, `reference-lists.html`, `reference-list.html`,
-  `reference-code-list.html`, `reference-value-form.html`, `your-data-assets.html` and `create-a-data-asset.html` each
+  `reference-code-list.html`, `reference-value-form.html`, `your-data-assets.html`, `create-a-data-asset.html`,
+  `overview.html`, `preview.html`, `section-summary.html` and `review-summary.html` each
   measured `content 320 px` in a frame with `room 320 px`: fits. The first version of `your-data-assets.html`, with the
   plan's table of 5 columns, measured `content 571 px`: too wide, so it is a list of summary cards.
 
@@ -811,8 +812,33 @@ to say: a page that reads a data asset checks `meta.permissions.canManage` and s
 | Your data assets | `/manage/data-assets`        | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)        |
 | Create           | `/manage/data-assets/create` | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only |
 
+| Create | `/manage/data-assets/create` | U13 | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only |
+| Overview | `/manage/data-assets/{identifier}` | U14 | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state |
+| Section summary | `/manage/data-assets/{identifier}/{section}` | U14 | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it |
+| Preview | `/manage/data-assets/{identifier}/preview` | U14 | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview |
+
 Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U15 to U21) add to it:
 
+- `manage-pages.js`: **the registry of manage pages.** A link to a manage page is shown only when its page is built, so
+  nothing links to "Page not found" while the question pages, responsibility, distributions, publishing and history are
+  built one pull request at a time. Each entry is an address after the manage address and a flag `isBuilt`; the pull
+  request that builds a page switches its flag on and registers its route. `linkToPage(identifier, path)` gives the
+  address, or `null` when it isn't built, and every page that links to another manage page asks it (the overview's tasks
+  and links, the Change links, the links to missing answers, the "Record a review" button). A test fails if a built page
+  has no route, if a page that isn't built has one, or if a route isn't in the registry.
+- `manage-sections.js`: the 10 sections of the task list (title, group, optional or not, the publication checks' members
+  that belong to it, and what shows it has been started). The overview, the section summaries and (from U19) check and
+  publish use it.
+- `overview/`: `task-list.js` works out each status (UD20), `overview-view.js` and `overview-actions.js` build what
+  `overview.njk` shows.
+- `sections/`: `section-pages.js` says what each summary includes and which lists it names things from,
+  `describe-rows.js` and `dates-review-rows.js` build the rows, `answer-rows.js` makes a row with its Change link (or its
+  link to a missing answer), `section-view.js` builds the page and the warning, and `section-controller.js` makes a
+  route for each section that is built.
+- `preview/`: the preview is the catalogue page's own rendering (`data-assets/data-asset-page.js` reads and builds it for
+  both), so the two can't differ.
+- `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
+  a warning. A test compares them with the `x-material` members in the pinned contract.
 - `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier) and `createOptions` give a route its
   "who may use it" check (`requireManager` or `requireDataSteward`), its address and form checks and a bounded form size.
   They are built on `restrictedRouteOptions` in `src/server/common/helpers/route-options.js`, which the administration
@@ -842,6 +868,36 @@ yet" with status 403, and the page makes no API call; so does one whom the API r
 `IDENTIFIERS_EXHAUSTED` is "You cannot create a data asset". `TITLE_NAME_IN_USE` and `UNKNOWN_ORGANISATION` are field
 errors. A save the UI can't read the answer to says "Your data asset may not have been created. Check Your data assets
 before you try again." On success the user is sent to the new data asset's overview, with the success banner.
+
+**The overview.** `GET /v1/data-assets/{identifier}?include=governanceAssignments` and
+`GET /v1/data-assets/{identifier}/publication-checks`, with the names of the publication and lifecycle states. A task is
+"Completed" when no outstanding check's `meta.member` belongs to its section (`manage-sections.js` has the members, from
+UI-PAGES.md section 3.3), "In progress" when checks are outstanding and the section has some answers, and "Not yet
+started" when it has none. An optional section is "Completed" when it has anything in it. "Check and publish" is "Cannot
+start yet" until every required section is completed. The overview doesn't ask for `distributions`: the data asset's
+relationships hold their IDs, which is all the statuses need. A check whose member the UI doesn't know shows in no
+section and is logged with its code and member, so a new backend check never hides. In every publication state it is
+"Page not found" unless the API says `meta.permissions.canManage` is true. The actions come from `meta.permissions`
+(`canDeprecate`, `canRetire` and `canDelete`), in the order the plan gives for each state. The "draft again" banner and
+the other messages are left in the session by the page that saves, and shown once on the page the save leads to
+(`manage-message.js`). A data steward is told to ask for a data owner when the draft has no current data owner and the
+user can't assign roles (`canAssignRoles`).
+
+**The section summaries.** One route for each section that is built. A row's Change link and a required answer's link to
+its question appear only when the question's page is built (the registry), and never for a retired data asset. A
+required answer not given yet is a link in the value column with no Change link; an optional one says "Not provided". On
+a published data asset the page warns when every answer the user can change is material, or only some are (UD15); a
+page with no way to change an answer yet has no warning. The review summary asks for `approvedBy`, which the API gives
+only to those who manage the data asset and refuses to anyone else with `INVALID_QUERY_PARAMETER`, which the page shows
+as "Page not found" (every other section treats that code as a defect in the UI).
+
+**The preview.** The same page as the catalogue's (UI-PAGES.md section 4.3, the same API call and the same names), for
+the data asset's managers in every state, with a notification banner: "This is a preview. Catalogue users cannot see draft
+or retired data assets." and "Return to [title]". Related data assets are filtered as there. The catalogue page itself is
+still "Page not found" for a draft or retired data asset.
+
+**The `/manage/data-assets` token check.** A user who may not use a manage page sees "Page not found" for a post with no
+CSRF token too, not a 403 that would say the page exists (`plugins/csrf.js`), as for the administration pages.
 
 ## Local Development
 

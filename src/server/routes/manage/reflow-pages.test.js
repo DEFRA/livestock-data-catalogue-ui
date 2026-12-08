@@ -5,6 +5,14 @@ import { createServer } from '#/server/server.js'
 import { createBrowser } from '#/test-helpers/browser.js'
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
 import {
+  checksAnswer,
+  checksPath,
+  completeDocument,
+  dataAssetAnswer,
+  dataAssetPath,
+  newDraftChecks
+} from '#/test-helpers/manage-data-asset.js'
+import {
   managedListAnswer,
   managedSummary,
   manageHandlers,
@@ -25,6 +33,8 @@ import {
 
 const longTitle =
   'Livestock Identification and Traceability Movements Between Holdings Data Asset'
+const longWord =
+  'a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways'
 const states = ['DRAFT', 'PUBLISHED', 'DEPRECATED', 'RETIRED']
 // Identifiers have no 0, I or L
 const identifierEndings = 'ABCDEFGHJK'
@@ -51,6 +61,11 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
         nextReviewDate: '2027-11-20'
       })
     )
+    // A published data asset, so every page has something to show, with a long
+    // title and description that have a word that can't break
+    const document = completeDocument({ state: 'PUBLISHED' })
+    document.data.attributes.titleName = `${longTitle} ${longWord}`
+    document.data.attributes.description = `${longWord} ${longWord}`
     stubBackend(
       manageHandlers({
         'GET /v1/data-assets': () =>
@@ -59,7 +74,9 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
             totalPages: 12,
             total: 120
           }),
-        'GET /v1/publication-states': () => publicationStatesAnswer()
+        'GET /v1/publication-states': () => publicationStatesAnswer(),
+        [`GET ${dataAssetPath}`]: () => dataAssetAnswer(document),
+        [`GET ${checksPath}`]: () => checksAnswer(newDraftChecks)
       })
     )
     const browser = createBrowser(server)
@@ -67,7 +84,11 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
 
     for (const [file, url] of [
       ['your-data-assets.html', '/manage/data-assets'],
-      ['create-a-data-asset.html', '/manage/data-assets/create']
+      ['create-a-data-asset.html', '/manage/data-assets/create'],
+      ['overview.html', '/manage/data-assets/DA11115'],
+      ['preview.html', '/manage/data-assets/DA11115/preview'],
+      ['section-summary.html', '/manage/data-assets/DA11115/about'],
+      ['review-summary.html', '/manage/data-assets/DA11115/review']
     ]) {
       const { response } = await browser.get(url)
       // A page that failed would be measured too, and fit

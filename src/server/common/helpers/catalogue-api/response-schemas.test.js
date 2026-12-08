@@ -17,6 +17,7 @@ import {
   organisationListDocument,
   personDocument,
   personListDocument,
+  publicationChecksDocument,
   referenceListDocument,
   referenceValueDocument,
   signedInUserDocument
@@ -440,6 +441,72 @@ describe('#dataAssetDocument bounds on what the data asset page writes into mark
     })
 
     expect(checkAgainst(dataAssetDocument, document).isValid).toBe(true)
+  })
+})
+
+describe('#publicationChecksDocument', () => {
+  const path = '/v1/data-assets/{dataAssetIdentifier}/publication-checks'
+
+  test("Should accept the contract's example of the outstanding checks", () => {
+    expect(checkAgainst(publicationChecksDocument, example(path)).isValid).toBe(
+      true
+    )
+  })
+
+  test('Should accept a data asset with nothing outstanding and no recommendation', () => {
+    const body = example(path)
+    body.data.attributes.outstandingChecks = []
+    body.data.attributes.recommendations = []
+
+    expect(checkAgainst(publicationChecksDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    [
+      'no outstanding checks list',
+      (body) => delete body.data.attributes.outstandingChecks
+    ],
+    [
+      'no recommendations list',
+      (body) => delete body.data.attributes.recommendations
+    ],
+    [
+      'a check with no member',
+      (body) => delete body.data.attributes.outstandingChecks[0].member
+    ],
+    [
+      'a check with no code',
+      (body) => delete body.data.attributes.outstandingChecks[0].code
+    ],
+    [
+      'a code that is not made of capital letters',
+      (body) => {
+        body.data.attributes.outstandingChecks[0].code = 'attribute outstanding'
+      }
+    ],
+    [
+      'an identifier that is not a data asset identifier',
+      (body) => {
+        body.data.id = 'DA1'
+      }
+    ],
+    [
+      'another type',
+      (body) => {
+        body.data.type = 'dataAssets'
+      }
+    ],
+    [
+      'a detail of more than 500 characters',
+      (body) => {
+        body.data.attributes.outstandingChecks[0].detail = 'a'.repeat(501)
+      }
+    ]
+  ])('Should refuse %s', (_name, change) => {
+    const body = example(path)
+    change(body)
+
+    expect(checkAgainst(publicationChecksDocument, body).isValid).toBe(false)
   })
 })
 

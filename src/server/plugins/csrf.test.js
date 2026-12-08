@@ -64,4 +64,48 @@ describe('#csrf', () => {
 
     expect(response.statusCode).toBe(statusCodes.forbidden)
   })
+
+  describe('For someone who may not use the page (UI-PAGES.md section 2)', () => {
+    function skips(path, capabilities) {
+      return csrf.options.skip({
+        path,
+        app: { userCapabilities: capabilities }
+      })
+    }
+
+    const administrator = { canAdministerCatalogue: true }
+    const steward = { canManageDataAssets: true, canCreateDataAssets: true }
+    const administratorWhoManages = {
+      canAdministerCatalogue: true,
+      canManageDataAssets: true
+    }
+    const catalogueUser = {}
+
+    test.each([
+      ['/admin', catalogueUser, true],
+      ['/admin/organisations/add', steward, true],
+      ['/admin/organisations/add', administrator, false],
+      ['/manage/data-assets', catalogueUser, true],
+      ['/manage/data-assets/DA11111/about', catalogueUser, true],
+      ['/manage/data-assets/DA11111/about', steward, false],
+      ['/manage/data-assets/DA11111/about', administratorWhoManages, false],
+      ['/manage/data-assets/create', catalogueUser, true],
+      ['/manage/data-assets/create', administratorWhoManages, true],
+      ['/manage/data-assets/create', steward, false],
+      ['/auth/sign-out', catalogueUser, false],
+      ['/manage/data-assets-other', catalogueUser, false],
+      ['/administrators', catalogueUser, false]
+    ])(
+      'Should skip the token check for %s, for %j: %s',
+      (path, capabilities, expected) => {
+        expect(skips(path, capabilities)).toBe(expected)
+      }
+    )
+
+    test('Should skip the check when the capabilities have not been read, because the page then says "Page not found"', () => {
+      expect(skips('/manage/data-assets', undefined)).toBe(true)
+      expect(skips('/admin', undefined)).toBe(true)
+      expect(skips('/auth/sign-out', undefined)).toBe(false)
+    })
+  })
 })

@@ -7,6 +7,7 @@ import { createBrowser } from '#/test-helpers/browser.js'
 import { backendRequests, stubBackend } from '#/test-helpers/catalogue-api.js'
 import { apiError, queryOf } from '#/test-helpers/catalogue-stubs.js'
 import { dataAssetDocument } from '#/test-helpers/data-asset-fixtures.js'
+import { createController } from './create-controller.js'
 import { manageHandlers } from '#/test-helpers/manage.js'
 import {
   fieldErrorAnswer,
@@ -843,6 +844,35 @@ describe('Create a data asset (UI-PAGES.md section 5.2, S05)', () => {
       const { response } = await create(validAnswers)
 
       await expectNoAccessibilityViolations(response.payload)
+    })
+  })
+
+  describe('An error that is not the API', () => {
+    test('Should be rethrown, for the problem page, not shown as a refusal', async () => {
+      const request = {
+        app: { userCapabilities: { personId: ids.person } },
+        payload: validAnswers,
+        catalogueApi: {
+          get: async () => ({
+            body: {
+              data: [
+                {
+                  type: 'organisations',
+                  id: ids.agency,
+                  attributes: { name: 'Example Agency' }
+                }
+              ]
+            }
+          }),
+          post: async () => {
+            throw new TypeError('A made-up fault')
+          }
+        }
+      }
+
+      await expect(createController.handler(request, {})).rejects.toThrow(
+        'A made-up fault'
+      )
     })
   })
 })

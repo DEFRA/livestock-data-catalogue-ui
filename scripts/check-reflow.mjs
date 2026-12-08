@@ -29,7 +29,11 @@ const pages = [
   'reference-code-list.html',
   'reference-value-form.html',
   'your-data-assets.html',
-  'create-a-data-asset.html'
+  'create-a-data-asset.html',
+  'overview.html',
+  'preview.html',
+  'section-summary.html',
+  'review-summary.html'
 ]
 const browsers = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',

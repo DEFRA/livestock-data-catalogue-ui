@@ -16,25 +16,36 @@ import Crumb from '@hapi/crumb'
 import { config } from '#/config/config.js'
 
 const adminPath = '/admin'
+const managePath = '/manage/data-assets'
+const createPath = `${managePath}/create`
 
-function isAdministrationPath(path) {
-  return path === adminPath || path.startsWith(`${adminPath}/`)
+function isUnder(path, prefix) {
+  return path === prefix || path.startsWith(`${prefix}/`)
 }
 
 /**
- * Someone who isn't a catalogue administrator sees "Page not found" for every
- * administration page, for GET and POST (UI-PAGES.md section 2), so the token
- * isn't asked of them first: a missing token would be a 403 that says the page
- * exists. They never reach a handler (the route's own check ends the request),
- * so there is nothing for a forged request to change. The user's capabilities
- * are read before this, by the user-capabilities plugin.
+ * Someone who may not use a page sees "Page not found" for it, for GET and POST
+ * (UI-PAGES.md section 2): an administration page unless they are a catalogue
+ * administrator, the page to create a data asset unless they are a data
+ * steward, and any other manage page unless they are a data steward or
+ * catalogue administrator. So the token isn't asked of them first: a missing
+ * token would be a 403 that says the page exists. They never reach a handler
+ * (the route's own check ends the request), so there is nothing for a forged
+ * request to change. The user's capabilities are read before this, by the
+ * user-capabilities plugin.
  * @param {import('@hapi/hapi').Request} request
  */
 function skipsToken(request) {
-  return (
-    isAdministrationPath(request.path) &&
-    request.app.userCapabilities?.canAdministerCatalogue !== true
-  )
+  const { path } = request
+  const capabilities = request.app.userCapabilities
+
+  if (isUnder(path, adminPath)) {
+    return capabilities?.canAdministerCatalogue !== true
+  }
+  if (path === createPath) {
+    return capabilities?.canCreateDataAssets !== true
+  }
+  return isUnder(path, managePath) && capabilities?.canManageDataAssets !== true
 }
 
 export const csrf = {

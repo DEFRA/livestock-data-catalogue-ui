@@ -270,6 +270,40 @@ export const dataAssetDocument = Joi.object({
   included: Joi.array().items(includedRecord).max(maxListLength)
 }).unknown(true)
 
+// A publication check or recommendation: its code, the story's words (which
+// can name a distribution) and the member that fixes it
+const maxCheckDetailLength = 500
+const publicationCheck = Joi.object({
+  code: Joi.string().pattern(errorCodePattern).max(maxCodeLength).required(),
+  detail: Joi.string().max(maxCheckDetailLength).required(),
+  member: Joi.string().max(maxPointerLength).required()
+}).unknown(true)
+
+/**
+ * A data asset's outstanding publication checks and its recommendations (GET
+ * /v1/data-assets/{identifier}/publication-checks). Both can be empty.
+ */
+export const publicationChecksDocument = Joi.object({
+  data: Joi.object({
+    type: Joi.string().valid('publicationChecks').required(),
+    id: dataAssetIdentifier.required(),
+    attributes: Joi.object({
+      outstandingChecks: Joi.array()
+        .items(publicationCheck)
+        .max(maxListLength)
+        .required(),
+      recommendations: Joi.array()
+        .items(publicationCheck)
+        .max(maxListLength)
+        .required()
+    })
+      .unknown(true)
+      .required()
+  })
+    .unknown(true)
+    .required()
+}).unknown(true)
+
 // What the administration pages read from an organisation (UI-PAGES.md section
 // 6.2). The lengths are the contract's: names 200, descriptions 2,000 and
 // addresses 2,048 characters

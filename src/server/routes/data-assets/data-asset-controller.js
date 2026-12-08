@@ -1,32 +1,12 @@
 import Boom from '@hapi/boom'
 import Joi from 'joi'
 
+import { dataAssetIdentifierSchema } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import {
-  dataAssetIdentifierSchema,
-  dataAssetPath
-} from '#/server/common/helpers/catalogue-api/path-patterns.js'
-import { dataAssetDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
-import { loadDataAssetLists } from './data-asset-lists.js'
-import { buildDataAssetPage, isVisibleDataAsset } from './data-asset-view.js'
-
-// Everything the page shows, in one call. Not `approvedBy`, which the API gives
-// to managers only and which the page never shows or asks for
-const include = [
-  'organisation',
-  'deliveryGroup',
-  'informationAsset',
-  'creator',
-  'lastReviewedBy',
-  'keywords',
-  'distributions',
-  'distributions.dataService',
-  'governanceAssignments',
-  'governanceAssignments.person',
-  'custodians',
-  'custodians.organisation',
-  'dataAssetRelationships',
-  'dataAssetRelationships.target'
-].join(',')
+  buildCatalogueDataAssetPage,
+  readDataAssetDocument
+} from './data-asset-page.js'
+import { isVisibleDataAsset } from './data-asset-view.js'
 
 const breadcrumbs = [
   { text: 'Home', href: '/' },
@@ -56,20 +36,16 @@ export const dataAssetController = {
   async handler(request, h) {
     const client = request.catalogueApi
 
-    const { body } = await client.get(
-      dataAssetPath(request.params.identifier),
-      {
-        query: { include },
-        schema: dataAssetDocument
-      }
+    const document = await readDataAssetDocument(
+      client,
+      request.params.identifier
     )
     // Nothing else is read for a data asset the user may not see
-    if (!isVisibleDataAsset(body)) {
+    if (!isVisibleDataAsset(document)) {
       return pageNotFound()
     }
 
-    const lists = await loadDataAssetLists(client)
-    const page = buildDataAssetPage(body, lists)
+    const page = await buildCatalogueDataAssetPage(client, document)
 
     return h.view('data-assets/data-asset', {
       ...page,
