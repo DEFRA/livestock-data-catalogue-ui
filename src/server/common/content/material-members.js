@@ -34,6 +34,23 @@ export const materialMembers = new Set([
   'custodians'
 ])
 
+/** What saving will do to a published data asset (UI-PAGES.md section 1) */
+export const savingTakesItOut =
+  'Saving a change will take this data asset out of the catalogue until you publish it again.'
+export const savingSeenAtOnce =
+  'Catalogue users will see this change as soon as you save it.'
+
+/**
+ * The warning for a page that has both kinds of answer: it names the material
+ * ones.
+ * @param {string[]} labels - the questions whose answers are material
+ * @returns {string}
+ */
+export function namedChangeWarning(labels) {
+  const names = labels.map((label) => `“${label}”`).join(' or ')
+  return `Changing your answer to ${names} will take this data asset out of the catalogue until you publish it again.`
+}
+
 /**
  * @param {string} member - a data asset's attribute or relationship
  * @returns {boolean}

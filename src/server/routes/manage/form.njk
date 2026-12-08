@@ -12,6 +12,8 @@
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 {% from "partials/form-field.njk" import appFormField %}
 
 {% block containerStart %}
@@ -21,6 +23,19 @@
     href: backHref
   }) }}
 {% endblock %}
+
+{% macro appSavingNotice(warning, inset) %}
+  {# What saving will do to a published or deprecated data asset #}
+  {% if warning %}
+    {{ govukWarningText({
+      text: warning,
+      iconFallbackText: "Warning"
+    }) }}
+  {% endif %}
+  {% if inset %}
+    {{ govukInsetText({ text: inset }) }}
+  {% endif %}
+{% endmacro %}
 
 {% block content %}
   <div class="govuk-grid-row">
@@ -32,12 +47,20 @@
         }) }}
       {% endif %}
 
+      {# A page that asks one question has the question as its heading, inside
+         the form, so the notice comes first and the caption stays directly
+         above the heading. A page with its own heading has it after. #}
+      {% if not heading %}
+        {{ appSavingNotice(warning, inset) }}
+      {% endif %}
+
       {% if caption %}
         <span class="govuk-caption-l">{{ caption }}</span>
       {% endif %}
 
       {% if heading %}
         <h1 class="govuk-heading-l">{{ heading }}</h1>
+        {{ appSavingNotice(warning, inset) }}
       {% endif %}
 
       <form method="post" action="{{ formAction }}" novalidate>
@@ -45,10 +68,20 @@
         {% if revision %}
           <input type="hidden" name="revision" value="{{ revision }}">
         {% endif %}
+        {% if returnTo %}
+          <input type="hidden" name="return" value="{{ returnTo }}">
+        {% endif %}
 
         {% for field in fields %}
           {{ appFormField(field) }}
         {% endfor %}
+
+        {% for paragraph in afterFields.paragraphs %}
+          <p class="govuk-body">{{ paragraph }}</p>
+        {% endfor %}
+        {% if afterFields.link %}
+          <p class="govuk-body"><a class="govuk-link" href="{{ afterFields.link.href }}">{{ afterFields.link.text }}</a></p>
+        {% endif %}
 
         {{ govukButton({
           text: submitText,

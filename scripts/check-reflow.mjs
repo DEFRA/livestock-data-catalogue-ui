@@ -33,7 +33,20 @@ const pages = [
   'overview.html',
   'preview.html',
   'section-summary.html',
-  'review-summary.html'
+  'review-summary.html',
+  'question-text.html',
+  'question-character-count.html',
+  'question-radios.html',
+  'question-people.html',
+  'question-checkboxes.html',
+  'question-keywords.html',
+  'question-date.html',
+  'question-two-dates.html',
+  'question-number.html',
+  'question-date-error.html',
+  'question-two-dates-error.html',
+  'question-keywords-error.html',
+  'question-conflict.html'
 ]
 const browsers = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',

@@ -7,7 +7,7 @@ import { referenceNames } from '#/server/common/helpers/data-assets/names.js'
 import { todayInLondon } from '#/server/common/helpers/london-date.js'
 import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
-import { takeManageMessage } from '../manage-message.js'
+import { takeDraftAgain, takeManageMessage } from '../manage-message.js'
 import { assertCanManage, dataAssetOptions } from '../manage-route.js'
 import { buildOverviewPage } from './overview-view.js'
 import { workOutTaskStatuses } from './task-list.js'
@@ -69,7 +69,8 @@ export const overviewController = {
         names: { publicationStates, lifecycleStates },
         links: linksFor(identifier),
         today: todayInLondon(),
-        message: takeManageMessage(request)
+        message: takeManageMessage(request),
+        draftAgain: takeDraftAgain(request)
       })
     )
   }

@@ -1,7 +1,10 @@
 {#
-  The success message of the last save (UI-PAGES.md section 1): a GOV.UK
-  notification banner with its default title, "Success", straight before the
-  page's heading. The message is plain text, shown escaped.
+  The messages of the last save (UI-PAGES.md section 1), straight before the
+  page's heading. The success message is a GOV.UK notification banner with its
+  default title, "Success". The "draft again" notice, which says a change took
+  a published data asset out of the catalogue (UI-PAGES.md section 5.3), is
+  the important kind, because the save itself worked. Each message is plain
+  text, shown escaped.
 #}
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 
@@ -9,6 +12,14 @@
   {%- if message -%}
     {{ govukNotificationBanner({
       type: "success",
+      text: message
+    }) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro appDraftAgainMessage(message) -%}
+  {%- if message -%}
+    {{ govukNotificationBanner({
       text: message
     }) }}
   {%- endif -%}

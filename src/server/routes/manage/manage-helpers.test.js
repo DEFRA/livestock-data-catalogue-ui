@@ -4,7 +4,12 @@ import {
   errorKinds
 } from '#/server/common/helpers/catalogue-api/errors.js'
 import { manageAddress, manageDataAssetAddress } from './manage-paths.js'
-import { rememberManageMessage, takeManageMessage } from './manage-message.js'
+import {
+  rememberDraftAgain,
+  rememberManageMessage,
+  takeDraftAgain,
+  takeManageMessage
+} from './manage-message.js'
 import { mayHaveSaved, mayNotHaveSavedPage } from './manage-problem.js'
 import { refusalPage } from './manage-refusal.js'
 
@@ -73,6 +78,28 @@ describe('The message for the next page', () => {
 
     request.yar.set('manageMessage', { text: 'not a string' })
     expect(takeManageMessage(request)).toBeNull()
+  })
+
+  test('Should give the "draft again" notice once, with the title, then forget it, and keep it apart from the success message', () => {
+    const request = fakeRequest()
+    rememberManageMessage(request, 'Data asset created. Its identifier is DA1')
+    rememberDraftAgain(request, 'Example Animal Movements')
+
+    expect(takeDraftAgain(request)).toBe(
+      'Example Animal Movements is a draft again. Catalogue users cannot see it until you publish it again.'
+    )
+    expect(takeDraftAgain(request)).toBeNull()
+    expect(takeManageMessage(request)).toBe(
+      'Data asset created. Its identifier is DA1'
+    )
+  })
+
+  test('Should give no "draft again" notice when there is none, or when what is kept is not text', () => {
+    const request = fakeRequest()
+    expect(takeDraftAgain(request)).toBeNull()
+
+    request.yar.set('manageDraftAgain', true)
+    expect(takeDraftAgain(request)).toBeNull()
   })
 })
 

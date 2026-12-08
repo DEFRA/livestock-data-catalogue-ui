@@ -7,9 +7,10 @@
  *
  * A question (a "field") has an `id` (the form field's name and the element's
  * ID), a `label` for a page with several questions, a `question` for a page
- * that asks only one, an optional `hint`, a `control` ('text' or
- * 'characterCount', which also has a `maxLength`) and `hasSpellcheck: false`
- * for an acronym or an address.
+ * that asks only one, an optional `hint`, a `control` ('text', 'textarea' or
+ * 'characterCount', which also has a `maxLength`), `hasSpellcheck: false`
+ * for an acronym or an address, and, for a box, a width (`classes`), the
+ * keyboard for numbers (`inputmode`), a `suffix` and the number of `rows`.
  */
 
 const headingSizes = {
@@ -21,6 +22,14 @@ const headingSizes = {
 }
 
 const characterCountRows = 5
+const dateWidths = { day: 2, month: 2, year: 4 }
+const dateParts = Object.keys(dateWidths)
+// How each control that is answered in a box is drawn
+const boxMacros = {
+  characterCount: 'characterCount',
+  textarea: 'textarea',
+  text: 'input'
+}
 
 function textOf(field, isPageHeading) {
   return isPageHeading ? field.question : field.label
@@ -48,10 +57,8 @@ function commonParams(field, fieldErrors) {
  * @returns {{ macro: string, params: object }}
  */
 export function textFieldView(field, { values, fieldErrors, isPageHeading }) {
-  const isCharacterCount = field.control === 'characterCount'
-
   return {
-    macro: isCharacterCount ? 'characterCount' : 'input',
+    macro: boxMacros[field.control] ?? boxMacros.text,
     params: {
       id: field.id,
       name: field.id,
@@ -61,10 +68,104 @@ export function textFieldView(field, { values, fieldErrors, isPageHeading }) {
         classes: sizeOf(headingSizes.label, isPageHeading),
         isPageHeading
       },
-      ...(field.hasSpellcheck === false ? { spellcheck: false } : {}),
-      ...(isCharacterCount
-        ? { maxlength: field.maxLength, rows: characterCountRows }
-        : {}),
+      ...boxParams(field),
+      ...commonParams(field, fieldErrors)
+    }
+  }
+}
+
+/**
+ * What only some boxes have: a width, the keyboard for numbers, a suffix, a
+ * character limit and the number of rows.
+ */
+function boxParams(field) {
+  const isCharacterCount = field.control === 'characterCount'
+  const rows = isCharacterCount ? characterCountRows : field.rows
+
+  return {
+    ...(field.hasSpellcheck === false ? { spellcheck: false } : {}),
+    ...(field.classes ? { classes: field.classes } : {}),
+    ...(field.inputmode ? { inputmode: field.inputmode } : {}),
+    ...(field.suffix ? { suffix: { text: field.suffix } } : {}),
+    ...(isCharacterCount ? { maxlength: field.maxLength } : {}),
+    ...(rows ? { rows } : {})
+  }
+}
+
+/**
+ * A question answered by ticking any of the boxes the page offers.
+ * @param {object} field
+ * @param {object[]} items - the checkboxes, as the GOV.UK macro takes them
+ * @param {object} context
+ * @param {Record<string, { text: string }>} context.fieldErrors
+ * @param {boolean} context.isPageHeading
+ * @returns {{ macro: string, params: object }}
+ */
+export function checkboxesFieldView(
+  field,
+  items,
+  { fieldErrors, isPageHeading }
+) {
+  return {
+    macro: 'checkboxes',
+    params: {
+      idPrefix: field.id,
+      name: field.id,
+      fieldset: {
+        legend: {
+          text: textOf(field, isPageHeading),
+          classes: sizeOf(headingSizes.legend, isPageHeading),
+          isPageHeading
+        }
+      },
+      items,
+      ...commonParams(field, fieldErrors)
+    }
+  }
+}
+
+/**
+ * A date, answered in 3 boxes (the GOV.UK Date input). The boxes are named
+ * `[id]-day`, `[id]-month` and `[id]-year`, and the box that has the problem
+ * is marked, or every box when the date as a whole has.
+ * @param {object} field
+ * @param {object} context
+ * @param {Record<string, string>} context.values - the answers to show, by
+ * the boxes' names
+ * @param {Record<string, { text: string }>} context.fieldErrors
+ * @param {boolean} context.isPageHeading
+ * @param {string[]} context.errorBoxes - the boxes to mark when the field has
+ * an error: `day`, `month` and `year`
+ * @returns {{ macro: string, params: object }}
+ */
+export function dateFieldView(
+  field,
+  { values, fieldErrors, isPageHeading, errorBoxes }
+) {
+  const hasError = Boolean(fieldErrors[field.id])
+
+  return {
+    macro: 'dateInput',
+    params: {
+      id: field.id,
+      namePrefix: field.id,
+      fieldset: {
+        legend: {
+          text: textOf(field, isPageHeading),
+          classes: sizeOf(headingSizes.legend, isPageHeading),
+          isPageHeading
+        }
+      },
+      items: dateParts.map((part) => ({
+        name: part,
+        value: values[`${field.id}-${part}`],
+        classes: [
+          `govuk-input--width-${dateWidths[part]}`,
+          ...(hasError && errorBoxes.includes(part)
+            ? ['govuk-input--error']
+            : [])
+        ].join(' ')
+      })),
       ...commonParams(field, fieldErrors)
     }
   }

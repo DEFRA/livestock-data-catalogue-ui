@@ -13,6 +13,7 @@ import {
   identifier
 } from '#/test-helpers/manage-data-asset.js'
 import { manageHandlers } from '#/test-helpers/manage.js'
+import { listAnswer } from '#/test-helpers/records.js'
 
 const base = `/manage/data-assets/${identifier}`
 const manageGets = [
@@ -25,9 +26,49 @@ const manageGets = [
   `${base}/status`,
   `${base}/access-and-provenance`,
   `${base}/dates`,
-  `${base}/review`
+  `${base}/review`,
+  `${base}/about/title`,
+  `${base}/about/description`,
+  `${base}/about/type`,
+  `${base}/about/domain`,
+  `${base}/about/version`,
+  `${base}/classification/categories`,
+  `${base}/classification/keywords`,
+  `${base}/classification/jurisdictions`,
+  `${base}/status/lifecycle`,
+  `${base}/status/update-frequency`,
+  `${base}/access-and-provenance/access-rights`,
+  `${base}/access-and-provenance/provenance`,
+  `${base}/access-and-provenance/creator`,
+  `${base}/dates/created`,
+  `${base}/dates/last-changed`,
+  `${base}/dates/valid`,
+  `${base}/dates/coverage`,
+  `${base}/dates/area`,
+  `${base}/review/frequency`
 ]
-const managePosts = ['/manage/data-assets/create']
+const managePosts = [
+  '/manage/data-assets/create',
+  `${base}/about/title`,
+  `${base}/about/description`,
+  `${base}/about/type`,
+  `${base}/about/domain`,
+  `${base}/about/version`,
+  `${base}/classification/categories`,
+  `${base}/classification/keywords`,
+  `${base}/classification/jurisdictions`,
+  `${base}/status/lifecycle`,
+  `${base}/status/update-frequency`,
+  `${base}/access-and-provenance/access-rights`,
+  `${base}/access-and-provenance/provenance`,
+  `${base}/access-and-provenance/creator`,
+  `${base}/dates/created`,
+  `${base}/dates/last-changed`,
+  `${base}/dates/valid`,
+  `${base}/dates/coverage`,
+  `${base}/dates/area`,
+  `${base}/review/frequency`
+]
 
 describe('The manage pages for people who may not use them (UI-PAGES.md section 2, journeys 2 and 3 criterion 2)', () => {
   let server
@@ -53,7 +94,8 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
       manageHandlers(
         {
           [`GET ${dataAssetPath}`]: () => dataAssetAnswer(completeDocument()),
-          [`GET ${checksPath}`]: () => checksAnswer()
+          [`GET ${checksPath}`]: () => checksAnswer(),
+          'GET /v1/people': () => listAnswer([], { path: '/v1/people' })
         },
         { roles }
       )

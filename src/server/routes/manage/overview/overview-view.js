@@ -162,6 +162,8 @@ function buildTaskGroups({ progress, state, links }) {
  * @param {(path: string) => string|null} options.links - from `linksFor`
  * @param {string} options.today - the date in London
  * @param {string|null} options.message - the success banner for this page
+ * @param {string|null} [options.draftAgain] - the "draft again" notice a
+ * save left for this page
  */
 export function buildOverviewPage({
   document,
@@ -169,7 +171,8 @@ export function buildOverviewPage({
   names,
   links,
   today,
-  message
+  message,
+  draftAgain
 }) {
   const { data } = document
   const state = relatedId(data, 'publicationState')
@@ -184,6 +187,7 @@ export function buildOverviewPage({
   return {
     pageTitle: `Manage ${data.attributes.titleName}`,
     message,
+    draftAgain,
     backHref: manageAddress,
     identifier: data.id,
     title: data.attributes.titleName,

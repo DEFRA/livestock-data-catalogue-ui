@@ -36,20 +36,32 @@ export const managePages = [
   // The questions that describe the data asset (section 5.5)
   ...page(
     'U15',
-    false,
+    true,
     'about/title',
     'about/description',
     'about/type',
     'about/domain',
-    'about/version',
+    'about/version'
+  ),
+  ...page(
+    'U15',
+    true,
     'classification/categories',
     'classification/keywords',
-    'classification/jurisdictions',
+    'classification/jurisdictions'
+  ),
+  ...page(
+    'U15',
+    true,
     'status/lifecycle',
     'status/update-frequency',
     'access-and-provenance/access-rights',
     'access-and-provenance/provenance',
-    'access-and-provenance/creator',
+    'access-and-provenance/creator'
+  ),
+  ...page(
+    'U15',
+    true,
     'dates/created',
     'dates/last-changed',
     'dates/valid',

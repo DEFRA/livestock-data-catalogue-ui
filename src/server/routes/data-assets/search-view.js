@@ -1,4 +1,5 @@
 import { buildPagination } from '#/server/common/helpers/pagination.js'
+import { capitalised } from '#/server/common/helpers/format-values.js'
 import { readDataAssetSummaries } from '#/server/common/helpers/data-assets/summaries.js'
 import { searchAddress } from '#/server/common/helpers/data-assets/search-address.js'
 import { searchFilters } from '#/server/common/helpers/data-assets/search-filters.js'
@@ -86,10 +87,6 @@ function buildSelectedFilters(searchWords, selected, names) {
   )
 }
 
-function capitalise(text) {
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
-}
-
 /**
  * "[Type] owned by [organisation], in the [domain] domain. Last updated
  * [date]." Anything the lists can't name is left out.
@@ -108,7 +105,7 @@ function describeResult({
     .join(', ')
 
   return [
-    about && `${capitalise(about)}.`,
+    about && `${capitalised(about)}.`,
     lastUpdated && `Last updated ${lastUpdated}.`
   ]
     .filter(Boolean)

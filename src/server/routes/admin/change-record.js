@@ -16,7 +16,7 @@ import { renderForm } from './admin-form-page.js'
 import { readRecordToChange } from '#/server/common/helpers/forms/form-records.js'
 import { finishSave } from './admin-save.js'
 import { adminOptions } from './admin-route.js'
-import { conflictErrors } from './change-conflict.js'
+import { conflictErrors } from '#/server/common/helpers/forms/change-conflict.js'
 
 /**
  * One question page for each field of a record that can change (UI-PAGES.md

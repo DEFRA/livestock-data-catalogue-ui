@@ -1,15 +1,25 @@
 {#
   One question of a form, from the parameters a view builds (see
-  field-view.js): the GOV.UK input, radios or character count that the question
-  needs. Every value is autoescaped by the components.
+  field-view.js): the GOV.UK input, textarea, character count, radios,
+  checkboxes or date input that the question needs. Every value is autoescaped
+  by the components.
 #}
 {% from "govuk/components/character-count/macro.njk" import govukCharacterCount %}
+{% from "govuk/components/checkboxes/macro.njk" import govukCheckboxes %}
+{% from "govuk/components/date-input/macro.njk" import govukDateInput %}
 {% from "govuk/components/input/macro.njk" import govukInput %}
 {% from "govuk/components/radios/macro.njk" import govukRadios %}
+{% from "govuk/components/textarea/macro.njk" import govukTextarea %}
 
 {% macro appFormField(field) -%}
   {%- if field.macro == "radios" -%}
     {{ govukRadios(field.params) }}
+  {%- elif field.macro == "checkboxes" -%}
+    {{ govukCheckboxes(field.params) }}
+  {%- elif field.macro == "dateInput" -%}
+    {{ govukDateInput(field.params) }}
+  {%- elif field.macro == "textarea" -%}
+    {{ govukTextarea(field.params) }}
   {%- elif field.macro == "characterCount" -%}
     {{ govukCharacterCount(field.params) }}
   {%- else -%}
