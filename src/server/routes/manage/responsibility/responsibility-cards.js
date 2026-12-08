@@ -34,11 +34,13 @@ function periodOf({ effectiveFromDate, effectiveToDate }) {
   return to ? `${start} to ${to}` : start
 }
 
-/** What the End and Withdraw links name, so each is unique (WCAG 2.4.4) */
+/**
+ * What the End and Withdraw links name, so each is unique (WCAG 2.4.4): the
+ * person or organisation and the role, so someone who is a data owner and a data
+ * steward has a link for each.
+ */
 function hiddenTextOf(record) {
-  return record.kind === kinds.custodian
-    ? `${record.name} as data custodian`
-    : `${record.name}'s assignment`
+  return `${record.name} as ${record.role.name}`
 }
 
 function actionsOf(record, links) {

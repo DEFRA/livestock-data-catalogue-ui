@@ -390,11 +390,11 @@ describe('Who is responsible: the summary (UI-PAGES.md section 5.6)', () => {
       const owner = rowsOf($, cardOf($, 'Data owner'))[0]
       expect(owner.actions).toEqual([
         [
-          "End Example Owner's assignment (Data owner)",
+          'End Example Owner as data owner (Data owner)',
           `${base}/responsibility/assignments/${records.ownerAssignment}/end`
         ],
         [
-          "Withdraw Example Owner's assignment (Data owner)",
+          'Withdraw Example Owner as data owner (Data owner)',
           `${base}/responsibility/assignments/${records.ownerAssignment}/withdraw`
         ]
       ])
@@ -408,6 +408,40 @@ describe('Who is responsible: the summary (UI-PAGES.md section 5.6)', () => {
           `${base}/responsibility/custodians/${records.custodian}/withdraw`
         ]
       ])
+    })
+
+    test('Should give someone who is a data owner and a data steward a link for each role, so no 2 links have the same purpose (WCAG 2.4.4)', async () => {
+      const document = responsibilityDocument({
+        assignments: [
+          assignment({
+            id: records.ownerAssignment,
+            person: people.owner,
+            role: 'DATA_OWNER'
+          }),
+          assignment({
+            id: records.stewardAssignment,
+            person: people.owner,
+            role: 'DATA_STEWARD'
+          })
+        ]
+      })
+
+      const { $ } = await open({ document })
+
+      const names = $('.govuk-summary-list__actions a')
+        .toArray()
+        .map((link) => normalise($(link).find('.govuk-visually-hidden').text()))
+        .filter((text) => text.includes('Example Owner'))
+      expect(names).toEqual([
+        'Example Owner as data owner (Data owner)',
+        'Example Owner as data owner (Data owner)',
+        'Example Owner as data steward (Data stewards)',
+        'Example Owner as data steward (Data stewards)'
+      ])
+      const links = $('.govuk-summary-list__actions a')
+        .toArray()
+        .map((link) => normalise($(link).text()))
+      expect(new Set(links).size).toBe(links.length)
     })
 
     test('Should keep the visible text of each action to its verb, so the hidden text carries the name', async () => {
