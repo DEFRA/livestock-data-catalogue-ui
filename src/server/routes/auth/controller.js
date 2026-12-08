@@ -23,6 +23,8 @@ import {
 
 const authConfig = config.get('auth')
 const maxReturnPathLength = 2000
+// The sign-out form has only the CSRF token
+const maxSignOutBytes = 1024
 
 // Entra ID sends back a few short parameters: code, state and session_state,
 // or error details. Allow only that shape, so nothing large or nested reaches
@@ -132,11 +134,37 @@ export const signedInController = {
   }
 }
 
-export const signOutController = {
-  // 'try', not false: reads the signed-in session so it can be ended, and
-  // never sends someone to sign in just so they can sign out
+// Signing out changes state, so it is a POST with a CSRF token (the crumb plugin
+// checks it) and a GET only shows the page that has the button. Another site
+// can't sign a user out with a link or an image.
+export const signOutPageController = {
+  // 'try', not false: someone whose session has already ended can still open
+  // the page and sign out of Entra ID, and nobody is sent to sign in just so
+  // they can sign out
   options: {
     auth: { mode: 'try' }
+  },
+  handler(_request, h) {
+    return h.view('auth/sign-out', {
+      pageTitle: 'Sign out',
+      signOutPath: authPaths.signOut
+    })
+  }
+}
+
+export const signOutController = {
+  options: {
+    auth: { mode: 'try' },
+    payload: {
+      parse: true,
+      allow: 'application/x-www-form-urlencoded',
+      maxBytes: maxSignOutBytes
+    },
+    validate: {
+      // The crumb plugin removes the CSRF token once it has checked it, so
+      // the form has no other field
+      payload: Joi.object({})
+    }
   },
   async handler(request, h) {
     const sessionId = request.auth.artifacts?.sessionId
@@ -159,7 +187,8 @@ export const signOutController = {
       loginHint,
       logger: request.logger
     })
-    return h.redirect(redirectUrl)
+    // A 303 turns this POST into a GET of Entra ID's sign-out page
+    return h.redirect(redirectUrl).code(statusCodes.seeOther)
   }
 }
 

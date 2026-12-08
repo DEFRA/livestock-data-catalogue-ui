@@ -116,9 +116,13 @@ There is no client secret: the service proves who it is to Entra ID with a short
    (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one with no
    usable sign-in time is ended too (it fails closed). Redis keeps a session for the idle limit or the time left
    before the absolute end, whichever is shorter, so it never keeps one past its end ([ADR 0002](docs/adr/0002-session-limits.md)).
-6. `/auth/sign-out` deletes the session and cookie, then sends the user to Entra ID's sign-out page, which returns them
-   to `/auth/signed-out`. If Entra ID can't be reached, the user is signed out of this service and sent straight to
-   `/auth/signed-out`.
+6. The "Sign out" link in the service navigation opens `GET /auth/sign-out`, a page with a "Sign out" button in a form.
+   A GET never signs anyone out. The button does `POST /auth/sign-out` with the CSRF token (`crumb`), which deletes the
+   session and cookie, then sends the user to Entra ID's sign-out page, which returns them to `/auth/signed-out`. A
+   POST without the token is refused and the user stays signed in. If Entra ID can't be reached, the user is signed
+   out of this service and sent straight to `/auth/signed-out`. Signing out ends only that session: a user signed in
+   on another browser stays signed in there until its own limit ([ADR 0003](docs/adr/0003-concurrent-sessions.md),
+   [ADR 0004](docs/adr/0004-sign-out-by-post.md)).
 
 Return paths must be on this service and not under `/auth/` (checked after decoding); anything else returns the user to
 `/`. A signed-in user who visits `/auth/sign-in` is sent straight on, so a link from another site can't end their
