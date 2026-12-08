@@ -160,7 +160,7 @@ doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOK
 
 - Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL` and `FEEDBACK_EMAIL` for each environment in the CDP Portal
   (`cdp-app-config`). They aren't secrets. For dev, `APP_BASE_URL` is
-  `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox (UQ9), never a
+  `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox, never a
   personal address, and is never committed: the code and tests use only the placeholder `feedback@example.gov.uk`.
 - Make sure `SESSION_COOKIE_PASSWORD` is set as a secret for each environment in the CDP Portal (Secrets tab) before
   deploying. The service won't start without it.
@@ -290,20 +290,13 @@ Anyone can open them, signed in or not. They take the email address from `FEEDBA
 [Environment variables](#environment-variables)), and the times from the session settings, so they cannot go out of
 date when a setting changes.
 
-**The privacy notice and the accessibility statement are drafts.** They were written under the team's interim decision
-on UQ10 (7 December 2026), because there is no product owner or data protection lead yet. They say nothing about being
-drafts, so they must be agreed before the service holds real data in production:
+Agree the privacy notice and the accessibility statement before the service holds real data. The privacy notice says
+on the page that it is a draft; remove that warning when Defra's data protection team has agreed it. The accessibility
+statement says the service has not been tested, and lists one known problem: there is no warning before a session
+ends (WCAG 2.2.1). Update it after an accessibility test, and when a warning is added.
 
-- The **data protection lead** agrees the privacy notice, and the data protection impact assessment (DPIA) covers it.
-  Check at least: the controller's wording and a data protection contact (the notice gives only the team mailbox);
-  that it covers the platform's logs of page addresses and search words (UQ4); the retention of what the catalogue
-  itself holds about the people responsible for data assets (the notice covers only this web service); and what
-  Microsoft Entra ID and the hosting platform process for Defra.
-- The **product owner** owns the accessibility statement. It says the service has not been tested, and lists one known
-  problem: there is no warning before a session ends (WCAG 2.2.1). Change it after the accessibility audit, and when the
-  timeout warning (U24) is built.
-- Keep both accurate. Whoever adds a page, a cookie, or something the service holds or shows about people updates
-  them in the same pull request.
+Keep both accurate. Whoever adds a page, a cookie, or something the service holds or shows about people updates them in
+the same pull request.
 
 ## Local Development
 
