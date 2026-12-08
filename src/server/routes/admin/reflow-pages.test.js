@@ -11,7 +11,9 @@ import {
   ids,
   listAnswer,
   organisationResource,
-  personResource
+  personResource,
+  referenceListAnswer,
+  referenceValueResource
 } from '#/test-helpers/records.js'
 
 /**
@@ -82,8 +84,18 @@ describe.skipIf(!outDir)(
           organisation: ids.agency
         })
       )
+      const jurisdictions = Array.from({ length: 10 }, (_, index) =>
+        referenceValueResource('jurisdictions', {
+          code: `GB-EXAMPLE-JURISDICTION-WITH-A-LONG-CODE-${index + 1}`,
+          name: `Example jurisdiction with a long name that must wrap ${index + 1}`,
+          description:
+            'A made-up description with a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways',
+          reference: `https://reference.example.gov.uk/a/very/long/address/that/has/no/spaces/in/it/${index + 1}`
+        })
+      )
       stubBackend(
         administratorHandlers({
+          'GET /v1/jurisdictions': () => referenceListAnswer(jurisdictions),
           'GET /v1/organisations': () => listAnswer(organisations),
           'GET /v1/delivery-groups': () =>
             listAnswer(deliveryGroups, { path: deliveryGroupsPath }),
@@ -107,6 +119,12 @@ describe.skipIf(!outDir)(
       for (const [file, url] of [
         ['organisations.html', '/admin/organisations'],
         ['delivery-groups.html', '/admin/delivery-groups'],
+        ['reference-lists.html', '/admin/reference-lists'],
+        ['reference-list.html', '/admin/reference-lists/jurisdictions'],
+        [
+          'reference-value-form.html',
+          '/admin/reference-lists/jurisdictions/add'
+        ],
         ['people.html', '/admin/people']
       ]) {
         const { response } = await browser.get(url)

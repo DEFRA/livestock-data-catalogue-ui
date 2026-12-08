@@ -30,6 +30,12 @@ export const landingController = {
           text: 'People',
           description:
             'Find someone in Microsoft Entra ID and register them with their organisation.'
+        },
+        {
+          href: '/admin/reference-lists',
+          text: 'Reference lists',
+          description:
+            'See the values in each list, such as domains and licences, and add new ones.'
         }
       ]
     })

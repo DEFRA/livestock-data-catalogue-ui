@@ -41,7 +41,12 @@ const adminGets = [
   '/admin/people/find',
   '/admin/people/find/results',
   '/admin/people/register',
-  '/admin/people/registered'
+  '/admin/people/registered',
+  '/admin/reference-lists',
+  '/admin/reference-lists/domains',
+  '/admin/reference-lists/domains/add',
+  '/admin/reference-lists/licences/add',
+  '/admin/reference-lists/update-frequencies'
 ]
 const adminPosts = [
   '/admin/organisations/add',
@@ -56,7 +61,9 @@ const adminPosts = [
   `${deliveryGroupAddress}/description`,
   '/admin/people/find',
   '/admin/people/find/results',
-  '/admin/people/register'
+  '/admin/people/register',
+  '/admin/reference-lists/domains/add',
+  '/admin/reference-lists/licences/add'
 ]
 const signInStatuses = [statusCodes.found, statusCodes.seeOther]
 
@@ -108,7 +115,8 @@ describe('Manage the catalogue (UI-PAGES.md section 6)', () => {
       expect(links.toArray().map((link) => normalise($(link).text()))).toEqual([
         'Organisations',
         'Delivery groups',
-        'People'
+        'People',
+        'Reference lists'
       ])
       expect(links.first().attr('href')).toBe('/admin/organisations')
       expect(normalise($('main ul.govuk-list p').first().text())).toBe(
@@ -117,6 +125,10 @@ describe('Manage the catalogue (UI-PAGES.md section 6)', () => {
       expect(links.eq(1).attr('href')).toBe('/admin/delivery-groups')
       expect(normalise($('main ul.govuk-list p').eq(1).text())).toBe(
         'Add a delivery group to an organisation, or change its name or description.'
+      )
+      expect(links.last().attr('href')).toBe('/admin/reference-lists')
+      expect(normalise($('main ul.govuk-list p').last().text())).toBe(
+        'See the values in each list, such as domains and licences, and add new ones.'
       )
     })
 

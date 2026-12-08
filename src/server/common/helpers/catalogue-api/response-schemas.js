@@ -86,23 +86,29 @@ export const listDocument = Joi.object({
   meta: Joi.object().unknown(true)
 }).unknown(true)
 
+// A reference value: its code is its ID, and it has a name
+const referenceValueResource = resource.keys({
+  id: Joi.string().pattern(looseCodePattern).required(),
+  attributes: Joi.object({
+    name: Joi.string().min(1).max(maxNameLength).required()
+  })
+    .unknown(true)
+    .required()
+})
+
 /**
  * A reference list: each value has a code and a name.
  */
 export const referenceListDocument = Joi.object({
-  data: Joi.array()
-    .items(
-      resource.keys({
-        id: Joi.string().pattern(looseCodePattern).required(),
-        attributes: Joi.object({
-          name: Joi.string().min(1).max(maxNameLength).required()
-        })
-          .unknown(true)
-          .required()
-      })
-    )
-    .max(maxListLength)
-    .required()
+  data: Joi.array().items(referenceValueResource).max(maxListLength).required()
+}).unknown(true)
+
+/**
+ * One reference value, as the API sends it when it has been added (POST of
+ * each of the 13 lists that take new values).
+ */
+export const referenceValueDocument = Joi.object({
+  data: referenceValueResource.required()
 }).unknown(true)
 
 const dataAssetIdentifier = Joi.string().pattern(dataAssetIdentifierPattern)

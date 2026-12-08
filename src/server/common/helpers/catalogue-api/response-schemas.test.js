@@ -18,6 +18,7 @@ import {
   personDocument,
   personListDocument,
   referenceListDocument,
+  referenceValueDocument,
   signedInUserDocument
 } from './response-schemas.js'
 
@@ -635,6 +636,34 @@ describe('#deliveryGroupDocument and #deliveryGroupListDocument', () => {
     delete body.meta.page
 
     expect(checkAgainst(deliveryGroupListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#referenceValueDocument', () => {
+  function added() {
+    return structuredClone(
+      exampleResponse('/v1/data-asset-types', 'post', 201).body
+    )
+  }
+
+  test("Should accept the contract's example of a value that has been added", () => {
+    expect(checkAgainst(referenceValueDocument, added()).isValid).toBe(true)
+  })
+
+  test.each([
+    ['no code', (body) => delete body.data.id],
+    ['a code that is not a code', (body) => (body.data.id = 'not a code!')],
+    ['no name', (body) => delete body.data.attributes.name],
+    [
+      'a name of more than 200 characters',
+      (body) => (body.data.attributes.name = 'n'.repeat(201))
+    ],
+    ['no data', (body) => delete body.data]
+  ])('Should refuse a value with %s', (_name, change) => {
+    const body = added()
+    change(body)
+
+    expect(checkAgainst(referenceValueDocument, body).isValid).toBe(false)
   })
 })
 

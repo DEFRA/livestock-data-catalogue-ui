@@ -231,3 +231,36 @@ export function directoryAnswer(users) {
     { status: 200, headers: { 'content-type': jsonApiMediaType } }
   ]
 }
+
+/**
+ * A reference value, as the API sends it: its code is its ID.
+ * @param {string} type - the list's JSON:API type, such as domains
+ * @param {object} attributes - the code, the name and the other members
+ */
+export function referenceValueResource(type, attributes) {
+  return {
+    type,
+    id: attributes.code,
+    attributes,
+    meta: { systemCreatedDateTime: '2026-08-01T09:00:00.000Z' }
+  }
+}
+
+/**
+ * The API's answer to a reference list, which says every user may keep it for
+ * 5 minutes.
+ * @param {object[]} values - from `referenceValueResource`
+ * @returns {[string, object]} what a stub handler returns
+ */
+export function referenceListAnswer(values) {
+  return [
+    JSON.stringify({ data: values, meta: { total: values.length } }),
+    {
+      status: 200,
+      headers: {
+        'content-type': jsonApiMediaType,
+        'cache-control': 'public, max-age=300'
+      }
+    }
+  ]
+}
