@@ -97,12 +97,12 @@ export const managePages = [
     'responsibility/delivery-group',
     'responsibility/data-owner/add',
     'responsibility/data-steward/add',
-    'responsibility/data-custodian/add'
+    'responsibility/data-custodian/add',
+    'responsibility/change-data-owner'
   ),
   ...page(
     'U16',
     false,
-    'responsibility/change-data-owner',
     'responsibility/assignments/{assignmentId}/end',
     'responsibility/assignments/{assignmentId}/withdraw',
     'responsibility/custodians/{custodianId}/end',

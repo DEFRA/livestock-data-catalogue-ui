@@ -1,4 +1,5 @@
 import { addQuestions } from './add-questions.js'
+import { changeDataOwnerQuestion } from './change-data-owner-question.js'
 import { deliveryGroupQuestion } from './delivery-group-question.js'
 
 /**
@@ -7,4 +8,8 @@ import { deliveryGroupQuestion } from './delivery-group-question.js'
  * (ADR 8), and each is switched on in the registry (`manage-pages.js`).
  * @type {object[]}
  */
-export const responsibilityQuestions = [deliveryGroupQuestion, ...addQuestions]
+export const responsibilityQuestions = [
+  deliveryGroupQuestion,
+  ...addQuestions,
+  changeDataOwnerQuestion
+]
