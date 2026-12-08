@@ -96,11 +96,13 @@ export function resolveQuestion(definition, details) {
 export async function readQuestionContext(request, definition) {
   const client = request.catalogueApi
   const { identifier } = request.params
-  // What a page that doesn't depend on the data asset offers is read with it
-  const [{ document, revision }, earlyChoices] = await Promise.all([
-    readDataAsset(client, identifier, definition.include),
-    definition.resolve ? undefined : loadChoicesFor(client, definition.fields)
-  ])
+  const { document, revision } = await readDataAsset(
+    client,
+    identifier,
+    definition.include
+  )
+  // Only for someone who may use the page, so what it offers (every person,
+  // every organisation) is never read for anyone else
   assertCanManage(request, document)
   const state = relatedId(document.data, 'publicationState')
   if (definition.isAdministratorOnly && state !== publicationStates.retired) {
@@ -113,8 +115,7 @@ export async function readQuestionContext(request, definition) {
     included: indexIncluded(document),
     params: request.params
   })
-  const choices =
-    earlyChoices ?? (await loadChoicesFor(client, question.fields))
+  const choices = await loadChoicesFor(client, question.fields)
 
   return {
     question,

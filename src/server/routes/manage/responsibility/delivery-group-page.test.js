@@ -256,6 +256,25 @@ describe('The delivery group question (UI-PAGES.md section 5.6)', () => {
       }
     )
 
+    test('Should read no delivery group or organisation for someone who does not manage the data asset, because what the page offers is read only after the data asset says they may use it', async () => {
+      stubGroups({
+        roles: ['DataSteward'],
+        document: responsibilityDocument({
+          permissions: { ...stewardPermissions, canManage: false }
+        })
+      })
+      const browser = createBrowser(server)
+
+      await browser.get(address)
+      await browser.post(address, { revision: '3', deliveryGroup: 'none' })
+
+      const paths = backendRequests().map(
+        (request) => new URL(request.url).pathname
+      )
+      expect(paths).not.toContain('/v1/delivery-groups')
+      expect(paths).not.toContain('/v1/organisations')
+    })
+
     test('Should show "Page not found" for a retired data asset, which cannot change', async () => {
       stubGroups({ document: responsibilityDocument({ state: 'RETIRED' }) })
 

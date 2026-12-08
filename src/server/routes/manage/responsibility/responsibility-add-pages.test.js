@@ -380,6 +380,12 @@ describe('The pages to add someone responsible (UI-PAGES.md section 5.6)', () =>
           expect(get.response.statusCode).toBe(statusCodes.notFound)
           expect(post.response.statusCode).toBe(statusCodes.notFound)
           expect(posts(state)).toHaveLength(0)
+          // What the page offers is read only for someone who may use it
+          const paths = backendRequests().map(
+            (request) => new URL(request.url).pathname
+          )
+          expect(paths).not.toContain('/v1/people')
+          expect(paths).not.toContain('/v1/organisations')
         }
       )
 
