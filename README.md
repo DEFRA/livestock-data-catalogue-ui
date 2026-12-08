@@ -139,8 +139,10 @@ pages (`/report-a-problem`, `/accessibility-statement`, `/cookies` and `/privacy
 error pages. The footer links to the four support pages on every page, so they must work without signing in.
 
 `/auth/timed-out` says "For your security, we signed you out" and why (the idle and absolute limits), and has a
-"Sign in" button. The timeout warning that sends users there before their session ends, and the "We did not save your
-answer" version for a form posted after the limit, come with the timeout warning pull request.
+"Sign in" button. Nothing links to it or redirects to it yet: it is linked from the timeout warning in U24 (the script
+that goes to it when the countdown ends), which also adds the "We did not save your answer" version for a form posted
+after the limit. Until then a user whose session has ended is sent to sign in again, as before, and the page is only
+reached by its address.
 
 ### Environment variables
 
