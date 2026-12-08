@@ -8,8 +8,9 @@ const subjectPrefix = 'Livestock Data Catalogue'
 const openToEveryone = { auth: { mode: 'try' } }
 
 /**
- * The feedback address from the settings, and a link that starts a message
- * about the page the user came from. A team mailbox, never a person's address.
+ * The feedback address from the settings, and a link that starts a message to
+ * it with a subject naming what the message is about. The address is a team
+ * mailbox, never a person's.
  * @param {string} subject - what the message is about
  */
 function feedbackContact(subject) {
@@ -39,7 +40,7 @@ export const accessibilityStatementController = {
   options: openToEveryone,
   handler(_request, h) {
     return h.view('support/accessibility-statement', {
-      pageTitle: 'Accessibility statement for the Livestock Data Catalogue',
+      pageTitle: 'Accessibility statement',
       idleTime: formatDuration(config.get('session.cookie.ttl')),
       ...feedbackContact('accessibility')
     })

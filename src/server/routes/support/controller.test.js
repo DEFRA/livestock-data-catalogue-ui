@@ -25,7 +25,7 @@ const pages = [
   {
     name: 'Accessibility statement',
     url: '/accessibility-statement',
-    title: 'Accessibility statement for the Livestock Data Catalogue'
+    title: 'Accessibility statement'
   },
   {
     name: 'Privacy notice',
@@ -212,6 +212,14 @@ describe('Support pages', () => {
         'What we are doing to improve accessibility',
         'Preparation of this accessibility statement'
       ])
+    })
+
+    test('Should not claim anything about the service that has not been checked', async () => {
+      const { $ } = await load('/accessibility-statement')
+
+      expect(normalise($('main').text())).not.toMatch(
+        /as simple as possible|easy to understand|plain English/i
+      )
     })
 
     test('Should say who runs the service and what people should be able to do', async () => {
