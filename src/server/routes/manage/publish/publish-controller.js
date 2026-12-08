@@ -184,14 +184,14 @@ async function showChecks({
   const checks = body.data.attributes
 
   if (checks.outstandingChecks.length > 0) {
-    const { view, unrecognised } = buildOutstandingPage({
+    const { view: outstandingView, unrecognised } = buildOutstandingPage({
       document,
       checks: checks.outstandingChecks,
       links: linksFor(identifier)
     })
     logUnrecognised(request, unrecognised)
 
-    return h.view(publishView, view).code(statusCode)
+    return h.view(publishView, outstandingView).code(statusCode)
   }
   if (isAfterRefusal && !hasConflict) {
     return redirectTo(h, publishAddress(identifier))
