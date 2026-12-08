@@ -377,17 +377,18 @@ and no business rule: it shows what the API says and the API checks every reques
 
 The code is in `src/server/common/helpers/catalogue-api/`:
 
-| File                  | What it does                                                                                    |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| `client.js`           | `fetch`, the timeout, the headers, `If-Match`, and the refusal to call without an access token  |
-| `errors.js`           | `CatalogueApiError`, and the table that says what every API error code means for the user (UD7) |
-| `form-errors.js`      | Turns the field errors of an API error into GOV.UK error summary items and error messages       |
-| `response-schemas.js` | Joi checks on the parts of each response the UI reads                                           |
-| `json-api.js`         | Reads resources, included records and errors                                                    |
-| `list-all.js`         | Follows `links.next` to the end of a choice or name list (UD24)                                 |
-| `reference-data.js`   | The 16 reference lists, kept in each instance's memory (UD11)                                   |
-| `capabilities.js`     | What the signed-in user may see, from `GET /v1/me`, kept in their session (UD4)                 |
-| `error-response.js`   | Turns an API error that no page handled into the page the user should see                       |
+| File                  | What it does                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `client.js`           | `fetch`, the timeout, the headers, `If-Match`, and the refusal to call without an access token       |
+| `errors.js`           | `CatalogueApiError`, and the table that says what every API error code means for the user (UD7)      |
+| `form-errors.js`      | Turns the field errors of an API error into GOV.UK error summary items and error messages            |
+| `response-schemas.js` | Joi checks on the parts of each response the UI reads                                                |
+| `json-api.js`         | Reads resources, included records and errors                                                         |
+| `path-patterns.js`    | The patterns and Joi schemas for IDs that go into a path, and the helpers that build paths from them |
+| `list-all.js`         | Follows `links.next` to the end of a choice or name list (UD24)                                      |
+| `reference-data.js`   | The 16 reference lists, kept in each instance's memory (UD11)                                        |
+| `capabilities.js`     | What the signed-in user may see, from `GET /v1/me`, kept in their session (UD4)                      |
+| `error-response.js`   | Turns an API error that no page handled into the page the user should see                            |
 
 ### Calling the API from a page
 
