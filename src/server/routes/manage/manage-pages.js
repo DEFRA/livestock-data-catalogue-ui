@@ -36,12 +36,16 @@ export const managePages = [
   // The questions that describe the data asset (section 5.5)
   ...page(
     'U15',
-    false,
+    true,
     'about/title',
     'about/description',
     'about/type',
     'about/domain',
-    'about/version',
+    'about/version'
+  ),
+  ...page(
+    'U15',
+    false,
     'classification/categories',
     'classification/keywords',
     'classification/jurisdictions',

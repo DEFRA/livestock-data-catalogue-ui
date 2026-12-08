@@ -1,0 +1,262 @@
+import Boom from '@hapi/boom'
+import Joi from 'joi'
+
+import { statusCodes } from '#/server/common/constants/status-codes.js'
+import {
+  CatalogueApiError,
+  errorKinds
+} from '#/server/common/helpers/catalogue-api/errors.js'
+import { formErrorsFrom } from '#/server/common/helpers/catalogue-api/form-errors.js'
+import { dataAssetPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
+import { dataAssetChangedDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
+import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
+import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
+import { linksFor } from '../manage-pages.js'
+import { manageAddress } from '../manage-paths.js'
+import { rememberDraftAgain } from '../manage-message.js'
+import { mayHaveSaved, mayNotHaveSavedPage } from '../manage-problem.js'
+import { dataAssetOptions } from '../manage-route.js'
+import { kindOf } from './fields/field-kinds.js'
+import { leadsTo, returnToPublish } from './question-address.js'
+import {
+  apiFieldsOf,
+  changeDocument,
+  checkAnswers,
+  formRulesOf,
+  savedValuesOf
+} from './question-answers.js'
+import {
+  contextFrom,
+  readDataAsset,
+  readQuestionContext
+} from './question-context.js'
+import {
+  conflictErrorsOf,
+  mustStayCompleteErrors,
+  retiredPage
+} from './question-failures.js'
+import { buildQuestionView } from './question-view.js'
+
+const retiredIsReadOnly = 'RETIRED_IS_READ_ONLY'
+const mustStayComplete = 'DEPRECATED_MUST_STAY_COMPLETE'
+const returnQuery = Joi.object({
+  return: Joi.string().valid(returnToPublish)
+})
+
+function showForm(h, view, hasErrors) {
+  const response = h.view('manage/form', view)
+  return hasErrors ? response.code(statusCodes.badRequest) : response
+}
+
+function isAdministrator(request) {
+  return request.app.userCapabilities?.canAdministerCatalogue === true
+}
+
+/**
+ * What every view of the page has in common, so each only says what differs.
+ */
+function viewMaker(request, question, returnTo) {
+  return (context, { values, formErrors = null, revision }) =>
+    buildQuestionView({
+      question,
+      context,
+      values,
+      formErrors,
+      returnTo,
+      revision,
+      isAdministrator: isAdministrator(request),
+      links: linksFor(context.identifier)
+    })
+}
+
+/**
+ * Finds or adds what the answers need (the keywords), then changes the data
+ * asset with the revision the user opened the page at (`If-Match`, UD6).
+ */
+async function saveAnswers({ request, question, context, answers }) {
+  const client = request.catalogueApi
+  const prepared = Object.fromEntries(
+    await Promise.all(
+      question.fields.map(async (field) => {
+        const kind = kindOf(field)
+        const value = answers[field.id]
+        return [
+          field.id,
+          kind.prepare ? await kind.prepare(field, value, client) : value
+        ]
+      })
+    )
+  )
+
+  return client.patch(dataAssetPath(context.identifier), {
+    body: changeDocument(question, context.identifier, prepared),
+    revision: Number(request.payload.revision),
+    schema: dataAssetChangedDocument
+  })
+}
+
+/**
+ * The page again, because someone else changed the data asset first (412).
+ */
+async function conflictPage({ request, h, question, context, makeView }) {
+  const { document, revision } = await readDataAsset(
+    request.catalogueApi,
+    context.identifier,
+    question.include
+  )
+  const fresh = contextFrom({
+    identifier: context.identifier,
+    document,
+    revision,
+    choices: context.choices
+  })
+  const formErrors = conflictErrorsOf({
+    question,
+    posted: request.payload,
+    fresh
+  })
+
+  return showForm(
+    h,
+    makeView(fresh, { values: request.payload, formErrors, revision }),
+    true
+  )
+}
+
+/**
+ * What to show when the API didn't save the answer: a field error, someone
+ * else's change (412), a refusal, or the problem page. A code nobody planned
+ * for is rethrown, so the user sees the problem page and it is logged as a
+ * defect in the UI (UD7).
+ */
+async function refusedPage(failure) {
+  const { error, request, h, question, context, answers, makeView } = failure
+  if (!(error instanceof CatalogueApiError)) {
+    throw error
+  }
+
+  if (error.kind === errorKinds.revision) {
+    return conflictPage(failure)
+  }
+  if (error.hasCode(retiredIsReadOnly)) {
+    return retiredPage(h, context)
+  }
+
+  const formErrors = error.hasCode(mustStayComplete)
+    ? mustStayCompleteErrors(question)
+    : formErrorsFrom(error, apiFieldsOf(question, context.data, answers))
+  if (formErrors) {
+    const view = makeView(context, {
+      values: request.payload,
+      formErrors,
+      revision: Number(request.payload.revision)
+    })
+    return showForm(h, view, true)
+  }
+  if (mayHaveSaved(error)) {
+    return mayNotHaveSavedPage(
+      request,
+      h,
+      error,
+      `Your answer may not have been saved. Return to ${context.title} and check it before you try again.`
+    )
+  }
+
+  throw error
+}
+
+function pageRoute(question, path) {
+  return {
+    method: 'GET',
+    path,
+    options: dataAssetOptions({ query: returnQuery }),
+    async handler(request, h) {
+      const context = await readQuestionContext(request, question)
+      if (context.state === publicationStates.retired) {
+        // Nothing can change, so there is nothing to ask (UI-PAGES.md section 5)
+        throw Boom.notFound()
+      }
+
+      const makeView = viewMaker(request, question, request.query.return)
+      return showForm(
+        h,
+        makeView(context, {
+          values: savedValuesOf(question, context),
+          revision: context.revision
+        }),
+        false
+      )
+    }
+  }
+}
+
+function saveRoute(question, path) {
+  return {
+    method: 'POST',
+    path,
+    options: dataAssetOptions({ form: formRulesOf(question) }),
+    async handler(request, h) {
+      const context = await readQuestionContext(request, question)
+      if (context.state === publicationStates.retired) {
+        return retiredPage(h, context)
+      }
+
+      const { identifier } = context
+      const returnTo = request.payload.return
+      const makeView = viewMaker(request, question, returnTo)
+      const { answers, formErrors } = checkAnswers(
+        question,
+        request.payload,
+        context.choices
+      )
+      if (formErrors) {
+        const revision = Number(request.payload.revision)
+        const view = makeView(context, {
+          values: request.payload,
+          formErrors,
+          revision
+        })
+        return showForm(h, view, true)
+      }
+
+      let saved
+      try {
+        saved = await saveAnswers({ request, question, context, answers })
+      } catch (error) {
+        return refusedPage({
+          error,
+          request,
+          h,
+          question,
+          context,
+          answers,
+          makeView
+        })
+      }
+
+      if (saved.body.meta.returnedToDraft) {
+        rememberDraftAgain(request, saved.body.data.attributes.titleName)
+      }
+      return redirectTo(
+        h,
+        leadsTo({
+          identifier,
+          question,
+          returnTo,
+          links: linksFor(identifier)
+        })
+      )
+    }
+  }
+}
+
+/**
+ * The page and the save of one question (UI-PAGES.md section 5.5), at the
+ * manage address and then the question's own address.
+ * @param {object} question - from the definitions
+ * @returns {object[]} the GET and POST routes
+ */
+export function questionRoutes(question) {
+  const path = `${manageAddress}/{identifier}/${question.path}`
+  return [pageRoute(question, path), saveRoute(question, path)]
+}

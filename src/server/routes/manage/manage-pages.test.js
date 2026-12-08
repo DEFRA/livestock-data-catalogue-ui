@@ -93,7 +93,7 @@ describe('The registry of manage pages and the table of sections', () => {
       .filter(({ isBuilt }) => isBuilt)
       .map(({ pullRequest }) => pullRequest)
 
-    expect(new Set(built)).toEqual(new Set(['U14']))
+    expect(new Set(built)).toEqual(new Set(['U14', 'U15']))
   })
 })
 

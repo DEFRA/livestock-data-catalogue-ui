@@ -1,0 +1,9 @@
+import { aboutQuestions } from './about-questions.js'
+
+/**
+ * Every question page that is built (UI-PAGES.md section 5.5), in the order of
+ * the plan. A pull request that adds a group of pages adds it here and
+ * switches its pages on in the registry (`manage-pages.js`).
+ * @type {object[]}
+ */
+export const questions = [...aboutQuestions]

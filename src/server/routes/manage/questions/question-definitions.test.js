@@ -1,0 +1,133 @@
+import { materialMembers } from '#/server/common/content/material-members.js'
+import { referenceLists } from '#/server/common/helpers/catalogue-api/reference-data.js'
+import { openApi } from '#/test-helpers/openapi.js'
+import { managePages } from '../manage-pages.js'
+import { sections } from '../manage-sections.js'
+import { kindOf } from './fields/field-kinds.js'
+import { questions } from './definitions/index.js'
+
+/**
+ * The question definitions (UI-PAGES.md section 5.5) agree with the registry of
+ * manage pages, the table of sections and the pinned contract, so a page can't
+ * ask for a member the API doesn't have, and none is left unlinked.
+ */
+
+const update = openApi.components.schemas.DataAssetUpdateRequest.properties.data
+const attributeMembers = Object.keys(update.properties.attributes.properties)
+const relationshipMembers = Object.keys(
+  update.properties.relationships.properties
+)
+const wordsOfAMessage = /^[A-Z“]/
+const readOnlyMembers = [
+  'publicationState',
+  'organisation',
+  'metadataDate',
+  'acceptanceDate',
+  'deletionDate',
+  'distributions',
+  'governanceAssignments',
+  'custodians',
+  'dataAssetRelationships'
+]
+
+describe('The question definitions', () => {
+  const fields = questions.flatMap((question) =>
+    question.fields.map((field) => ({ question, field }))
+  )
+
+  test('Should be registered as the pages of U15, and every built page of U15 should be defined', () => {
+    const registered = managePages
+      .filter(({ pullRequest }) => pullRequest === 'U15')
+      .map(({ path }) => path)
+    const built = managePages
+      .filter(({ pullRequest, isBuilt }) => pullRequest === 'U15' && isBuilt)
+      .map(({ path }) => path)
+
+    for (const { path } of questions) {
+      expect(registered, path).toContain(path)
+    }
+    expect(questions.map(({ path }) => path).sort()).toEqual(built.sort())
+  })
+
+  test('Should have a unique address, which is a section and a page, and return to a section that exists', () => {
+    const paths = questions.map(({ path }) => path)
+
+    expect(new Set(paths).size).toBe(paths.length)
+    for (const { path, section } of questions) {
+      expect(path.startsWith(`${section}/`), path).toBe(true)
+      expect(
+        sections.some((entry) => entry.path === section),
+        path
+      ).toBe(true)
+    }
+  })
+
+  test('Should ask only for members of a data asset that the API accepts, never one the service sets or another address changes', () => {
+    for (const { question, field } of fields) {
+      const members =
+        kindOf(field).pointers(field)[0].split('/')[2] === 'relationships'
+          ? relationshipMembers
+          : attributeMembers
+
+      expect(members, `${question.path} ${field.member}`).toContain(
+        field.member
+      )
+      expect(readOnlyMembers).not.toContain(field.member)
+    }
+  })
+
+  test('Should give each field the words its kind needs, in plain sentences with no full stop', () => {
+    for (const { question, field } of fields) {
+      const label = `${question.path} ${field.id}`
+
+      expect(question.heading, label).toBeTruthy()
+      expect(field.question ?? field.label, label).toBeTruthy()
+      for (const message of Object.values(field.messages ?? {})) {
+        expect(message, label).toMatch(wordsOfAMessage)
+        expect(message.endsWith('.'), label).toBe(false)
+      }
+      if (field.hint) {
+        expect(field.hint.endsWith('.'), label).toBe(false)
+      }
+    }
+  })
+
+  test('Should end the label of an optional text or date question with "(optional)", as the hints and labels rules ask', () => {
+    for (const { question, field } of fields) {
+      if (field.type === 'text' || field.type === 'date') {
+        const name =
+          question.fields.length === 1 ? question.heading : field.label
+        expect(
+          name.endsWith('(optional)'),
+          `${question.path} ${field.id}`
+        ).toBe(!field.isRequired)
+      }
+    }
+  })
+
+  test('Should offer choices from a list the UI knows, or from the people', () => {
+    for (const { field } of fields.filter(({ field }) =>
+      ['radios', 'checkboxes'].includes(field.type)
+    )) {
+      expect(
+        field.source === 'people' || Object.hasOwn(referenceLists, field.list),
+        field.id
+      ).toBe(true)
+      expect(field.resourceType, field.id).toBeTruthy()
+    }
+  })
+
+  test('Should save each member once on a page, and every member the UI treats as material is one the contract has', () => {
+    for (const { question } of fields) {
+      const members = question.fields.map(({ member }) => member)
+
+      expect(new Set(members).size, question.path).toBe(members.length)
+      expect(members.length, question.path).toBeGreaterThan(0)
+    }
+    for (const member of materialMembers) {
+      expect([...attributeMembers, ...relationshipMembers], member).toContain(
+        member
+      )
+    }
+  })
+})

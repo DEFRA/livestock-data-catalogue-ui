@@ -53,11 +53,45 @@ export function markBuilt(...paths) {
 }
 
 /**
+ * Says the manage pages with these addresses are not built, which is how the
+ * pages of a later pull request are, so a test can see what a page shows
+ * until then. Call the function it returns to put them back.
+ * @param {...string} paths - addresses after the manage address
+ * @returns {() => void}
+ */
+export function markNotBuilt(...paths) {
+  const pages = everyPage().filter((entry) => paths.includes(entry.path))
+  const changed = pages.filter((page) => page.isBuilt)
+  for (const page of changed) {
+    page.isBuilt = false
+  }
+
+  return () => {
+    for (const page of changed) {
+      page.isBuilt = true
+    }
+  }
+}
+
+/**
  * Every page the registry lists, and every section summary, built.
  * @returns {() => void} puts them back
  */
 export function markEveryPageBuilt() {
   return markBuilt(...everyPage().map(({ path }) => path))
+}
+
+/**
+ * Every question page the registry lists not built, so a summary has no link
+ * to a question.
+ * @returns {() => void} puts them back
+ */
+export function markNoQuestionPageBuilt() {
+  return markNotBuilt(
+    ...managePages
+      .filter(({ pullRequest }) => pullRequest === 'U15')
+      .map(({ path }) => path)
+  )
 }
 
 /**

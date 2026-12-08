@@ -25,9 +25,21 @@ const manageGets = [
   `${base}/status`,
   `${base}/access-and-provenance`,
   `${base}/dates`,
-  `${base}/review`
+  `${base}/review`,
+  `${base}/about/title`,
+  `${base}/about/description`,
+  `${base}/about/type`,
+  `${base}/about/domain`,
+  `${base}/about/version`
 ]
-const managePosts = ['/manage/data-assets/create']
+const managePosts = [
+  '/manage/data-assets/create',
+  `${base}/about/title`,
+  `${base}/about/description`,
+  `${base}/about/type`,
+  `${base}/about/domain`,
+  `${base}/about/version`
+]
 
 describe('The manage pages for people who may not use them (UI-PAGES.md section 2, journeys 2 and 3 criterion 2)', () => {
   let server

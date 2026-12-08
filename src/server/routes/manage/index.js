@@ -3,8 +3,11 @@ import {
   createPageController
 } from './create/create-controller.js'
 import { sections } from './manage-sections.js'
+import { isPageBuilt } from './manage-pages.js'
 import { overviewController } from './overview/overview-controller.js'
 import { previewController } from './preview/preview-controller.js'
+import { questions } from './questions/definitions/index.js'
+import { questionRoutes } from './questions/question-routes.js'
 import { sectionController } from './sections/section-controller.js'
 import { yourDataAssetsController } from './your-data-assets/list-controller.js'
 
@@ -16,6 +19,14 @@ import { yourDataAssetsController } from './your-data-assets/list-controller.js'
 const sectionRoutes = sections
   .filter(({ isBuilt }) => isBuilt)
   .map(sectionController)
+
+/**
+ * The question pages that are built (UI-PAGES.md section 5.5): the questions
+ * that the registry says are (manage-pages.js), for the same reason.
+ */
+const questionPageRoutes = questions
+  .filter(({ path }) => isPageBuilt(path))
+  .flatMap(questionRoutes)
 
 /**
  * Sets up the manage pages (UI-PAGES.md section 5), for data stewards and
@@ -32,7 +43,8 @@ export const manage = {
         createController,
         overviewController,
         previewController,
-        ...sectionRoutes
+        ...sectionRoutes,
+        ...questionPageRoutes
       ])
     }
   }

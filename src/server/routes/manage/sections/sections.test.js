@@ -14,7 +14,8 @@ import {
   draftDocument,
   identifier,
   markBuilt,
-  markEveryPageBuilt
+  markEveryPageBuilt,
+  markNoQuestionPageBuilt
 } from '#/test-helpers/manage-data-asset.js'
 import { manageHandlers } from '#/test-helpers/manage.js'
 
@@ -251,6 +252,7 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
     })
 
     test('Should say "Not provided", with no link, for a required answer whose question page is not built yet', async () => {
+      restore = markNoQuestionPageBuilt()
       stubApi({ document: draftDocument() })
 
       const { $ } = await load('about')
@@ -705,6 +707,7 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
     )
 
     test('Should have none until the question pages are built, so nothing leads to Page not found', async () => {
+      restore = markNoQuestionPageBuilt()
       stubApi()
 
       for (const path of sectionPaths) {
