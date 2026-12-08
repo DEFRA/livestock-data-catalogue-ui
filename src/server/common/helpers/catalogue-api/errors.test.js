@@ -180,6 +180,40 @@ describe('#CatalogueApiError', () => {
     ).toBe(false)
   })
 
+  test.each(['POST', 'PATCH', 'DELETE'])(
+    'Should say a %s may have been saved when the answer was not one the UI could read',
+    (method) => {
+      expect(invalidResponseError(method).mayHaveSaved).toBe(true)
+    }
+  )
+
+  test('Should not say a read may have been saved, whatever went wrong', () => {
+    expect(invalidResponseError('GET').mayHaveSaved).toBe(false)
+  })
+
+  test.each([
+    ['a field error', errorFromResponse(400, 'POST', errors('REQUIRED'))],
+    [
+      'a refusal',
+      errorFromResponse(409, 'POST', errors('INVALID_STATE_CHANGE'))
+    ],
+    ['a missing page', errorFromResponse(404, 'PATCH', errors('NOT_FOUND'))],
+    [
+      'a changed revision',
+      errorFromResponse(412, 'PATCH', errors('REVISION_MISMATCH'))
+    ],
+    [
+      'a rate limit',
+      errorFromResponse(429, 'POST', errors('TOO_MANY_REQUESTS'))
+    ],
+    ['a UI defect', errorFromResponse(400, 'POST', errors('UNKNOWN_MEMBER'))]
+  ])(
+    'Should not say a change may have been saved after %s, because the API answered and said no',
+    (_scenario, error) => {
+      expect(error.mayHaveSaved).toBe(false)
+    }
+  )
+
   test('Should name where a response failed its checks, without its values', () => {
     const error = invalidResponseError('GET', ['data.0.id: string.base'])
 

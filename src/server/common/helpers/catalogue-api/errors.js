@@ -264,12 +264,16 @@ export class CatalogueApiError extends Error {
   }
 
   /**
-   * A change that may have been saved even though the UI stopped waiting:
-   * pages say so, as UI-PAGES.md section 3.1 asks.
+   * A change that may have been saved even though the UI could not read the
+   * answer: it timed out, the backend failed, or the answer was not one the
+   * UI could read. Pages say so, as UI-PAGES.md section 3.1 asks.
    * @returns {boolean}
    */
   get mayHaveSaved() {
-    return this.method !== 'GET' && this.kind === unavailable
+    return (
+      this.method !== 'GET' &&
+      (this.kind === unavailable || this.kind === errorKinds.invalidResponse)
+    )
   }
 
   /**
