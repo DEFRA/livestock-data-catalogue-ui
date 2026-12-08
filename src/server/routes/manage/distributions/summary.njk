@@ -1,9 +1,10 @@
 {#
   The summary of a data asset's distributions (UI-PAGES.md section 5.7): a
-  summary card for each distribution, titled with its name and a yellow
-  "Incomplete" tag when something is missing, with a Change link on each row and
-  "Remove" on the card, each with hidden text that names the distribution, so no
-  2 links have the same purpose (WCAG 2.4.4). A required answer not given yet is
+  summary card for each distribution, titled with its name, with a yellow
+  "Incomplete" tag (the GOV.UK tag component) in its first row when something is
+  missing, a Change link on each row and "Remove" on the card, each with hidden
+  text that names the distribution (the card's title), so no 2 links have the
+  same purpose (WCAG 2.4.4). A required answer not given yet is
   a link to its question. Every value is autoescaped.
 #}
 {% extends 'layouts/page.njk' %}
@@ -12,6 +13,7 @@
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/tag/macro.njk" import govukTag %}
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 {% from "partials/success-message.njk" import appDraftAgainMessage, appSuccessMessage %}
 {% from "partials/summary-value.njk" import appSummaryValue %}
@@ -63,16 +65,20 @@
             } if row.changeHref else undefined
           }]) %}
         {% endfor %}
-        {#- The title has no space around it, because the summary card puts it in
-            brackets in each link's hidden text #}
-        {%- set cardTitle -%}
-          {{- card.title -}}
-          {%- if card.isIncomplete %} <strong class="govuk-tag govuk-tag--yellow">Incomplete</strong>{% endif -%}
-        {%- endset -%}
+        {# The title is plain text, because the summary card puts it in brackets
+           in each link's hidden text, which should be just the name. A
+           distribution with something missing says so in its first row #}
+        {% if card.isIncomplete %}
+          {% set incompleteTag %}{{ govukTag({ text: "Incomplete", classes: "govuk-tag--yellow" }) }}{% endset %}
+          {% set cardRows = [{
+            key: { text: "Status" },
+            value: { html: incompleteTag }
+          }].concat(cardRows) %}
+        {% endif %}
 
         {{ govukSummaryList({
           card: {
-            title: { html: cardTitle },
+            title: { text: card.title },
             actions: { items: card.actions } if card.actions | length else undefined
           },
           rows: cardRows

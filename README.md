@@ -1101,8 +1101,10 @@ reflow check above).
 
 **Distributions (U17, UI-PAGES.md section 5.7).** The summary at `…/distributions` reads the data asset with
 `include=distributions,distributions.dataService`, the names in the reference lists, and the publication checks. A
-`govukSummaryList` card for each distribution, in the API's order, is titled with its name, with a yellow "Incomplete"
-`govukTag` when a publication check is outstanding for it (its `meta.member` is `distributions/<id>/…`, UD20). A row for
+`govukSummaryList` card for each distribution, in the API's order, is titled with its name (plain text). When a
+publication check is outstanding for it (its `meta.member` is `distributions/<id>/…`, UD20), its first row, "Status",
+has a yellow "Incomplete" `govukTag`. **The tag is not in the title:** the summary card puts its title in brackets in the
+hidden text of every link, so a tag there would make each link say "Incomplete". A row for
 each answer (name, description, type, access method, format with its media type, authentication, licence with its
 version, access and download address, the broker address and topic **only for an event stream**, data service, version
 and size in bytes) has a "Change" link to its question and "Not provided" for an optional answer left out; a required

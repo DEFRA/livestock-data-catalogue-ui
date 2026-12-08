@@ -327,7 +327,7 @@ describe('Distributions: the summary (UI-PAGES.md section 5.7)', () => {
   })
 
   describe('The "Incomplete" tag (S26)', () => {
-    test('Should show a yellow "Incomplete" tag after the title of a distribution that a publication check is outstanding for, and only that one', async () => {
+    test('Should show a yellow "Incomplete" tag, made by the GOV.UK tag component, in the first row of a distribution that a publication check is outstanding for, and only that one', async () => {
       const { $ } = await open({
         checks: [
           ['DISTRIBUTION_LICENCE_REQUIRED', `distributions/${ids.bare}/licence`]
@@ -344,14 +344,49 @@ describe('Distributions: the summary (UI-PAGES.md section 5.7)', () => {
         })
       })
 
-      const tag = cardOf($, 'Example Bare Distribution').find(
-        '.govuk-summary-card__title .govuk-tag'
-      )
+      const card = cardOf($, 'Example Bare Distribution')
+      const tag = card.find('.govuk-tag')
       expect(normalise(tag.text())).toBe('Incomplete')
-      expect(tag.hasClass('govuk-tag--yellow')).toBe(true)
+      expect(tag.is('strong.govuk-tag.govuk-tag--yellow')).toBe(true)
+      expect(card.find('.govuk-summary-card__title .govuk-tag')).toHaveLength(0)
+      const [first] = rowsOf($, card)
+      expect([first.key, first.value, first.actions]).toEqual([
+        'Status',
+        'Incomplete',
+        []
+      ])
       expect(
         cardOf($, 'Example Movements API').find('.govuk-tag')
       ).toHaveLength(0)
+    })
+
+    test('Should keep the card title plain, so the hidden text of every link on an incomplete card is just the name', async () => {
+      const { $ } = await open({
+        checks: [
+          ['DISTRIBUTION_LICENCE_REQUIRED', `distributions/${ids.bare}/licence`]
+        ],
+        document: distributionsDocument({
+          distributions: [bareDistribution()]
+        })
+      })
+
+      const card = cardOf($, 'Example Bare Distribution')
+      expect(normalise(card.find('.govuk-summary-card__title').text())).toBe(
+        'Example Bare Distribution'
+      )
+      const hidden = card
+        .find(
+          '.govuk-summary-card__actions .govuk-visually-hidden, .govuk-summary-list__actions .govuk-visually-hidden'
+        )
+        .toArray()
+        .map((span) => normalise($(span).text()))
+      expect(hidden.length).toBeGreaterThan(0)
+      expect(hidden).toContain('distribution (Example Bare Distribution)')
+      expect(hidden).toContain('name (Example Bare Distribution)')
+      for (const text of hidden) {
+        expect(text).not.toContain('Incomplete')
+        expect(text).toMatch(/\(Example Bare Distribution\)$/)
+      }
     })
 
     test('Should ask for the data asset with its distributions and data services, and for its publication checks', async () => {
