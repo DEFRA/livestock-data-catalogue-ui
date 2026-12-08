@@ -14,6 +14,7 @@ const maxAddressLength = 2048
 const personalDataHint =
   'Do not include personal data or anything above OFFICIAL'
 const parentMessage = 'Select the parent organisation, or select None'
+const parentLabel = 'Parent organisation'
 const typeMessage = 'Select the type of organisation'
 // The API's own rule for a web address (BQ24): `https` or `http`, an ASCII
 // host, and no spaces. A test compares it with the pinned contract's
@@ -76,9 +77,9 @@ export const organisationFields = [
   {
     id: 'parentOrganisation',
     slug: 'parent',
-    summaryKey: 'Parent organisation',
-    label: 'Parent organisation',
-    question: 'Parent organisation',
+    summaryKey: parentLabel,
+    label: parentLabel,
+    question: parentLabel,
     control: 'radios',
     pointers: relationshipPointers('parentOrganisation'),
     messages: {
