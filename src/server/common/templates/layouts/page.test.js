@@ -190,6 +190,15 @@ describe('The Defra page layout', () => {
       expect($('footer .app-footer')).toHaveLength(1)
     })
 
+    test('Should keep its links announced as a list, which the list style removed', async () => {
+      const { $ } = await load('/auth/signed-out')
+      const list = $('footer .app-footer__list')
+
+      expect(list.is('ul')).toBe(true)
+      expect(list.attr('role')).toBe('list')
+      expect(list.children('li')).toHaveLength(4)
+    })
+
     test('Should have the Open Government Licence statement', async () => {
       const { $ } = await load('/auth/signed-out')
 

@@ -3,8 +3,8 @@
 // colour (see "Using GOV.UK Frontend without GOV.UK branding"). Defra's
 // branding guidance asks for a Helvetica or Arial font stack. The brand
 // colour is Defra's organisation colour, read from GOV.UK Frontend rather
-// than copied, and src/config/nunjucks/context/brand.js reads the same value
-// for the browser's theme colour.
+// than copied, and src/config/nunjucks/context/theme-colour.js reads the same
+// value for the browser's theme colour.
 @use "sass:map";
 @use "pkg:govuk-frontend/dist/govuk/settings/colours-organisations" as organisations;
 
