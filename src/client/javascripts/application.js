@@ -4,6 +4,7 @@ import {
   CharacterCount,
   Checkboxes,
   ErrorSummary,
+  NotificationBanner,
   Radios,
   SkipLink
 } from 'govuk-frontend'
@@ -12,5 +13,6 @@ createAll(Button)
 createAll(CharacterCount)
 createAll(Checkboxes)
 createAll(ErrorSummary)
+createAll(NotificationBanner)
 createAll(Radios)
 createAll(SkipLink)

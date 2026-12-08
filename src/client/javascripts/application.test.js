@@ -8,6 +8,7 @@ vi.mock('govuk-frontend', () => ({
   CharacterCount: 'CharacterCount',
   Checkboxes: 'Checkboxes',
   ErrorSummary: 'ErrorSummary',
+  NotificationBanner: 'NotificationBanner',
   Radios: 'Radios',
   SkipLink: 'SkipLink'
 }))
@@ -27,6 +28,7 @@ describe('#application (the browser script)', () => {
       'CharacterCount',
       'Checkboxes',
       'ErrorSummary',
+      'NotificationBanner',
       'Radios',
       'SkipLink'
     ])
