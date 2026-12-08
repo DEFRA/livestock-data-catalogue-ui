@@ -774,7 +774,7 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   ```
 
   It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`,
-  `src/server/routes/manage/reflow-pages.test.js`, `src/server/routes/home/reflow-pages.test.js`,
+  `src/server/routes/manage/reflow-pages.test.js`, `src/server/routes/manage/publish/reflow-pages.test.js`, `src/server/routes/home/reflow-pages.test.js`,
   `src/server/routes/data-assets/reflow-pages.test.js` and `src/server/routes/cookies/reflow-pages.test.js`, which do
   nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the
   frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
@@ -839,6 +839,14 @@ px`): too wide. With `govuk-!-text-break-word` on the search result, the filter 
   resource, an assignment or a custodian) set, because they name it; every other legend is words the service wrote and
   is unchanged (the 80 pages were measured again: all `content 320 px`). The message that holds the words searched for has
   the GOV.UK utility (a block of text, `content 320 px`).
+  Measured on 8 December 2026 for U19 (check and publish, in `src/server/routes/manage/publish/reflow-pages.test.js`, with
+  a title and names of 70 letters and more with no break, email addresses of 70 characters with no hyphen, addresses of
+  70 characters, and a check the UI doesn't know whose detail is one word of 70 characters): `publish-outstanding.html`,
+  `publish-ready.html` (the cards of every section, and the recommendation), `publish-conflict.html` (the error summary
+  above the cards), `publish-refused.html` and `published.html` each measured `content 320 px` in a frame with
+  `room 320 px`: fits. They needed no change to the stylesheet: the heading and the actions have
+  `govuk-!-text-break-word`, the GOV.UK utility, a summary list wraps its own keys and values, and the summary cards are
+  not tables.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
@@ -884,8 +892,10 @@ to say: a page that reads a data asset checks `meta.permissions.canManage` and s
 | Information asset pages | `/manage/data-assets/{identifier}/information-asset/…`  | U18       | Choose the information asset (each with its classification and retention period) or add a new one (below)                                                                                  |
 | Related resources       | `/manage/data-assets/{identifier}/related-resources`    | U18       | Each related resource under how it is related, with a Remove link that names it, and "Add a related resource" (below)                                                                      |
 | Related resource pages  | `/manage/data-assets/{identifier}/related-resources/…`  | U18       | How it is related, the search for a data asset in this catalogue, the web address of one outside it, and removing one (below)                                                              |
+| Check and publish       | `/manage/data-assets/{identifier}/publish`              | U19       | Every outstanding publication check as an action that links to the page that fixes it, or, when nothing is outstanding, a card for each section and "Publish data asset" (below)           |
+| Data asset published    | `/manage/data-assets/{identifier}/published`            | U19       | The confirmation: the identifier, what happens next, the contact details and a feedback link. Shown once, straight after publishing (below)                                                |
 
-Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U19 to U21) add to it:
+Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U20 and U21) add to it:
 
 - `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
   only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
@@ -947,6 +957,12 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   answers in the session; `related-target.js` says what a related resource is called; `related-words.js` has the codes, the
   limit and the addresses; and the summary is `related-view.js` and `summary.njk`.
   [ADR 0011](docs/adr/0011-a-question-page-can-search-and-keep-its-answers.md) says what U18 added to the question pages.
+- `publish/`: check and publish and its confirmation (U19, below). `publication-actions.js` is the table that turns each
+  publication check into an action and the page that fixes it (UI-PAGES.md section 3.3); `check-cards.js` builds a card for
+  each section for "Check before you publish"; `publish-view.js` and `publish.njk` build the page; `publish-controller.js`
+  has the GET and the POST; `publish-state.js` keeps, in the server-side session, that the user has just published a data
+  asset; and `published-controller.js` and `published.njk` are the confirmation. `sections/read-managed-data-asset.js` is
+  the read that the section summaries and this page share, so access is checked in one way.
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
   a warning. A test compares them with the `x-material` members in the pinned contract.
 - `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier), `assignRolesOptions` and
@@ -1284,6 +1300,48 @@ say "Catalogue users will see this change as soon as you save it."
   "Yes" sends `DELETE …/data-asset-relationships/{relationshipId}` with the revision (200, with `meta.returnedToDraft`),
   including a related data asset the user can't see. The ID is a UUID, checked before anything else, and a page for a
   relationship that isn't in the data asset is "Page not found", with a security event that holds no ID.
+
+**Check and publish (U19).** `GET /manage/data-assets/{identifier}/publish` for a draft the user manages and may publish
+(`meta.permissions.canPublish`); for anyone else, and for a published, deprecated or retired data asset, it is "Page not
+found". The data asset is read first (with its distributions, which name the actions) and the user's right to manage it is
+checked before anything else is read. Then `GET …/publication-checks`.
+
+- **Something outstanding:** "You cannot publish [title] yet", "You need to:" and a bulleted list with every outstanding
+  check as an action that links to the page that fixes it, then "Return to [title]". No Publish button.
+  `publication-actions.js` is the table of UI-PAGES.md section 3.3, by the check's `code` and `member` (never
+  `source.pointer`); for a distribution the member is `distributions/<id>/<member>`, and the ID is checked as a UUID before
+  it is put in an address. `DATES_CONFLICT` on `acceptanceDate` says the Creation Date is after today when the data asset
+  has never been published (it has no Acceptance Date, so today would become it), and after the date it was accepted when it
+  has. A `DATES_CONFLICT` on `nextReviewDate` links to `review/record`, which is built in U20, and to the Review summary
+  until then (`fallbackPath`). A data steward who can't assign roles is told to ask a catalogue administrator to add a data
+  owner or data steward, and linked to the Who is responsible summary. A check with a code or member the UI doesn't know
+  shows as its `detail`, escaped, with no link, and is logged with its code and member only, so it never hides.
+- **Ready:** "Check before you publish [title]": a summary card for each section with the rows of its summary
+  (`check-cards.js`) and a Change link on each row that returns here after saving (`?return=publish`, which the question
+  pages already keep in a hidden field), "A data custodian is recommended. You can still publish without one." when the
+  checks recommend one, "Publish the data asset" and the "Publish data asset" button. The cards need everything the
+  sections include, so the data asset is read a second time with all of it (`checkInclude`, within the API's 400
+  characters), only when nothing is outstanding. Who is responsible, distributions and related resources have rows made for
+  this page, and a link to their own summary where people, distributions and resources are changed.
+- **Publishing** (`POST` to the same address) carries only the CSRF token and `revision` (the revision the cards were read
+  at), which is sent as `If-Match`. The body is `{ "data": { "type": "publications" } }`: **the UI never sends a publication
+  state or an Acceptance Date** (the API makes it Published and sets the date, criterion 13). The user's right to manage the
+  data asset is checked first, so a POST for someone else's data asset sends nothing. The save is logged
+  (`data-asset-published`) with the change history entry's ID and the data asset's identifier only.
+- **A publication the API refuses** after the page was shown: a 409 whose errors each name a `member` is the list again
+  (read from the publication checks again, status 409; a check the UI doesn't know still counts, because it is the member
+  that says so), or, if nothing is outstanding by then, back to the page to publish from; 412 is the page again with the new
+  revision and "Someone else changed this data asset after you opened this page" in the error summary, which links to the
+  button; `INVALID_STATE_CHANGE` is the refusal page "You cannot publish [title]", "Someone may have changed it since you
+  opened the page. It is now [state].". A save the UI can't read the answer to says "Your data asset may not have been
+  published. Return to [title] and check it before you try again."
+- **The confirmation** (`…/published`) follows the GOV.UK confirmation page pattern: a panel "Data asset published" with
+  "Its identifier is [identifier]", "What happens next", links to the data asset in the catalogue, Your data assets and, for
+  a data steward, "Create another data asset", the contact details ("If you need help, contact the catalogue team at
+  `FEEDBACK_EMAIL`") and "What did you think of this service?". **It shows once, from the server-side session** (the interim
+  decision of 8 December 2026): publishing keeps the data asset's identifier in the session, the page takes it, and a reload,
+  the Back button, a copied or typed address, or another browser goes to the overview instead. The data asset is read and
+  the user's right to manage it checked first; if it isn't published the page is "Page not found".
 
 **Long words at 320 px.** The home page's 2 browse tables, its table of recently updated data assets and the search page
 were measured at 320 px with a name that is one long word (an earlier pull request had not). With names that break at a
