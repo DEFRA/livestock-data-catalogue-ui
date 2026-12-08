@@ -52,12 +52,16 @@ export const managePages = [
   ),
   ...page(
     'U15',
-    false,
+    true,
     'status/lifecycle',
     'status/update-frequency',
     'access-and-provenance/access-rights',
     'access-and-provenance/provenance',
-    'access-and-provenance/creator',
+    'access-and-provenance/creator'
+  ),
+  ...page(
+    'U15',
+    false,
     'dates/created',
     'dates/last-changed',
     'dates/valid',

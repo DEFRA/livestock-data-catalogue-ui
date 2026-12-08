@@ -13,6 +13,7 @@ import {
   identifier
 } from '#/test-helpers/manage-data-asset.js'
 import { manageHandlers } from '#/test-helpers/manage.js'
+import { listAnswer } from '#/test-helpers/records.js'
 
 const base = `/manage/data-assets/${identifier}`
 const manageGets = [
@@ -33,7 +34,12 @@ const manageGets = [
   `${base}/about/version`,
   `${base}/classification/categories`,
   `${base}/classification/keywords`,
-  `${base}/classification/jurisdictions`
+  `${base}/classification/jurisdictions`,
+  `${base}/status/lifecycle`,
+  `${base}/status/update-frequency`,
+  `${base}/access-and-provenance/access-rights`,
+  `${base}/access-and-provenance/provenance`,
+  `${base}/access-and-provenance/creator`
 ]
 const managePosts = [
   '/manage/data-assets/create',
@@ -44,7 +50,12 @@ const managePosts = [
   `${base}/about/version`,
   `${base}/classification/categories`,
   `${base}/classification/keywords`,
-  `${base}/classification/jurisdictions`
+  `${base}/classification/jurisdictions`,
+  `${base}/status/lifecycle`,
+  `${base}/status/update-frequency`,
+  `${base}/access-and-provenance/access-rights`,
+  `${base}/access-and-provenance/provenance`,
+  `${base}/access-and-provenance/creator`
 ]
 
 describe('The manage pages for people who may not use them (UI-PAGES.md section 2, journeys 2 and 3 criterion 2)', () => {
@@ -71,7 +82,8 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
       manageHandlers(
         {
           [`GET ${dataAssetPath}`]: () => dataAssetAnswer(completeDocument()),
-          [`GET ${checksPath}`]: () => checksAnswer()
+          [`GET ${checksPath}`]: () => checksAnswer(),
+          'GET /v1/people': () => listAnswer([], { path: '/v1/people' })
         },
         { roles }
       )

@@ -1,5 +1,7 @@
 import { aboutQuestions } from './about-questions.js'
+import { accessQuestions } from './access-questions.js'
 import { classificationQuestions } from './classification-questions.js'
+import { statusQuestions } from './status-questions.js'
 
 /**
  * Every question page that is built (UI-PAGES.md section 5.5), in the order of
@@ -7,4 +9,9 @@ import { classificationQuestions } from './classification-questions.js'
  * switches its pages on in the registry (`manage-pages.js`).
  * @type {object[]}
  */
-export const questions = [...aboutQuestions, ...classificationQuestions]
+export const questions = [
+  ...aboutQuestions,
+  ...classificationQuestions,
+  ...statusQuestions,
+  ...accessQuestions
+]
