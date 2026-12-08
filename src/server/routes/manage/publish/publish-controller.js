@@ -62,6 +62,10 @@ const publishView = 'manage/publish/publish'
 const invalidStateChange = 'INVALID_STATE_CHANGE'
 const publicationType = 'publications'
 const publishAction = 'data-asset-published'
+// A member is only logged as the characters an address of a member has, and
+// no more of them than a member can need
+const maxLoggedMemberLength = 100
+const unsafeMemberCharacters = /[^\w/.-]/g
 const listNames = [
   ...new Set(
     sections
@@ -77,15 +81,23 @@ function publishAddress(identifier) {
 
 /**
  * Logs the checks the UI doesn't know, so a new backend check never hides
- * (UI-PAGES.md section 3.3). Only the code and member go in the log.
+ * (UI-PAGES.md section 3.3). One entry for each, with the code and the member
+ * as fields of their own and never in the message: the code is checked against
+ * the codes' pattern by the response schema, and the member is cut down to the
+ * characters of a member's address and to a length a member can need.
  */
 function logUnrecognised(request, unrecognised) {
-  if (unrecognised.length > 0) {
-    const checks = unrecognised
-      .map(({ code, member }) => `${code} (${member})`)
-      .join(', ')
+  for (const { code, member } of unrecognised) {
     request.logger.warn(
-      `The publication checks include ones the UI does not know: ${checks}`
+      {
+        publicationCheck: {
+          code,
+          member: member
+            .replace(unsafeMemberCharacters, '')
+            .slice(0, maxLoggedMemberLength)
+        }
+      },
+      'A publication check is one the UI does not know'
     )
   }
 }

@@ -175,7 +175,12 @@ describe('Publishing a data asset (UI-PAGES.md section 5.10, journeys 2 and 3 cr
 
       expect(response.statusCode).toBe(statusCodes.conflict)
       expect(actionsOf($)).toEqual([['A made-up detail for aNewMember', null]])
-      expect(logs.text()).toContain('A_NEW_CHECK (aNewMember)')
+      expect(
+        logs.entries.map(({ args }) => args[0]?.publicationCheck)
+      ).toContainEqual({
+        code: 'A_NEW_CHECK',
+        member: 'aNewMember'
+      })
     })
 
     test('Should send the user to the page to publish from when nothing is outstanding by the time the checks are read again', async () => {

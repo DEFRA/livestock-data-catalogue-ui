@@ -89,6 +89,13 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
     )
   }
 
+  /** The unrecognised checks that were logged, as structured fields */
+  function loggedChecks() {
+    return logs.entries
+      .filter(({ args }) => args[0]?.publicationCheck)
+      .map(({ args }) => args[0].publicationCheck)
+  }
+
   /** What "You need to:" lists, as [text, link] */
   function actionsOf($) {
     return $('main ul.govuk-list--bullet li')
@@ -404,8 +411,31 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
         ])
         expect($('main script')).toHaveLength(0)
         expect(response.payload).not.toContain('<script>alert(1)')
-        expect(logs.text()).toContain('A_NEW_CHECK (aNewMember)')
+        expect(loggedChecks()).toEqual([
+          { code: 'A_NEW_CHECK', member: 'aNewMember' }
+        ])
         expect(logs.text()).not.toContain('Something new is needed')
+      })
+
+      test('Should log the member as a field of its own, cut to the characters of a member and to 100 of them, never in the message', async () => {
+        const member = `distributions/a.b-c_d <script>"\\n'${'x'.repeat(150)}`
+        stubApi({ checks: checksAnswer([['A_NEW_CHECK', member]]) })
+
+        await load()
+
+        const [entry] = logs.entries.filter(
+          ({ args }) => args[0]?.publicationCheck
+        )
+        expect(entry.level).toBe('warn')
+        expect(entry.args[1]).toBe(
+          'A publication check is one the UI does not know'
+        )
+        expect(entry.args[0].publicationCheck.member).toHaveLength(100)
+        expect(entry.args[0].publicationCheck.member).toMatch(/^[\w/.-]{100}$/)
+        expect(entry.args[0].publicationCheck.member).toBe(
+          `distributions/a.b-c_dscriptn${'x'.repeat(72)}`
+        )
+        expect(entry.args[1]).not.toContain('A_NEW_CHECK')
       })
     })
 
