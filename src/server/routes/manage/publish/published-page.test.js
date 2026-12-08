@@ -13,6 +13,7 @@ import {
   identifier
 } from '#/test-helpers/manage-data-asset.js'
 import { stubPublishApi } from '#/test-helpers/publishing.js'
+import { shownForMilliseconds } from './publish-state.js'
 
 const base = `/manage/data-assets/${identifier}`
 const publishAddress = `${base}/publish`
@@ -172,6 +173,26 @@ describe('Data asset published (UI-PAGES.md section 5.11, UD23, interim decision
   })
 
   describe('Shown once, from the server-side session (interim decision 11)', () => {
+    test('Should send the user to the overview when it is opened more than 2 minutes after publishing', async () => {
+      stubPublishApi()
+      const browser = createBrowser(server)
+      await browser.get(publishAddress)
+      const saved = await browser.post(publishAddress, { revision: '3' })
+      const spy = vi
+        .spyOn(Date, 'now')
+        .mockReturnValue(Date.now() + shownForMilliseconds + 1)
+
+      try {
+        const late = await browser.get(saved.response.headers.location)
+
+        expect(late.response.statusCode).toBe(statusCodes.seeOther)
+        expect(late.response.headers.location).toBe(base)
+        expect(late.$('.govuk-panel')).toHaveLength(0)
+      } finally {
+        spy.mockRestore()
+      }
+    })
+
     test('Should send the user to the overview when it is opened again, with a reload or the Back button', async () => {
       stubPublishApi()
       const { browser } = await published()
