@@ -1024,7 +1024,10 @@ haven't started or were withdrawn are in a `govukTable` in a `govukDetails`, "Pr
 caption only screen readers hear and the columns Who, Role and When ("Withdrawn" for a withdrawn one), nothing ever
 being lost (CAT-NFR-026). A catalogue administrator also gets an Action column, with "Withdraw" on each row that hasn't
 started and wasn't withdrawn, so a future assignment or custodian added by mistake can be withdrawn (BQ13); its hidden
-text names who and the role. A published data asset gets the UD15 warning: "some of these answers", because the delivery
+text names who and the role. **An assignment or custodian that has already ended can't be withdrawn, by design:** it held
+for a time, so withdrawing it would rewrite the history (CAT-NFR-026), and its pages are "Page not found" (as are those of
+one already withdrawn). One added by mistake that is still current is withdrawn from its card; one that has not started,
+from the table. A published data asset gets the UD15 warning: "some of these answers", because the delivery
 group isn't material and the assignments and custodians are.
 
 The pages are question pages (ADR 8) with what [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
