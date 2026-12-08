@@ -31,7 +31,8 @@ const revisionTagPattern = /^"(\d{1,15})"$/
 // The most of an answer the UI will read: 100 items a page is far below it, so
 // a bigger answer is a fault, and one that must not fill the instance's memory
 const bytesInMegabyte = 1024 * 1024
-const maxResponseBytes = 5 * bytesInMegabyte
+const maxResponseMegabytes = 5
+const maxResponseBytes = maxResponseMegabytes * bytesInMegabyte
 
 function refusal(kind, code, method) {
   return new CatalogueApiError({ kind, code, method })
@@ -143,19 +144,17 @@ async function readBody(response, method) {
     return ''
   }
 
-  const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let receivedBytes = 0
   let text = ''
-  let chunk = await reader.read()
-  while (!chunk.done) {
-    receivedBytes += chunk.value.byteLength
+  // Leaving the loop early, by the throw below, cancels the stream, so the rest
+  // of an oversize answer is never read
+  for await (const chunk of response.body) {
+    receivedBytes += chunk.byteLength
     if (receivedBytes > maxResponseBytes) {
-      await reader.cancel()
       throw tooLarge(method)
     }
-    text += decoder.decode(chunk.value, { stream: true })
-    chunk = await reader.read()
+    text += decoder.decode(chunk, { stream: true })
   }
   return text + decoder.decode()
 }

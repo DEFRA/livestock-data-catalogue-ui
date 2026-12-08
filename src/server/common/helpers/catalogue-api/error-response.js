@@ -18,7 +18,9 @@ import { CatalogueApiError, errorKinds } from './errors.js'
  * end the chain of extensions, and the error pages would never see it.
  */
 
-const fiveMinutesMs = 5 * 60 * 1000
+const recentSignInMinutes = 5
+const millisecondsInMinute = 60 * 1000
+const recentSignInMs = recentSignInMinutes * millisecondsInMinute
 
 /**
  * A token the API refuses straight after sign-in will be refused again, so
@@ -29,7 +31,7 @@ function isRecentSignIn(signedInAt) {
   const signedInMs =
     typeof signedInAt === 'string' ? Date.parse(signedInAt) : Number.NaN
   const age = Date.now() - signedInMs
-  return Number.isNaN(age) || age < fiveMinutesMs
+  return Number.isNaN(age) || age < recentSignInMs
 }
 
 // A GET returns to the page the user asked for, search words included. After a
