@@ -15,6 +15,7 @@ vi.mock('node:fs', async () => {
 vi.mock('../../../server/common/helpers/logging/logger.js', () => ({
   createLogger: () => ({ error: mockLoggerError, warn: mockLoggerWarn })
 }))
+vi.mock('./theme-colour.js', () => ({ themeColour: '#008531' }))
 vi.mock(import('#/config/config.js'), async (importOriginal) => {
   const originalModule = await importOriginal()
   return {
@@ -26,6 +27,17 @@ vi.mock(import('#/config/config.js'), async (importOriginal) => {
     }
   }
 })
+
+// A page for someone who is not signed in has no navigation links
+const expectedContext = {
+  assetPath: '/public',
+  assetUrl: 'http://localhost:3000/public',
+  breadcrumbs: [],
+  getAssetPath: expect.any(Function),
+  navigation: [],
+  serviceDisplayName: 'Livestock Data Catalogue',
+  themeColor: '#008531'
+}
 
 describe('context and cache', () => {
   beforeEach(() => {
@@ -56,25 +68,7 @@ describe('context and cache', () => {
       })
 
       test('Should provide expected context', () => {
-        expect(contextResult).toMatchObject({
-          assetPath: '/public/assets',
-          breadcrumbs: [],
-          getAssetPath: expect.any(Function),
-          navigation: [
-            {
-              current: true,
-              text: 'Home',
-              href: '/'
-            },
-            {
-              current: false,
-              text: 'About',
-              href: '/about'
-            }
-          ],
-          serviceName: 'livestock-data-catalogue-ui',
-          serviceUrl: '/'
-        })
+        expect(contextResult).toMatchObject(expectedContext)
       })
 
       describe('With valid asset path', () => {
@@ -145,25 +139,7 @@ describe('context and cache', () => {
       })
 
       test('Should provide expected context', () => {
-        expect(contextResult).toMatchObject({
-          assetPath: '/public/assets',
-          breadcrumbs: [],
-          getAssetPath: expect.any(Function),
-          navigation: [
-            {
-              current: true,
-              text: 'Home',
-              href: '/'
-            },
-            {
-              current: false,
-              text: 'About',
-              href: '/about'
-            }
-          ],
-          serviceName: 'livestock-data-catalogue-ui',
-          serviceUrl: '/'
-        })
+        expect(contextResult).toMatchObject(expectedContext)
       })
     })
   })

@@ -1,12 +1,8 @@
 /**
- * A GDS styled example home page controller.
- * Provided as an example, remove or modify as required.
+ * The home page: a placeholder until the catalogue's own home page is built.
  */
 export const homeController = {
   handler(_request, h) {
-    return h.view('home/index', {
-      pageTitle: 'Home',
-      heading: 'Home'
-    })
+    return h.view('home/index')
   }
 }

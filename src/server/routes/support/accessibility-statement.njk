@@ -1,0 +1,71 @@
+{#
+  Accessibility statement, in the structure of the GOV.UK model accessibility
+  statement. It says only what is true today: the service has not had an
+  accessibility audit, and there is no warning before a session ends. Update
+  it when that changes, and whenever a page or a known problem is added.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">{{ pageTitle }}</h1>
+
+      <p class="govuk-body">This service is run by the Department for Environment, Food and Rural Affairs (Defra). We want as many people as possible to be able to use it.</p>
+
+      <h2 class="govuk-heading-m">How accessible this service is</h2>
+
+      <p class="govuk-body">We want you to be able to:</p>
+
+      <ul class="govuk-list govuk-list--bullet">
+        <li>change colours, contrast levels and fonts</li>
+        <li>zoom in up to 300% without the text spilling off the screen</li>
+        <li>navigate the service using just a keyboard</li>
+        <li>navigate the service using speech recognition software</li>
+        <li>listen to the service using a screen reader</li>
+      </ul>
+
+      <p class="govuk-body"><a class="govuk-link" href="https://mcmw.abilitynet.org.uk/">AbilityNet</a> has advice on making your device easier to use if you have a disability.</p>
+
+      <h2 class="govuk-heading-m">Feedback and contact information</h2>
+
+      <p class="govuk-body">If you need information from this service in a different format, such as accessible PDF, large print, easy read, audio recording or braille, email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>. We will consider your request and reply as soon as we can.</p>
+
+      <h2 class="govuk-heading-m">Reporting accessibility problems with this service</h2>
+
+      <p class="govuk-body">We are always looking to improve the accessibility of this service. If you find a problem that is not listed on this page, or think we are not meeting the accessibility requirements, email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a> or use the <a class="govuk-link" href="/report-a-problem">report a problem page</a>.</p>
+
+      <h2 class="govuk-heading-m">Enforcement procedure</h2>
+
+      <p class="govuk-body">The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the ‘accessibility regulations’). If you are not happy with how we respond to your complaint, <a class="govuk-link" href="https://www.equalityadvisoryservice.com/">contact the Equality Advisory and Support Service (EASS)</a>.</p>
+
+      <h2 class="govuk-heading-m">Technical information about this service’s accessibility</h2>
+
+      <p class="govuk-body">Defra is committed to making this service accessible, in accordance with the <a class="govuk-link" href="https://www.legislation.gov.uk/uksi/2018/952/contents">Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018</a>.</p>
+
+      <h2 class="govuk-heading-m">Compliance status</h2>
+
+      <p class="govuk-body">This service has not yet been tested against the Web Content Accessibility Guidelines (WCAG) version 2.2 AA standard, so we do not yet know how many of its requirements it meets. We will have the service tested before it goes live, and update this statement with what we find.</p>
+
+      <h2 class="govuk-heading-m">Non-accessible content</h2>
+
+      <p class="govuk-body">We know about this problem:</p>
+
+      <ul class="govuk-list govuk-list--bullet">
+        <li>You are signed out after {{ idleTime }} without using the service. The service does not warn you before this happens, and you cannot ask for more time. This does not meet WCAG 2.2 success criterion 2.2.1 (Timing Adjustable).</li>
+      </ul>
+
+      <p class="govuk-body">We have not yet checked every page for other problems.</p>
+
+      <h2 class="govuk-heading-m">What we are doing to improve accessibility</h2>
+
+      <p class="govuk-body">We plan to add a warning before you are signed out, with a way to stay signed in. When we have the service tested, we will fix the problems it finds and list any we cannot fix here.</p>
+
+      <h2 class="govuk-heading-m">Preparation of this accessibility statement</h2>
+
+      <p class="govuk-body">This service is built with components and patterns from the GOV.UK Design System, which are tested for accessibility. It has not yet had an independent accessibility test.</p>
+
+      <p class="govuk-body">This statement was prepared on 8 December 2026. It was last reviewed on 8 December 2026.</p>
+    </div>
+  </div>
+{% endblock %}

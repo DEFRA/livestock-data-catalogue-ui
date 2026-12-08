@@ -1,0 +1,27 @@
+{% extends 'layouts/page.njk' %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">{{ pageTitle }}</h1>
+
+      <p class="govuk-body">Use this page to report a problem with the Livestock Data Catalogue or to give feedback.</p>
+
+      <p class="govuk-body">Email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>.</p>
+
+      <p class="govuk-body">Tell us:</p>
+
+      <ul class="govuk-list govuk-list--bullet">
+        <li>what you were trying to do</li>
+        <li>what happened</li>
+        <li>the address of the page where it happened, if you can</li>
+      </ul>
+
+      <p class="govuk-body">Do not include personal data or anything above OFFICIAL in your message.</p>
+
+      <p class="govuk-body">If the problem is with how accessible the service is, you can also read the <a class="govuk-link" href="/accessibility-statement">accessibility statement</a>.</p>
+
+      <p class="govuk-body"><a class="govuk-link" href="/">Return to the Livestock Data Catalogue</a></p>
+    </div>
+  </div>
+{% endblock %}

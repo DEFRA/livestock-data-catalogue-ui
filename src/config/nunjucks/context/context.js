@@ -3,10 +3,13 @@ import { readFileSync } from 'node:fs'
 
 import { config } from '#/config/config.js'
 import { buildNavigation } from './build-navigation.js'
+import { themeColour } from './theme-colour.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
 
 const logger = createLogger()
 const assetPath = config.get('assetPath')
+// The sharing image's address must be absolute
+const assetUrl = new URL(assetPath, config.get('auth.externalBaseUrl')).href
 const manifestPath = path.join(
   config.get('root'),
   '.public/.vite/manifest.json'
@@ -24,9 +27,12 @@ export function context(request) {
   }
 
   return {
-    assetPath: `${assetPath}/assets`,
-    serviceName: config.get('serviceName'),
-    serviceUrl: '/',
+    // GOV.UK Frontend's template links the favicons, mobile home screen
+    // icons, manifest and sharing image under these, using their file names
+    assetPath,
+    assetUrl,
+    themeColor: themeColour,
+    serviceDisplayName: config.get('serviceDisplayName'),
     breadcrumbs: [],
     navigation: buildNavigation(request),
     getAssetPath(asset) {

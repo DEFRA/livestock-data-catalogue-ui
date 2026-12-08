@@ -19,6 +19,8 @@ Core delivery platform Node.js Frontend Template.
   - [App Registration settings](#app-registration-settings)
   - [Signing in locally](#signing-in-locally)
   - [Personal data](#personal-data)
+- [Branding and page layout](#branding-and-page-layout)
+- [Support pages](#support-pages)
 - [Local Development](#local-development)
   - [Setup](#setup)
   - [Development](#development)
@@ -94,8 +96,8 @@ There is no client secret: the service proves who it is to Entra ID with a short
 
 ### How sign-in works
 
-1. A user who is not signed in asks for a page, for example `/about`. They are sent to
-   `/auth/sign-in?next=%2Fabout`.
+1. A user who is not signed in asks for a page, for example `/`. They are sent to
+   `/auth/sign-in?next=%2F`.
 2. `/auth/sign-in` stores the return path in the session store (yar), if it is a path on this service, and sends the
    user to Entra ID. The request uses the authorisation code flow with PKCE and asks for these scopes:
    `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE> openid profile email offline_access user.read`. The API scope is the
@@ -123,7 +125,8 @@ browser.
 ### Routes that do not need sign-in
 
 `/health`, static assets (`/public/...` and `/favicon.ico`), `/auth/sign-in`, `/auth/callback`, `/auth/signed-out`,
-`/auth/sign-out`, the cookies page (`/cookies`), and error pages.
+`/auth/sign-out`, the support pages (`/report-a-problem`, `/accessibility-statement`, `/cookies` and `/privacy`), and
+error pages. The footer links to the four support pages on every page, so they must work without signing in.
 
 ### Environment variables
 
@@ -143,9 +146,11 @@ browser.
 | `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                            | `true` in production, `false` locally                | No            |
 | `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                | 4 hours                                              | No            |
 | `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                      | 4 hours                                              | No            |
+| `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address             | `feedback@example.gov.uk` (a placeholder) locally    | In production |
 
 In production (`NODE_ENV=production`, which includes every CDP environment) the service refuses to start if
-`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL` or `SESSION_COOKIE_PASSWORD` is missing, if `APP_BASE_URL`
+`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD` or
+`FEEDBACK_EMAIL` is missing, if `FEEDBACK_EMAIL` is the placeholder `feedback@example.gov.uk`, if `APP_BASE_URL`
 doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOKIE_SECURE` or
 `ENTRA_STATE_COOKIE_SECURE` is `false`. The error names the variables but never prints their values.
 
@@ -153,8 +158,10 @@ doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOK
 
 ### CDP configuration
 
-- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID` and `APP_BASE_URL` for each environment in the CDP Portal. They aren't
-  secrets. For dev, `APP_BASE_URL` is `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`.
+- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL` and `FEEDBACK_EMAIL` for each environment in the CDP Portal
+  (`cdp-app-config`). They aren't secrets. For dev, `APP_BASE_URL` is
+  `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox, never a
+  personal address, and is never committed: the code and tests use only the placeholder `feedback@example.gov.uk`.
 - Make sure `SESSION_COOKIE_PASSWORD` is set as a secret for each environment in the CDP Portal (Secrets tab) before
   deploying. The service won't start without it.
 - Calls to Entra ID and AWS STS go through the platform proxy. CDP sets `NODE_USE_ENV_PROXY=1`, `HTTPS_PROXY` and
@@ -215,7 +222,9 @@ While a user is signed in, Redis holds their Entra ID object ID, name, email add
 access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the session was last saved, and deleted when
 the user signs out. Logs never contain tokens, names, email addresses or object IDs.
 
-If you change `SESSION_COOKIE_TTL`, update the expiry times on the cookies page to match.
+The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
+so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
+registers, so a new cookie, or a changed name or lifetime, fails the build until the page is updated.
 
 ### Cookies and analytics
 
@@ -228,6 +237,66 @@ needs, after the data protection impact assessment (DPIA) and an update to the p
 Every page, including error pages, and every redirect sends `Cache-Control: no-store`, so browsers don't keep pages
 (and their names, email addresses and CSRF tokens) in their cache or for the Back button. Files (assets and the
 favicon) and the JSON health check don't send it.
+
+## Branding and page layout
+
+The catalogue is a Defra staff service that isn't on GOV.UK, so it follows
+[Defra's branding guidance](https://digital.defra.gov.uk/design/branding) and GOV.UK Frontend's
+[Using GOV.UK Frontend without GOV.UK branding](https://frontend.design-system.service.gov.uk/using-govuk-frontend-without-govuk-branding/).
+Every page extends `src/server/common/templates/layouts/page.njk`, which has:
+
+- the Generic header (`govukGenericHeader`) with the Defra logo, which screen readers skip, and the service name in
+  Defra's brand colour. It has no GOV.UK crown logo, GOV.UK logotype or GOV.UK header
+- the service navigation (`govukServiceNavigation`), with links only for a user who is signed in
+- the phase banner (`govukPhaseBanner`), "Alpha", with a "feedback" link to `/report-a-problem`
+- our own footer, `src/server/common/templates/partials/app-footer.njk`, because there is no generic footer component
+  and services off GOV.UK must not use the GOV.UK footer
+- page titles as "[page title] – Livestock Data Catalogue", with "Error: " first when the page shows errors, and just
+  "Livestock Data Catalogue" on the home page
+
+How it is built, and what to change:
+
+- **Names.** `serviceDisplayName` in [src/config/config.js](./src/config/config.js) ("Livestock Data Catalogue") is the
+  name pages show. `serviceName` (`livestock-data-catalogue-ui`) stays the machine name for logs, cookie names and
+  cache keys.
+- **Font and colour.** [`_govuk-frontend.scss`](./src/client/stylesheets/_govuk-frontend.scss) sets `$govuk-font-family`
+  to Helvetica or Arial, so GDS Transport and its font files aren't built, and sets the `brand` colour in
+  `$govuk-functional-colours` to Defra's contrast-safe organisation colour from GOV.UK Frontend. No hex value is copied.
+  `src/config/nunjucks/context/theme-colour.js` reads the same colour for the browser's theme colour (`themeColor`).
+  `src/client/stylesheets/application.test.js` compiles the Sass and checks both.
+- **Icons, manifest and sharing image.** [src/client/assets](./src/client/assets) holds Defra's published favicons
+  (`favicon.ico` and `favicon.svg`, from [Defra's digital service manual](https://digital.defra.gov.uk/design/branding)),
+  the Defra logo, and the mobile home screen icons, mask icon, sharing image and manifest. Those icons and the sharing
+  image are Defra's published favicon and logo, made into the other sizes and formats; none is a GOV.UK image. They keep
+  the file names GOV.UK Frontend uses (`govuk-icon-180.png`,
+  `govuk-icon-192.png`, `govuk-icon-512.png`, `govuk-icon-mask.svg`, `govuk-opengraph-image.png` and `manifest.json`),
+  because GOV.UK Frontend's template links them by those names. [vite.config.js](./vite.config.js) copies the folder
+  to `.public` as it is (`publicDir`), so the names have no hash and the manifest's icon paths work. They are served
+  from `/public/images/...` and `/public/manifest.json`. Replace the icons and the sharing image if Defra publishes
+  its own.
+- **Footer links.** "Report a problem", "Accessibility statement", "Cookies" and "Privacy", and the Open Government
+  Licence statement, show on every page, so they work without signing in.
+
+## Support pages
+
+| Page                    | Address                    | Content                                                                                                   |
+| ----------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Report a problem        | `/report-a-problem`        | How to report a problem or give feedback, by email to `FEEDBACK_EMAIL`. The phase banner's link goes here |
+| Accessibility statement | `/accessibility-statement` | In the structure of the GOV.UK model statement                                                            |
+| Cookies                 | `/cookies`                 | Every cookie the service sets, with its name, purpose and expiry                                          |
+| Privacy notice          | `/privacy`                 | Who is responsible, what the service holds and shows, how long it keeps it, rights and contacts           |
+
+Anyone can open them, signed in or not. They take the email address from `FEEDBACK_EMAIL` (see
+[Environment variables](#environment-variables)), and the times from the session settings, so they cannot go out of
+date when a setting changes.
+
+Agree the privacy notice and the accessibility statement before the service holds real data. The privacy notice says
+on the page that it is a draft; remove that warning when Defra's data protection team has agreed it. The accessibility
+statement says the service has not been tested, and lists one known problem: there is no warning before a session
+ends (WCAG 2.2.1). Update it after an accessibility test, and when a warning is added.
+
+Keep both accurate. Whoever adds a page, a cookie, or something the service holds or shows about people updates them in
+the same pull request.
 
 ## Local Development
 
@@ -275,6 +344,12 @@ npm run
 `npm test` runs the tests with coverage. It fails if lines, statements, branches or functions drop below 90% (set in
 [vitest.config.js](./vitest.config.js)). Tests never listen on the service's real port: they use `server.inject`, or
 `PORT=0` when a server must start.
+
+Page tests also run [axe](https://github.com/dequelabs/axe-core) on the rendered HTML, in
+[jsdom](https://github.com/jsdom/jsdom), with the WCAG tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`.
+Use `expectNoAccessibilityViolations(html)` from [test-helpers/axe.js](./test-helpers/axe.js) for each page and page
+state you add. jsdom has no layout, so axe doesn't check colour contrast or reflow: check those, and the keyboard and
+screen reader behaviour, by hand.
 
 ### Update dependencies
 

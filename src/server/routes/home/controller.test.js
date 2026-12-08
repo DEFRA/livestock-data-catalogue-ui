@@ -25,7 +25,9 @@ describe('#homeController', () => {
       auth: { strategy: 'session', credentials: signedInUser }
     })
 
-    expect(result).toEqual(expect.stringContaining('Home |'))
+    expect(result).toEqual(
+      expect.stringContaining('<title>Livestock Data Catalogue</title>')
+    )
     expect(statusCode).toBe(statusCodes.ok)
   })
 })

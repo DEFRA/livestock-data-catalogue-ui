@@ -1,10 +1,10 @@
 import inert from '@hapi/inert'
 
 import { home } from '../routes/home/index.js'
-import { about } from '../routes/about/index.js'
 import { auth } from '../routes/auth/index.js'
 import { health } from '../routes/health/index.js'
 import { cookies } from '../routes/cookies/controller.js'
+import { support } from '../routes/support/index.js'
 import { serveStaticFiles } from './serve-static-files.js'
 import { config } from '#/config/config.js'
 
@@ -17,11 +17,13 @@ export const router = {
       await server.register([health])
       // Cookie consent & policy page
       await server.register([cookies])
+      // Report a problem, the accessibility statement and the privacy notice
+      await server.register([support])
       // Signing in and out with Microsoft Entra ID
       await server.register([auth])
 
       // Application specific routes, add your own routes here
-      await server.register([home, about])
+      await server.register([home])
 
       // Static assets
       if (!config.get('isProduction') && !config.get('isTest')) {
