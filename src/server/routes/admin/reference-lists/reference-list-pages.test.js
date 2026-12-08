@@ -123,6 +123,20 @@ describe('Reference lists (S02, S08 to S13, S15 to S17, S19 to S23, S25)', () =>
       expect(cards).toHaveLength(listCount)
     })
 
+    test('Should show a count of 0 for a list with no values, and still link it', async () => {
+      stubList('/v1/domains', [])
+      const { $ } = await createBrowser(server).get(listAddress)
+
+      const domains = cardsOf($).find(({ title }) => title === 'Domains')
+      expect(domains.rows).toEqual({
+        Values: '0',
+        'Can values be added': 'Yes'
+      })
+      expect(
+        $('.govuk-summary-card__title a[href="/admin/reference-lists/domains"]')
+      ).toHaveLength(1)
+    })
+
     test('Should link each name to its list, by the end of the API address', async () => {
       const { $ } = await createBrowser(server).get(listAddress)
 
