@@ -256,6 +256,27 @@ To update dependencies use [npm-check-updates](https://github.com/raineorshine/n
 ncu --interactive --format group
 ```
 
+### Dependency overrides
+
+`package.json` has 2 npm `overrides` entries, so that 2 plugins check their own options with the same `joi` as the
+service. Both use `joi` only for that, when the server starts. Tests in `src/server/plugins/joi-overrides.test.js`
+fail if either plugin gets its own copy of `joi` again, and the content security policy test checks the header
+doesn't change.
+
+- `hapi-pulse` has `"joi": "$joi"`, which means the `joi` version in this service's `dependencies`. The latest
+  `hapi-pulse` release (4.0.0) accepts only `joi` 18.2. Remove the entry when a `hapi-pulse` release accepts the
+  `joi` version in `dependencies`.
+- `blankie` has `"@hapi/joi": "npm:joi@18.3.2"`, which points the old `@hapi/joi` package at `joi`. The latest
+  `blankie` release (5.0.0) still depends on `@hapi/joi`, which has no newer release. Keep the version in the entry
+  the same as `joi` in `dependencies`. Remove the entry when a `blankie` release depends on `joi` instead of
+  `@hapi/joi`.
+
+When you update `joi`, `hapi-pulse` or `blankie`, update the `blankie` entry to match, run `npm install`, and run the
+tests. When you remove an entry, delete it, run `npm install`, check `npm ls joi @hapi/joi` and that the 2 plugins
+still start (the server tests do this), and delete its test.
+
+Jira: [LDATSPR-59](https://eaflood.atlassian.net/browse/LDATSPR-59).
+
 ### Formatting
 
 #### Windows prettier issue
