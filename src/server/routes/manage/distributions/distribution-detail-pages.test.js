@@ -112,6 +112,27 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
       expect($('#topicName').attr('spellcheck')).toBe('false')
     })
 
+    test('Should tell the user not to put keys, tokens or passwords in an address, on every address, and in the box that describes it', async () => {
+      stubDistributionApi()
+
+      const { $ } = await createBrowser(server).get(
+        `${streamAddress}/addresses`
+      )
+
+      for (const id of [
+        'accessReference',
+        'downloadReference',
+        'brokerReference'
+      ]) {
+        expect(normalise($(`#${id}-hint`).text()), id).toBe(
+          'Do not include keys, tokens or passwords in the address'
+        )
+        expect($(`#${id}`).attr('aria-describedby'), id).toContain(`${id}-hint`)
+      }
+      // The topic is not an address
+      expect($('#topicName-hint')).toHaveLength(0)
+    })
+
     test('Should stop asking for them when the API has cleared them because the type stopped being an event stream', async () => {
       const state = stubDistributionApi()
       const browser = createBrowser(server)
@@ -469,6 +490,9 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
         'For example, Livestock Movements API'
       )
       expect($('#endpointReference').attr('spellcheck')).toBe('false')
+      expect(normalise($('#endpointReference-hint').text())).toBe(
+        'Do not include keys, tokens or passwords in the address'
+      )
       expect($('#titleName').val() ?? '').toBe('')
       expect(normalise($('main form button').text())).toBe('Add data service')
     })

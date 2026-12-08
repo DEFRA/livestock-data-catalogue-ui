@@ -150,6 +150,17 @@ describe('The distribution question definitions', () => {
     }
   })
 
+  test('Should warn against keys, tokens and passwords on every address a user types', () => {
+    const addresses = fields.filter(({ field }) => field.type === 'address')
+
+    expect(addresses.length).toBeGreaterThanOrEqual(4)
+    for (const { question, field } of addresses) {
+      expect(field.hint, `${question.path} ${field.id}`).toBe(
+        'Do not include keys, tokens or passwords in the address'
+      )
+    }
+  })
+
   test('Should offer choices from a list the UI knows, and a list of data services', () => {
     for (const { field } of fields.filter(
       ({ field }) => field.type === 'radios'

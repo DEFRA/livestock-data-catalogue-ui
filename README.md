@@ -1141,7 +1141,9 @@ this data asset.
 - **Addresses** (`address-field.js`): access and download address, not spell-checked, `https` or `http`; the broker
   address also `amqps`, `amqp`, `mqtts`, `mqtt` or `kafka`. The UI's rules are the API's own (a test compares the broker
   pattern with the contract's), so the UI never refuses what the API accepts. A broker reference with `amqps` is saved and
-  shown as text. A blank address removes the old one (`null`).
+  shown as text. A blank address removes the old one (`null`). Every address (access, download, broker and a data
+  service's endpoint) has the hint "Do not include keys, tokens or passwords in the address", because an address is saved
+  and shown to everyone who can see the data asset.
 - **Data service** (`data-service`): radios of every data service (100 to a page, following `links.next`, UD24) with its
   endpoint address as the hint, then "or", "None" (removes it) and "Add a new data service", which saves nothing and
   leads to `add-data-service`. That page adds the data service with `POST /v1/data-services` (it has no revision: it is in

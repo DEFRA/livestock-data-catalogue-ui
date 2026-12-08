@@ -35,6 +35,9 @@ import {
  */
 
 const maxAddressText = maxAddressLength.toLocaleString('en-GB')
+// An address can be copied with a key, a token or a password in it, which would
+// then be saved and shown to everyone who can see the data asset
+const addressHint = 'Do not include keys, tokens or passwords in the address'
 
 /** An address, with the words for what it is and an example of one */
 function addressQuestionField({ member, label, name, kind, example }) {
@@ -43,6 +46,7 @@ function addressQuestionField({ member, label, name, kind, example }) {
     addressKind: kind,
     member,
     label,
+    hint: addressHint,
     hasSpellcheck: false,
     messages: {
       INVALID_URI: `Enter the ${name.toLowerCase()} in the correct format, like ${example}`,
