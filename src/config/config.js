@@ -70,7 +70,12 @@ function wholeSecondsFormat(value) {
  */
 function wholeNumberBetween(minimum = 0, maximum = Number.MAX_SAFE_INTEGER) {
   return (value) => {
-    if (!Number.isInteger(value) || value < minimum || value > maximum) {
+    if (
+      typeof value !== 'number' ||
+      !Number.isInteger(value) ||
+      value < minimum ||
+      value > maximum
+    ) {
       throw new Error(`must be a whole number from ${minimum} to ${maximum}`)
     }
   }
