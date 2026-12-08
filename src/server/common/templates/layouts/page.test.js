@@ -6,6 +6,7 @@ import { config } from '#/config/config.js'
 import { themeColour } from '#/config/nunjucks/context/theme-colour.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
+import { stubBackend } from '#/test-helpers/catalogue-api.js'
 
 const serviceDisplayName = 'Livestock Data Catalogue'
 const root = config.get('root')
@@ -16,7 +17,8 @@ const govukAssets = path.join(
 )
 const signedInUser = {
   id: '11111111-1111-1111-1111-111111111111',
-  displayName: 'Test User'
+  displayName: 'Test User',
+  accessToken: 'fake-access-token'
 }
 const signedIn = { strategy: 'session', credentials: signedInUser }
 // Pages anyone can open
@@ -46,6 +48,10 @@ function sameBytes(firstPath, secondPath) {
 }
 
 describe('The Defra page layout', () => {
+  beforeEach(() => {
+    stubBackend()
+  })
+
   let server
 
   beforeAll(async () => {

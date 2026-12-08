@@ -5,12 +5,14 @@ import Boom from '@hapi/boom'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { securityHeaders } from './security-headers.js'
+import { stubBackend } from '#/test-helpers/catalogue-api.js'
 
 const signedIn = {
   strategy: 'session',
   credentials: {
     id: '11111111-1111-1111-1111-111111111111',
-    displayName: 'Test User'
+    displayName: 'Test User',
+    accessToken: 'fake-access-token'
   }
 }
 
@@ -39,6 +41,10 @@ const expectedPermissionsPolicy = [
 ].join(', ')
 
 describe('Security headers', () => {
+  beforeEach(() => {
+    stubBackend()
+  })
+
   let server
 
   beforeAll(async () => {

@@ -2,10 +2,12 @@ import * as cheerio from 'cheerio'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
+import { stubBackend } from '#/test-helpers/catalogue-api.js'
 
 const signedInUser = {
   id: '11111111-1111-1111-1111-111111111111',
-  displayName: 'Test User'
+  displayName: 'Test User',
+  accessToken: 'fake-access-token'
 }
 const signedIn = { strategy: 'session', credentials: signedInUser }
 const forbiddenPath = '/test-forbidden-page'
@@ -13,6 +15,10 @@ const errorPath = '/test-error-page'
 const redirectStatus = 302
 
 describe('#cacheControl', () => {
+  beforeEach(() => {
+    stubBackend()
+  })
+
   let server
 
   beforeAll(async () => {

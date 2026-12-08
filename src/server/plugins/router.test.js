@@ -8,10 +8,12 @@ const mockVite = vi.hoisted(() => ({ createServer: vi.fn() }))
 vi.mock('vite', () => mockVite)
 
 const { createServer } = await import('#/server/server.js')
+import { stubBackend } from '#/test-helpers/catalogue-api.js'
 
 const signedInUser = {
   id: '11111111-1111-1111-1111-111111111111',
-  displayName: 'Test User'
+  displayName: 'Test User',
+  accessToken: 'fake-access-token'
 }
 const viteResponse = 'Served by the Vite development server'
 
@@ -33,6 +35,10 @@ function stubEnvironment({ isTest }) {
 }
 
 describe('#router', () => {
+  beforeEach(() => {
+    stubBackend()
+  })
+
   let server
 
   afterEach(async () => {
