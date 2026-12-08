@@ -1,4 +1,5 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { errorCode } from '#/server/common/helpers/auth/error-code.js'
 
 /**
  * Shows the GOV.UK error pages instead of the framework's own errors:
@@ -31,7 +32,13 @@ export const errorPages = {
         }
 
         if (statusCode >= statusCodes.internalServerError) {
-          request.logger.error(response.stack)
+          // A fixed line with the status and a safe code. The error goes in
+          // `err`, which the logger writes as its type, code and stack frames,
+          // never its message, which can hold tokens and names
+          request.logger.error(
+            { err: response },
+            `The service failed with status ${statusCode} (code: ${errorCode(response)})`
+          )
         } else {
           // Only the status, because the message can hold what the user sent
           request.logger.warn(

@@ -1,10 +1,14 @@
+import { Writable } from 'node:stream'
 import { vi } from 'vitest'
+import hapi from '@hapi/hapi'
 import Boom from '@hapi/boom'
 import * as cheerio from 'cheerio'
 
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { expectNoAccessibilityViolations } from '#/test-helpers/axe.js'
+import { errorPages } from './error-pages.js'
+import { requestLogger } from './request-logger.js'
 
 const notFoundTitle = 'Page not found'
 const problemTitle = 'Sorry, there is a problem with the service'
@@ -223,11 +227,86 @@ describe('Error pages', () => {
       }
     )
 
-    test('logs the error, with its stack, for a server error', async () => {
+    test('logs a fixed line with the status and a code, and the error without its message, for a server error', async () => {
       await load('/test-unexpected-error')
 
       expect(loggers[0].error).toHaveBeenCalledTimes(1)
-      expect(loggers[0].error.mock.calls[0][0]).toContain('/fake/path')
+      const [data, message] = loggers[0].error.mock.calls[0]
+      expect(message).toBe('The service failed with status 500 (code: Error)')
+      expect(message).not.toContain('fake-secret-detail')
+      expect(data.err).toBeInstanceOf(Error)
+    })
+
+    describe('In the log', () => {
+      const fakeToken = 'eyJfake.token.value'
+
+      // The real logger, writing to memory, behind the real error pages
+      async function logFor(createError) {
+        const lines = []
+        const stream = new Writable({
+          write(chunk, _encoding, callback) {
+            lines.push(chunk.toString())
+            callback()
+          }
+        })
+        const { transport: _transport, ...options } = requestLogger.options
+        const loggingServer = hapi.server()
+        await loggingServer.register({
+          plugin: requestLogger.plugin,
+          options: { ...options, enabled: true, level: 'info', stream }
+        })
+        await loggingServer.register(errorPages)
+        loggingServer.route({
+          method: 'GET',
+          path: '/fails',
+          handler() {
+            throw createError()
+          }
+        })
+        await loggingServer.register({
+          plugin: {
+            name: 'test-views',
+            register(instance) {
+              instance.decorate('toolkit', 'view', function view() {
+                return this.response('page')
+              })
+            }
+          }
+        })
+        await loggingServer.inject({ method: 'GET', url: '/fails' })
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        await loggingServer.stop({ timeout: 0 })
+
+        return lines.map((line) => JSON.parse(line))
+      }
+
+      test('a server error whose message holds a token never reaches the log', async () => {
+        const entries = await logFor(() =>
+          Object.assign(new Error(`Refused ${fakeToken} for Fake Person`), {
+            error: 'invalid_grant'
+          })
+        )
+        const output = JSON.stringify(entries)
+
+        expect(output).not.toContain(fakeToken)
+        expect(output).not.toContain('Fake Person')
+        expect(output).not.toContain('Refused')
+        expect(entries.map((entry) => entry.msg)).toContain(
+          'The service failed with status 500 (code: invalid_grant)'
+        )
+        expect(entries.find((entry) => entry.err).err.stack).toMatch(/^\s+at /)
+      })
+
+      test('a refused request whose message holds a token never reaches the log', async () => {
+        const entries = await logFor(() =>
+          Boom.forbidden(`Refused ${fakeToken}`)
+        )
+
+        expect(JSON.stringify(entries)).not.toContain(fakeToken)
+        expect(entries.map((entry) => entry.msg)).toContain(
+          'The request was refused with status 403'
+        )
+      })
     })
 
     test('logs a warning with only the status, not the details, for a refused request', async () => {
