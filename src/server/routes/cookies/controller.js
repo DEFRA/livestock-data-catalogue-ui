@@ -5,6 +5,7 @@ import { formatDuration } from '#/server/common/helpers/format-duration.js'
 const signInStateCookieName = 'hapi-auth-oidc'
 const crumbCookieName = 'crumb'
 const textBreak = 'govuk-!-text-break-word'
+const millisecondsInSecond = 1000
 
 /**
  * Builds the rows of the cookies table, one for each cookie the service sets.
@@ -17,6 +18,9 @@ function buildCookieRows() {
   const sessionTime = formatDuration(config.get('session.cookie.ttl'))
   const absoluteTime = formatDuration(config.get('session.absoluteTtl'))
   const signInStateTime = formatDuration(config.get('auth.stateTtl'))
+  const permissionsTime = formatDuration(
+    config.get('userPermissions.cacheSeconds') * millisecondsInSecond
+  )
 
   return [
     [
@@ -26,7 +30,7 @@ function buildCookieRows() {
     ],
     [
       config.get('session.cache.name'),
-      `Holds a random reference to a record on our servers, which remembers the page you asked for while you sign in. We delete the record after ${signInStateTime}, or when you have signed in`,
+      `Holds a random reference to a record on our servers, which remembers the page you asked for while you sign in (we delete it after ${signInStateTime}, or when you have signed in) and which links your role lets you see (we check again after ${permissionsTime})`,
       sessionTime
     ],
     [

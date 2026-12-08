@@ -177,7 +177,7 @@ describe('Cookies page', () => {
     )
 
     expect(storeRow[1]).toContain(
-      'remembers the page you asked for while you sign in. We delete the record after 10 minutes, or when you have signed in'
+      'remembers the page you asked for while you sign in (we delete it after 10 minutes, or when you have signed in) and which links your role lets you see (we check again after 5 minutes)'
     )
   })
 

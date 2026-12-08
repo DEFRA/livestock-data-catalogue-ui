@@ -452,6 +452,28 @@ describe('Support pages', () => {
       )
     })
 
+    test('Should say what the catalogue system tells the service about your role, and how long it is kept, from the configured time', async () => {
+      const { $ } = await load('/privacy')
+      const text = normalise($('main').text())
+
+      expect(text).toContain(
+        'this service asks the catalogue system what your role is, so that it shows you only the links you can use'
+      )
+      expect(text).toContain(
+        'We keep your role, and whether you are registered as a person in the catalogue, for up to 5 minutes after we read them. We delete them when you sign in again or sign out.'
+      )
+
+      const realGet = config.get.bind(config)
+      vi.spyOn(config, 'get').mockImplementation((key) =>
+        key === 'userPermissions.cacheSeconds' ? 600 : realGet(key)
+      )
+      const { $: changed } = await load('/privacy')
+
+      expect(normalise(changed('main').text())).toContain(
+        'for up to 10 minutes after we read them'
+      )
+    })
+
     test('Should send people to Defra’s charter for the data protection officer and their rights, including complaining to the Information Commissioner', async () => {
       const { $ } = await load('/privacy')
       const charter =

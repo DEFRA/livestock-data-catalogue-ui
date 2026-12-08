@@ -3,6 +3,7 @@ import { formatDuration } from '#/server/common/helpers/format-duration.js'
 import { buildMailtoLink } from '#/server/common/helpers/mailto-link.js'
 
 const subjectPrefix = 'Livestock Data Catalogue'
+const millisecondsInSecond = 1000
 
 // Open to everyone, but someone who is signed in still sees the Sign out link
 const openToEveryone = { auth: { mode: 'try' } }
@@ -58,6 +59,9 @@ export const privacyController = {
       sessionKeptFor: formatDuration(config.get('session.cache.ttl')),
       absoluteTime: formatDuration(config.get('session.absoluteTtl')),
       signInStateTime: formatDuration(config.get('auth.stateTtl')),
+      permissionsTime: formatDuration(
+        config.get('userPermissions.cacheSeconds') * millisecondsInSecond
+      ),
       ...feedbackContact('privacy')
     })
   }
