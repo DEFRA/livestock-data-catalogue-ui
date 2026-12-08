@@ -5,6 +5,7 @@ const mockCreateAll = vi.hoisted(() => vi.fn())
 vi.mock('govuk-frontend', () => ({
   createAll: mockCreateAll,
   Button: 'Button',
+  CharacterCount: 'CharacterCount',
   Checkboxes: 'Checkboxes',
   ErrorSummary: 'ErrorSummary',
   Radios: 'Radios',
@@ -23,6 +24,7 @@ describe('#application (the browser script)', () => {
   test('Should start the GOV.UK Frontend components the pages use, and no others', () => {
     expect(startedComponents).toEqual([
       'Button',
+      'CharacterCount',
       'Checkboxes',
       'ErrorSummary',
       'Radios',

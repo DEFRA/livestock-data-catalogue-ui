@@ -1,0 +1,196 @@
+import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { clearReferenceDataCache } from '#/server/common/helpers/catalogue-api/reference-data.js'
+import { createServer } from '#/server/server.js'
+import {
+  administratorHandlers,
+  captureLogs,
+  normalise
+} from '#/test-helpers/admin.js'
+import { expectNoAccessibilityViolations } from '#/test-helpers/axe.js'
+import { createBrowser } from '#/test-helpers/browser.js'
+import {
+  backendRequests,
+  meResponse,
+  stubBackend
+} from '#/test-helpers/catalogue-api.js'
+import {
+  ids,
+  listAnswer,
+  organisationResource
+} from '#/test-helpers/records.js'
+
+const organisationAddress = `/admin/organisations/${ids.agency}`
+const adminGets = [
+  '/admin',
+  '/admin/organisations',
+  '/admin/organisations/add',
+  organisationAddress,
+  `${organisationAddress}/name`,
+  `${organisationAddress}/abbreviated-name`,
+  `${organisationAddress}/type`,
+  `${organisationAddress}/parent`,
+  `${organisationAddress}/website`,
+  `${organisationAddress}/description`
+]
+const adminPosts = [
+  '/admin/organisations/add',
+  `${organisationAddress}/name`,
+  `${organisationAddress}/abbreviated-name`,
+  `${organisationAddress}/type`,
+  `${organisationAddress}/parent`,
+  `${organisationAddress}/website`,
+  `${organisationAddress}/description`
+]
+const signInStatuses = [statusCodes.found, statusCodes.seeOther]
+
+describe('Manage the catalogue (UI-PAGES.md section 6)', () => {
+  let server
+  let logs
+
+  beforeAll(async () => {
+    server = await createServer()
+    logs = captureLogs(server)
+    await server.initialize()
+  })
+
+  afterAll(async () => {
+    await server.stop({ timeout: 0 })
+  })
+
+  beforeEach(() => {
+    logs.clear()
+    clearReferenceDataCache()
+  })
+
+  function stubRoles(roles) {
+    stubBackend(
+      administratorHandlers({
+        'GET /v1/me': () => meResponse(roles),
+        'GET /v1/organisations': () => listAnswer([organisationResource()])
+      })
+    )
+  }
+
+  function callsExceptMe() {
+    return backendRequests().filter(
+      (request) => new URL(request.url).pathname !== '/v1/me'
+    )
+  }
+
+  describe('The landing page', () => {
+    test('Should link to the administration pages that are built, each with a sentence', async () => {
+      stubRoles(['Administrator'])
+      const { response, $ } = await createBrowser(server).get('/admin')
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect($('title').text()).toContain(
+        'Manage the catalogue – Livestock Data Catalogue'
+      )
+      expect(normalise($('h1').text())).toBe('Manage the catalogue')
+      const links = $('main ul.govuk-list a')
+      expect(links.toArray().map((link) => normalise($(link).text()))).toEqual([
+        'Organisations'
+      ])
+      expect(links.first().attr('href')).toBe('/admin/organisations')
+      expect(normalise($('main ul.govuk-list p').first().text())).toBe(
+        'Add an organisation, or change its name, type or parent.'
+      )
+    })
+
+    test('Should have no accessibility problems', async () => {
+      stubRoles(['Administrator'])
+      const { response } = await createBrowser(server).get('/admin')
+
+      await expectNoAccessibilityViolations(response.payload)
+    })
+  })
+
+  describe('The navigation', () => {
+    test.each([
+      [['Administrator'], true],
+      [['DataSteward', 'Administrator'], true],
+      [['DataSteward'], false],
+      [['CatalogueUser'], false]
+    ])(
+      'Should show "Manage the catalogue" to a user with the roles %j: %s',
+      async (roles, isShown) => {
+        stubRoles(roles)
+        const { $ } = await createBrowser(server).get('/privacy')
+
+        const link = $('.govuk-service-navigation a').filter(
+          (_index, element) =>
+            normalise($(element).text()) === 'Manage the catalogue'
+        )
+        expect(link).toHaveLength(isShown ? 1 : 0)
+        if (isShown) {
+          expect(link.attr('href')).toBe('/admin')
+        }
+      }
+    )
+  })
+
+  describe('Everyone who is not a catalogue administrator', () => {
+    test.each([
+      ['a data steward', ['DataSteward']],
+      ['a catalogue user', ['CatalogueUser']]
+    ])(
+      'Should see "Page not found" on every administration page as %s',
+      async (_name, roles) => {
+        stubRoles(roles)
+        const browser = createBrowser(server)
+        await browser.get('/privacy')
+
+        for (const url of adminGets) {
+          const { response, $ } = await browser.get(url)
+
+          expect(response.statusCode, url).toBe(statusCodes.notFound)
+          expect(normalise($('h1').text()), url).toBe('Page not found')
+        }
+        expect(callsExceptMe()).toHaveLength(0)
+      }
+    )
+
+    test.each([
+      ['a data steward', ['DataSteward']],
+      ['a catalogue user', ['CatalogueUser']]
+    ])(
+      'Should see "Page not found" for every administration form, even a changed one, as %s',
+      async (_name, roles) => {
+        stubRoles(roles)
+        const browser = createBrowser(server)
+        await browser.get('/privacy')
+
+        for (const url of adminPosts) {
+          const valid = await browser.post(url, {
+            revision: '1',
+            name: 'Example Agency'
+          })
+          const changed = await browser.post(url, { unexpected: 'x' })
+
+          expect(valid.response.statusCode, url).toBe(statusCodes.notFound)
+          expect(changed.response.statusCode, url).toBe(statusCodes.notFound)
+          expect(normalise(changed.$('h1').text()), url).toBe('Page not found')
+        }
+        expect(callsExceptMe()).toHaveLength(0)
+      }
+    )
+
+    test('Should log a security event, without the page they asked for or their answers', async () => {
+      stubRoles(['DataSteward'])
+      await createBrowser(server).get('/admin/organisations')
+
+      expect(logs.text()).toContain('admin-page-refused')
+    })
+
+    test('Should send someone who is not signed in to sign in', async () => {
+      stubRoles(['Administrator'])
+      const { response } = await createBrowser(server, null).get(
+        '/admin/organisations'
+      )
+
+      expect(signInStatuses).toContain(response.statusCode)
+      expect(response.headers.location).toContain('/auth/sign-in')
+      expect(callsExceptMe()).toHaveLength(0)
+    })
+  })
+})

@@ -10,6 +10,8 @@ import {
   dataAssetListDocument,
   errorDocument,
   listDocument,
+  organisationDocument,
+  organisationListDocument,
   referenceListDocument,
   signedInUserDocument
 } from './response-schemas.js'
@@ -492,5 +494,76 @@ describe('#checkAgainst', () => {
     expect(checkAgainst(signedInUserDocument, 'text').problems).toEqual([
       'body: object.base'
     ])
+  })
+})
+
+describe('#organisationDocument and #organisationListDocument', () => {
+  function organisation() {
+    return structuredClone(example('/v1/organisations').data[0])
+  }
+
+  test("Should accept the contract's examples", () => {
+    expect(
+      checkAgainst(organisationListDocument, example('/v1/organisations'))
+        .isValid
+    ).toBe(true)
+    expect(
+      checkAgainst(organisationDocument, { data: organisation() }).isValid
+    ).toBe(true)
+  })
+
+  test('Should accept an organisation with no parent, abbreviated name, description or website', () => {
+    const resource = organisation()
+    resource.relationships.parentOrganisation.data = null
+    delete resource.relationships.parentOrganisation
+    delete resource.attributes.abbreviatedName
+    delete resource.attributes.description
+    delete resource.attributes.websiteReference
+
+    expect(checkAgainst(organisationDocument, { data: resource }).isValid).toBe(
+      true
+    )
+  })
+
+  test.each([
+    ['another type', (resource) => (resource.type = 'people')],
+    ['an ID that is not a GUID', (resource) => (resource.id = 'ea')],
+    ['no name', (resource) => delete resource.attributes.name],
+    [
+      'a name of more than 200 characters',
+      (resource) => (resource.attributes.name = 'n'.repeat(201))
+    ],
+    [
+      'a description of more than 2,000 characters',
+      (resource) => (resource.attributes.description = 'd'.repeat(2001))
+    ],
+    [
+      'a website of more than 2,048 characters',
+      (resource) => (resource.attributes.websiteReference = 'w'.repeat(2049))
+    ],
+    ['no type', (resource) => delete resource.relationships.organisationType],
+    [
+      'a type with no code',
+      (resource) => (resource.relationships.organisationType.data.id = '')
+    ],
+    [
+      'a parent that is not an organisation',
+      (resource) =>
+        (resource.relationships.parentOrganisation.data.type = 'people')
+    ]
+  ])('Should refuse an organisation with %s', (_name, change) => {
+    const resource = organisation()
+    change(resource)
+
+    expect(checkAgainst(organisationDocument, { data: resource }).isValid).toBe(
+      false
+    )
+  })
+
+  test('Should refuse a list with no page counts', () => {
+    const body = example('/v1/organisations')
+    delete body.meta.page
+
+    expect(checkAgainst(organisationListDocument, body).isValid).toBe(false)
   })
 })

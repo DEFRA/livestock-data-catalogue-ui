@@ -673,6 +673,50 @@ To test a catalogue page, stub the backend with `stubBackend(catalogueHandlers({
 `test-helpers/catalogue-stubs.js`: it answers every list a catalogue page reads from the pinned contract's examples, and
 a test changes only what it cares about. `expectNoAccessibilityViolations` (axe) checks every page state.
 
+## Administration pages
+
+For catalogue administrators only (UI-PAGES.md section 6). "Manage the catalogue" in the navigation, and `/admin`, lead to
+them. A data steward or a catalogue user sees "Page not found" on every one, for GET and POST, and a security event is
+logged (the API refuses them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). A link on `/admin` is
+added by the pull request that builds its page.
+
+| Page                 | Address                                            | Plan item | What it does                                                                                   |
+| -------------------- | -------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| Manage the catalogue | `/admin`                                           | U11       | Links to the administration pages                                                              |
+| Organisations        | `/admin/organisations`                             | U11       | Every organisation by name, 10 to a page                                                       |
+| Add                  | `/admin/organisations/add`                         | U11       | One page for every question                                                                    |
+| An organisation      | `/admin/organisations/{organisationId}`            | U11       | A summary list with a Change link for each answer                                              |
+| Change an answer     | `/admin/organisations/{organisationId}/{question}` | U11       | One question page each: `name`, `abbreviated-name`, `type`, `parent`, `website`, `description` |
+
+Code: `src/server/routes/admin/`. What the administration routes share is in `admin-route.js` (`adminOptions`: the
+administrator check, which runs before anything in the request is checked, the address's checks, and for a form the form
+checks), `admin-form.js` (checking the answers with the page's own words), `admin-message.js` (the success message for
+the next page) and `admin-pages.js` (the 10-to-a-page lists). The organisation pages are in `organisations/`: the
+questions, their words and their checks are in `organisation-fields.js`.
+
+- **Forms.** Every POST has the CSRF token. The payload is checked against an allow-list of the page's own fields, each
+  text, at most 16 KB in all: anything else (a field the page doesn't have, a field sent twice, a changed form) is the
+  problem page with status 400, is logged as a security event, and sends nothing to the API. Then each answer is checked
+  with Joi, trimmed, against the length, and for a choice against the list the page offered (the organisation types from
+  the reference list, and every organisation, read to the end of its pages). Every problem is found at once and shown
+  with the GOV.UK error pattern, status 400 and the answers kept. The API checks everything again, and its field errors
+  show on the same fields (`formErrorsFrom`); a code the page didn't expect is the problem page.
+- **Changing an organisation.** The page's hidden `revision` field holds the ETag the page was opened at, and the save
+  sends it as `If-Match`. On a 412 the page is shown again with the user's answer kept and the new revision: a field
+  whose saved value differs says what it is now ("Someone else changed this to … Check your answer, then save it
+  again"), and the summary links to it, or to the first field when none differs. A blank optional answer is sent as
+  `null`, which removes it.
+- **After a save** the cached organisation names are dropped (`dropRecordNames`), so the change shows at once on this
+  instance (others within 5 minutes), the success message is kept in the user's server-side session for the next page
+  only (never in an address), and the user is redirected with a 303.
+- **Websites.** The same rule as the API's: an `https` or `http` address with an ASCII host and no spaces or user name. A
+  test compares it with the pinned contract. Only `https` addresses are shown as links (UD19).
+- **Tables.** The organisation list is a plain GOV.UK table with 4 short columns and no custom styles. Check it at 320 px
+  by hand, because jsdom has no layout (see the designer's review, UI-DESIGN-REVIEW.md).
+- **Testing.** `createBrowser(server)` in `test-helpers/browser.js` keeps the session and CSRF cookies between requests, as
+  a browser does (`get`, `post` and `submit`), and `administratorHandlers` in `test-helpers/admin.js` stubs the backend
+  for a signed-in administrator. `captureLogs` records what a server logs, so a test can check no answer is in it.
+
 ## Local Development
 
 ### Setup

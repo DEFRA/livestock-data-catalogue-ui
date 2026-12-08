@@ -1,0 +1,15 @@
+{#
+  The success message of the last save (UI-PAGES.md section 1): a GOV.UK
+  notification banner with its default title, "Success", straight before the
+  page's heading. The message is plain text, shown escaped.
+#}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
+
+{% macro appAdminMessage(message) -%}
+  {%- if message -%}
+    {{ govukNotificationBanner({
+      type: "success",
+      text: message
+    }) }}
+  {%- endif -%}
+{%- endmacro %}

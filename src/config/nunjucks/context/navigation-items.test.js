@@ -26,10 +26,10 @@ describe('#navigationItems', () => {
     }
   })
 
-  test('Should have turned on the Data assets link, now the search page is built, and no link to a page that is not', () => {
+  test('Should have turned on the links to the pages that are built, and no link to a page that is not', () => {
     expect(
       navigationItems.filter(({ isBuilt }) => isBuilt).map(({ text }) => text)
-    ).toEqual(['Data assets'])
+    ).toEqual(['Data assets', 'Manage the catalogue'])
   })
 
   test('Should link only to addresses with no parameters, in lower case', () => {

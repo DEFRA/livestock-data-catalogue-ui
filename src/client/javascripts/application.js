@@ -1,6 +1,7 @@
 import {
   createAll,
   Button,
+  CharacterCount,
   Checkboxes,
   ErrorSummary,
   Radios,
@@ -8,6 +9,7 @@ import {
 } from 'govuk-frontend'
 
 createAll(Button)
+createAll(CharacterCount)
 createAll(Checkboxes)
 createAll(ErrorSummary)
 createAll(Radios)
