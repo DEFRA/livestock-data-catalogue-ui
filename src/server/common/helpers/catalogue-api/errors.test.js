@@ -24,8 +24,7 @@ describe('#errorTable', () => {
   test('Should not have a meaning for a code the backend no longer sends, except the ones the UI plans for', () => {
     const planned = new Set([
       'DATA_CUSTODIAN_RECOMMENDED',
-      'PERSON_NOT_REGISTERED',
-      'invalid_token'
+      'PERSON_NOT_REGISTERED'
     ])
     const contractCodes = errorCodesInContract()
 
@@ -97,6 +96,12 @@ describe('#classify', () => {
   test('Should sign in again for a 401, whatever the body says', () => {
     expect(classify(401, [])).toBe(errorKinds.signIn)
     expect(classify(401, errors('FORBIDDEN'))).toBe(errorKinds.signIn)
+  })
+
+  test('Should sign in again for a 401 because of its status, as the API sends no code with it, and not know an invalid_token code', () => {
+    expect(Object.hasOwn(errorTable, 'invalid_token')).toBe(false)
+    expect(classify(401, [])).toBe(errorKinds.signIn)
+    expect(classify(400, errors('invalid_token'))).toBe(errorKinds.problem)
   })
 
   test('Should treat a 429 and a failure with no code by what they are', () => {

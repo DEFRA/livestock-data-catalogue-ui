@@ -9,6 +9,10 @@ import Joi from 'joi'
 
 const maxCodeLength = 64
 const maxListLength = 1000
+// A name is at most 200 characters (the data model's rule for names)
+const maxNameLength = 200
+// A JSON pointer or a meta member in an error
+const maxPointerLength = 1000
 const maxRoles = 10
 // A failed check names this many members at most, so a large bad answer can't
 // fill the log
@@ -89,7 +93,7 @@ export const referenceListDocument = Joi.object({
       resource.keys({
         id: Joi.string().pattern(referenceCodePattern).required(),
         attributes: Joi.object({
-          name: Joi.string().min(1).max(maxListLength).required()
+          name: Joi.string().min(1).max(maxNameLength).required()
         })
           .unknown(true)
           .required()
@@ -110,11 +114,11 @@ export const errorDocument = Joi.object({
         status: Joi.string().pattern(/^[45]\d{2}$/),
         code: Joi.string().pattern(errorCodePattern).max(maxCodeLength),
         source: Joi.object({
-          pointer: Joi.string().max(maxListLength),
+          pointer: Joi.string().max(maxPointerLength),
           parameter: Joi.string().max(maxCodeLength)
         }).unknown(true),
         meta: Joi.object({
-          member: Joi.string().max(maxListLength),
+          member: Joi.string().max(maxPointerLength),
           dataAssetIdentifiers: Joi.array()
             .items(Joi.string().pattern(dataAssetIdentifierPattern))
             .max(maxListLength),

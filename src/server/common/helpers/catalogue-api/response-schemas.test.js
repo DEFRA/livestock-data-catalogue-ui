@@ -97,6 +97,16 @@ describe('#referenceListDocument', () => {
     expect(checkAgainst(referenceListDocument, body).isValid).toBe(false)
   })
 
+  test('Should accept a name of 200 characters and refuse one of 201', () => {
+    const body = example('/v1/domains')
+
+    body.data[0].attributes.name = 'a'.repeat(200)
+    expect(checkAgainst(referenceListDocument, body).isValid).toBe(true)
+
+    body.data[0].attributes.name = 'a'.repeat(201)
+    expect(checkAgainst(referenceListDocument, body).isValid).toBe(false)
+  })
+
   test('Should refuse a code with characters a code never has', () => {
     const body = example('/v1/domains')
     body.data[0].id = '../etc'

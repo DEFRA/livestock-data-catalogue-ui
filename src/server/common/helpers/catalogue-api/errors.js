@@ -120,8 +120,7 @@ const otherCodes = {
   // mistaken for a directory outage
   UNEXPECTED: unavailable,
   DIRECTORY_UNAVAILABLE: unavailable,
-  TOO_MANY_REQUESTS: errorKinds.tooManyRequests,
-  invalid_token: errorKinds.signIn
+  TOO_MANY_REQUESTS: errorKinds.tooManyRequests
 }
 
 // Publication checks (UI-PAGES.md section 3.3)
