@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import convictFormatWithValidator from 'convict-format-with-validator'
 
 import {
+  findBackendApiProblems,
   findEnvironmentProblems,
   findTimeLimitProblems,
   maxSessionAbsoluteTtlMs
@@ -17,6 +18,10 @@ const oneSecondMs = 1000
 const tenMinutesMs = 600000
 const oneWeekMs = 604800000
 const minimumCookiePasswordLength = 32
+const fiveSeconds = 5000
+const oneMinuteMs = 60000
+const fiveMinutesSeconds = 300
+const oneHourSeconds = 3600
 
 // The service's own name, used for its Redis key prefix and cookie name
 const serviceName = 'livestock-data-catalogue-ui'
@@ -53,6 +58,21 @@ function wholeSecondsFormat(value) {
     throw new Error(
       'must be a whole number of seconds above 0, written in milliseconds'
     )
+  }
+}
+
+/**
+ * A convict format for a whole number in a range, so a setting can never be
+ * zero, negative, a fraction or so large it switches a protection off.
+ * @param {number} minimum
+ * @param {number} maximum
+ * @returns {(value: unknown) => void}
+ */
+function wholeNumberBetween(minimum, maximum) {
+  return (value) => {
+    if (!Number.isInteger(value) || value < minimum || value > maximum) {
+      throw new Error(`must be a whole number from ${minimum} to ${maximum}`)
+    }
   }
 }
 
@@ -181,6 +201,37 @@ export const config = convict({
     nullable: true,
     default: null,
     env: 'HTTP_PROXY'
+  },
+  backendApi: {
+    url: {
+      doc: "The catalogue backend's address. Whenever ENVIRONMENT isn't local it must be the backend's CDP address, https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud, so a changed setting can't send users' tokens anywhere else. Required in production",
+      format: 'url',
+      nullable: true,
+      default: isProduction ? null : 'http://localhost:3001',
+      env: 'BACKEND_API_URL'
+    },
+    timeout: {
+      doc: 'How long to wait for each call to the backend, in milliseconds. A call that takes longer is stopped',
+      format: wholeNumberBetween(1, oneMinuteMs),
+      default: fiveSeconds,
+      env: 'BACKEND_API_TIMEOUT_MILLISECONDS'
+    }
+  },
+  referenceData: {
+    cacheSeconds: {
+      doc: "How long the reference lists stay in each instance's memory, shared by every user, in seconds. The backend allows 5 minutes (Cache-Control: public, max-age=300), and a list's own Cache-Control can only shorten this",
+      format: wholeNumberBetween(1, oneHourSeconds),
+      default: fiveMinutesSeconds,
+      env: 'REFERENCE_DATA_CACHE_SECONDS'
+    }
+  },
+  userPermissions: {
+    cacheSeconds: {
+      doc: "How long a user's catalogue roles, read from the backend, stay in their server-side session, in seconds. A role taken away shows in the navigation after this long, and the backend checks every request again",
+      format: wholeNumberBetween(1, oneHourSeconds),
+      default: fiveMinutesSeconds,
+      env: 'USER_PERMISSIONS_CACHE_SECONDS'
+    }
   },
   isSecureContextEnabled: {
     doc: 'Enable Secure Context',
@@ -397,6 +448,7 @@ function findProductionProblems(appConfig) {
     ENTRA_API_CLIENT_ID: authConfig.apiClientId,
     APP_BASE_URL: authConfig.externalBaseUrl,
     SESSION_COOKIE_PASSWORD: appConfig.get('session.cookie.password'),
+    BACKEND_API_URL: appConfig.get('backendApi.url'),
     FEEDBACK_EMAIL: appConfig.get('feedbackEmail')
   }
 
@@ -434,10 +486,14 @@ function findProductionProblems(appConfig) {
   return problems
 }
 
+// A set, because a setting can fail more than one check with the same wording
 const startUpProblems = [
-  ...findEnvironmentProblems(config),
-  ...findTimeLimitProblems(config),
-  ...(config.get('isProduction') ? findProductionProblems(config) : [])
+  ...new Set([
+    ...findEnvironmentProblems(config),
+    ...findBackendApiProblems(config),
+    ...findTimeLimitProblems(config),
+    ...(config.get('isProduction') ? findProductionProblems(config) : [])
+  ])
 ]
 if (startUpProblems.length > 0) {
   const scope = config.get('isProduction') ? ' for production' : ''

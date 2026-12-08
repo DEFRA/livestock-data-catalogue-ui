@@ -165,6 +165,10 @@ reached by its address.
 | `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number of seconds above 0, and at most 21 hours, so it can't be turned off or lengthened | 21 hours                                             | No            |
 | `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. A whole number of seconds above 0, and at most 1 hour        | 10 minutes                                           | No            |
 | `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                                                       | `feedback@example.gov.uk` (a placeholder) locally    | In production |
+| `BACKEND_API_URL`                     | The catalogue backend's address. Outside `local` it must be the backend's CDP address, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`                   | `http://localhost:3001` locally, none in production  | In production |
+| `BACKEND_API_TIMEOUT_MILLISECONDS`    | How long to wait for each call to the backend, in milliseconds, from 1 to 60000                                                                                                       | 5000                                                 | No            |
+| `REFERENCE_DATA_CACHE_SECONDS`        | How long the reference lists stay in each instance's memory, in seconds, from 1 to 3600                                                                                               | 300                                                  | No            |
+| `USER_PERMISSIONS_CACHE_SECONDS`      | How long a user's catalogue roles stay in their server-side session, in seconds, from 1 to 3600                                                                                       | 300                                                  | No            |
 | `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                                                                    | None. The dev scripts and `compose.yml` set `local`  | Always        |
 
 Whenever `ENVIRONMENT` isn't exactly `local` (every CDP environment), the service also refuses to start unless
@@ -174,18 +178,25 @@ or weaken the redaction of headers. In production the logs always remove the `au
 request headers (a referer can hold the address of the page before, with its search words) and the response headers. The
 errors name the variables, never their values.
 In production (`NODE_ENV=production`, which includes every CDP environment) the service refuses to start if
-`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD` or
-`FEEDBACK_EMAIL` is missing, if `FEEDBACK_EMAIL` is the placeholder `feedback@example.gov.uk`, if `APP_BASE_URL`
+`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD`,
+`BACKEND_API_URL` or `FEEDBACK_EMAIL` is missing, if `FEEDBACK_EMAIL` is the placeholder `feedback@example.gov.uk`, if `APP_BASE_URL`
 doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOKIE_SECURE` or
 `ENTRA_STATE_COOKIE_SECURE` is `false`. The error names the variables but never prints their values.
+
+Whenever `ENVIRONMENT` isn't exactly `local`, the service also refuses to start unless `BACKEND_API_URL` is exactly
+the backend's CDP address for that environment, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`
+(CDP's pattern for one service calling another; a trailing slash or capital letters are fine, a port, path, query or
+credentials are not), and unless `ENVIRONMENT` is made of lower case letters, numbers and hyphens. A changed setting
+can't send users' access tokens to another host.
 
 [.env.example](./.env.example) lists the variables for local use.
 
 ### CDP configuration
 
-- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL` and `FEEDBACK_EMAIL` for each environment in the CDP Portal
+- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `BACKEND_API_URL` and `FEEDBACK_EMAIL` for each environment in the CDP Portal
   (`cdp-app-config`). They aren't secrets. For dev, `APP_BASE_URL` is
-  `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox, never a
+  `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud` and `BACKEND_API_URL` is
+  `https://livestock-data-catalogue-backend.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox, never a
   personal address, and is never committed: the code and tests use only the placeholder `feedback@example.gov.uk`.
 - CDP sets `ENVIRONMENT` itself (for example `dev`), so don't set it in `cdp-app-config`. In a CDP environment the
   service then needs `NODE_ENV=production`, ECS logs, logging on, and no `LOG_REDACT`: don't override them.
@@ -241,7 +252,7 @@ example `/cookies` and `/auth/signed-out`) work, but in `npm run dev` their styl
 Vite development server's asset route also needs sign-in.
 
 `docker compose up` runs this service with `NODE_ENV=production`, so it won't start without real Entra ID values, an
-`https://` `APP_BASE_URL`, a `SESSION_COOKIE_PASSWORD` and secure cookies.
+`https://` `APP_BASE_URL`, a `BACKEND_API_URL`, a `SESSION_COOKIE_PASSWORD` and secure cookies.
 
 ### Personal data
 

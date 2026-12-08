@@ -236,7 +236,9 @@ describe('#loggerOptions', () => {
         APP_BASE_URL: 'https://livestock-data-catalogue-ui.example',
         SESSION_COOKIE_PASSWORD:
           'fake-cookie-password-that-is-32-characters-plus',
-        FEEDBACK_EMAIL: 'team-mailbox@example.gov.uk'
+        FEEDBACK_EMAIL: 'team-mailbox@example.gov.uk',
+        BACKEND_API_URL:
+          'https://livestock-data-catalogue-backend.dev.cdp-int.defra.cloud'
       })
 
       const entry = logOnce(loggerOptions, {
