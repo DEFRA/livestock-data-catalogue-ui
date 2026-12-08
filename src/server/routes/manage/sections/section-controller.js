@@ -71,13 +71,16 @@ export function sectionController(section) {
     options: dataAssetOptions(),
     async handler(request, h) {
       const { identifier } = request.params
-      const [{ body }, names, extra] = await Promise.all([
-        readDataAsset(request, spec, identifier),
+      // The data asset first, and who may see it, so what the section also
+      // reads (the names, the people, the publication checks) is never read for
+      // someone who doesn't manage it
+      const { body } = await readDataAsset(request, spec, identifier)
+      assertCanManage(request, body)
+
+      const [names, extra] = await Promise.all([
         loadNames(request.catalogueApi, spec.listNames),
         spec.loadMore?.(request.catalogueApi, identifier)
       ])
-      assertCanManage(request, body)
-
       return h.view(
         template,
         buildPage({
