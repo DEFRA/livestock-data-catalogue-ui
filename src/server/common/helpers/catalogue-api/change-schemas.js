@@ -65,6 +65,22 @@ export const removedFromDataAssetDocument = Joi.object({
 }).unknown(true)
 
 /**
+ * The answer to publishing a data asset (POST
+ * /v1/data-assets/{identifier}/publications): the change history entry that
+ * records it, with `meta.returnedToDraft`. The UI reads the entry's ID, for the
+ * log, and nothing else.
+ */
+export const publishedDocument = Joi.object({
+  data: resource
+    .keys({
+      type: Joi.string().valid('dataAssetChanges').required(),
+      id: uuid.required()
+    })
+    .required(),
+  meta: returnedToDraftMeta
+}).unknown(true)
+
+/**
  * A data service the API has just added (POST /v1/data-services): its ID,
  * which a distribution is linked to it by, and its title.
  */

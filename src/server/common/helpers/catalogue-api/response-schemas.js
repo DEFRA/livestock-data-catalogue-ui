@@ -38,6 +38,7 @@ export {
   governanceChangedDocument,
   informationAssetDocument,
   keywordDocument,
+  publishedDocument,
   relationshipChangedDocument,
   removedFromDataAssetDocument
 } from './change-schemas.js'
