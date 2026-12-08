@@ -11,6 +11,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 const fourHoursMs = 14400000
 // WCAG 2.2.1 only allows a limit that can't be extended when it is over 20 hours
 const twentyOneHoursMs = 75600000
+const tenMinutesMs = 600000
 const oneWeekMs = 604800000
 const minimumCookiePasswordLength = 32
 
@@ -44,9 +45,11 @@ function scopeNameFormat(value) {
   }
 }
 
-function positiveIntegerFormat(value) {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new Error('must be a whole number of milliseconds above 0')
+function wholeSecondsFormat(value) {
+  if (!Number.isInteger(value) || value <= 0 || value % 1000 !== 0) {
+    throw new Error(
+      'must be a whole number of seconds above 0, written in milliseconds'
+    )
   }
 }
 
@@ -180,7 +183,7 @@ export const config = convict({
   session: {
     absoluteTtl: {
       doc: 'How long a session lasts after sign-in, in milliseconds, however active the user is. Then the user must sign in again. 21 hours by default. Redis never keeps a session past it',
-      format: positiveIntegerFormat,
+      format: wholeSecondsFormat,
       default: twentyOneHoursMs,
       env: 'SESSION_ABSOLUTE_TTL'
     },
@@ -340,6 +343,12 @@ export const config = convict({
       format: String,
       default: 'api://AzureADTokenExchange',
       env: 'ENTRA_FEDERATED_CREDENTIAL_AUDIENCE'
+    },
+    stateTtl: {
+      doc: 'How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. Anyone can create it without signing in, so it is short. 10 minutes by default',
+      format: wholeSecondsFormat,
+      default: tenMinutesMs,
+      env: 'SIGN_IN_STATE_TTL'
     },
     stateCookie: {
       isSecure: {

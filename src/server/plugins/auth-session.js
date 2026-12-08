@@ -27,6 +27,15 @@ export const authSession = {
       })
       server.decorate('server', 'userSessionCache', userSessionCache)
 
+      // The page the user asked for while they sign in. Anyone can create it
+      // without an account, so it lives for minutes, not hours
+      const signInStateCache = server.cache({
+        cache: sessionConfig.cache.name,
+        segment: 'sign-in-state',
+        expiresIn: config.get('auth.stateTtl')
+      })
+      server.decorate('server', 'signInStateCache', signInStateCache)
+
       server.auth.strategy('session', 'cookie', {
         cookie: {
           name: config.get('auth.sessionCookieName'),

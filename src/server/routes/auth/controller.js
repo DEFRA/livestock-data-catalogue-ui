@@ -7,6 +7,10 @@ import { authPaths } from '#/server/common/constants/auth-paths.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { entraDiscoveryUri } from '#/server/common/helpers/auth/entra.js'
 import { safeReturnPath } from '#/server/common/helpers/auth/return-path.js'
+import {
+  keepReturnPath,
+  takeReturnPath
+} from '#/server/common/helpers/auth/sign-in-state.js'
 import { signOutRedirectUrl } from '#/server/common/helpers/auth/sign-out-redirect.js'
 import {
   createUserSession,
@@ -18,7 +22,6 @@ import {
 } from '#/server/common/helpers/auth/session-limits.js'
 
 const authConfig = config.get('auth')
-const returnPathKey = 'authReturnPath'
 const maxReturnPathLength = 2000
 
 // Entra ID sends back a few short parameters: code, state and session_state,
@@ -79,7 +82,7 @@ export const signInController = {
     // A cookie for a session that no longer works has already been cleared by
     // the session strategy (clearInvalid); any server copy has been dropped
     // by validation or expires after its TTL
-    request.yar.set(returnPathKey, returnPath)
+    await keepReturnPath(request, returnPath)
     return request.login(h)
   }
 }
@@ -118,8 +121,8 @@ export const callbackFormPostController = {
 
 export const signedInController = {
   // Needs sign-in (the server default): the session cookie set by the callback
-  handler(request, h) {
-    const returnPath = safeReturnPath(request.yar.get(returnPathKey))
+  async handler(request, h) {
+    const returnPath = safeReturnPath(await takeReturnPath(request))
 
     // Start a new session store after sign in, so a session ID set before it
     // (for example by an attacker) can't be carried into the signed-in session

@@ -339,12 +339,32 @@ describe('#config authentication settings', () => {
       expect(configWithLimit.get('session.absoluteTtl')).toBe(3600000)
     })
 
-    test.each(['0', '-1', '1.5', 'a day', ''])(
+    test.each(['0', '-1', '1.5', '1500', 'a day', ''])(
       'refuses to start with SESSION_ABSOLUTE_TTL set to %j, so the absolute limit can never be turned off',
       async (value) => {
         vi.stubEnv('SESSION_ABSOLUTE_TTL', value)
 
         await expect(loadConfig()).rejects.toThrow('session.absoluteTtl')
+      }
+    )
+
+    test('keeps the state kept before sign-in for 10 minutes by default, and reads the time from SIGN_IN_STATE_TTL', async () => {
+      const config = await loadConfig()
+
+      expect(config.get('auth.stateTtl')).toBe(10 * 60 * 1000)
+
+      vi.stubEnv('SIGN_IN_STATE_TTL', '300000')
+      const configWithTime = await loadConfig()
+
+      expect(configWithTime.get('auth.stateTtl')).toBe(300000)
+    })
+
+    test.each(['0', '-1', '1.5', '1500', 'ten minutes', ''])(
+      'refuses to start with SIGN_IN_STATE_TTL set to %j, so the state can never be kept for ever',
+      async (value) => {
+        vi.stubEnv('SIGN_IN_STATE_TTL', value)
+
+        await expect(loadConfig()).rejects.toThrow('auth.stateTtl')
       }
     )
 

@@ -98,8 +98,10 @@ There is no client secret: the service proves who it is to Entra ID with a short
 
 1. A user who is not signed in asks for a page, for example `/`. They are sent to
    `/auth/sign-in?next=%2F`.
-2. `/auth/sign-in` stores the return path in the session store (yar), if it is a path on this service, and sends the
-   user to Entra ID. The request uses the authorisation code flow with PKCE and asks for these scopes:
+2. `/auth/sign-in` keeps the return path, if it is a path on this service, in its own segment of the session cache for
+   10 minutes (`SIGN_IN_STATE_TTL`), because anyone can start sign in without an account. The session store (yar)
+   holds only a random reference to it. The sign-in state cookie (`hapi-auth-oidc`) also lasts 10 minutes. Then it
+   sends the user to Entra ID. The request uses the authorisation code flow with PKCE and asks for these scopes:
    `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE> openid profile email offline_access user.read`. The API scope is the
    one the backend API's own App Registration exposes, so it is built from `ENTRA_API_CLIENT_ID`, not `ENTRA_CLIENT_ID`.
    It comes first, so the access token is for the backend API. `offline_access` gets a refresh token.
@@ -107,8 +109,8 @@ There is no client secret: the service proves who it is to Entra ID with a short
    the state and PKCE values, exchanges the code for tokens and creates a session under a new random ID. The user's
    details and tokens are stored server-side in Redis, and the browser gets a cookie holding only the session ID.
 4. The browser doesn't send `SameSite=Lax` cookies with Entra ID's cross-site POST, so the callback redirects (303) to
-   `/auth/signed-in`. That route reads the return path, starts a new session store (to prevent session fixation) and
-   sends the user to the page they asked for.
+   `/auth/signed-in`. That route reads the return path once (if it is still there), starts a new session store (to
+   prevent session fixation) and sends the user to the page they asked for, or to `/` if the 10 minutes have passed.
 5. On each request the session is looked up in Redis. If the access token is close to expiry it is refreshed. If the
    refresh fails, the session is deleted and the user has to sign in again. A session also ends 21 hours after sign-in
    (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one with no
@@ -133,25 +135,26 @@ error pages. The footer links to the four support pages on every page, so they m
 
 ### Environment variables
 
-| Name                                  | Purpose                                                                                                                                     | Default                                              | Required      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------- |
-| `ENTRA_TENANT_ID`                     | Entra ID tenant (directory) ID. Used to find Entra ID at `https://login.microsoftonline.com/<tenant>/v2.0/.well-known/openid-configuration` | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_CLIENT_ID`                     | Application (client) ID of this service's own App Registration. The backend checks it as the token's `azp` claim                            | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_API_CLIENT_ID`                 | Application (client) ID of the backend API's App Registration, which exposes the API scope the UI asks for                                  | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_API_SCOPE`                     | Name of the API scope the backend API's App Registration exposes, requested as `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE>`              | `access_as_user`                                     | No            |
-| `APP_BASE_URL`                        | Public address of this service, used for the callback and signed-out addresses. Must use `https://` in production                           | `http://localhost:3000` locally, none in production  | In production |
-| `ENTRA_RESPONSE_MODE`                 | How Entra ID returns the sign-in response: `form_post` or `query`                                                                           | `form_post` in production, `query` locally           | No            |
-| `ENTRA_TOKEN_PROVIDER`                | Where the federated credential token comes from: `web-identity` or `mock`. Production refuses `mock`                                        | `web-identity` in production, `mock` locally         | No            |
-| `ENTRA_FEDERATED_CREDENTIAL_AUDIENCE` | Audience of the AWS STS token. Must match the federated credential                                                                          | `api://AzureADTokenExchange`                         | No            |
-| `ENTRA_STATE_COOKIE_SECURE`           | Only send the sign-in state cookie over HTTPS. Production refuses `false`                                                                   | `true` in production, `false` locally                | No            |
-| `ENTRA_STATE_COOKIE_SAME_SITE`        | SameSite setting of the sign-in state cookie: `None` (needed for `form_post`) or `Lax`                                                      | `None` in production, `Lax` locally                  | No            |
-| `SESSION_COOKIE_PASSWORD`             | Secret that encrypts the session, sign-in and sign-in state cookies. At least 32 characters. Set it as a secret in the CDP Portal           | A development-only value locally, none in production | In production |
-| `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                            | `true` in production, `false` locally                | No            |
-| `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                | 4 hours                                              | No            |
-| `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                      | 4 hours                                              | No            |
-| `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number above 0, so it can't be turned off      | 21 hours                                             | No            |
-| `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address             | `feedback@example.gov.uk` (a placeholder) locally    | In production |
-| `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                          | None. The dev scripts and `compose.yml` set `local`  | Always        |
+| Name                                  | Purpose                                                                                                                                                    | Default                                              | Required      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------- |
+| `ENTRA_TENANT_ID`                     | Entra ID tenant (directory) ID. Used to find Entra ID at `https://login.microsoftonline.com/<tenant>/v2.0/.well-known/openid-configuration`                | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_CLIENT_ID`                     | Application (client) ID of this service's own App Registration. The backend checks it as the token's `azp` claim                                           | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_API_CLIENT_ID`                 | Application (client) ID of the backend API's App Registration, which exposes the API scope the UI asks for                                                 | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_API_SCOPE`                     | Name of the API scope the backend API's App Registration exposes, requested as `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE>`                             | `access_as_user`                                     | No            |
+| `APP_BASE_URL`                        | Public address of this service, used for the callback and signed-out addresses. Must use `https://` in production                                          | `http://localhost:3000` locally, none in production  | In production |
+| `ENTRA_RESPONSE_MODE`                 | How Entra ID returns the sign-in response: `form_post` or `query`                                                                                          | `form_post` in production, `query` locally           | No            |
+| `ENTRA_TOKEN_PROVIDER`                | Where the federated credential token comes from: `web-identity` or `mock`. Production refuses `mock`                                                       | `web-identity` in production, `mock` locally         | No            |
+| `ENTRA_FEDERATED_CREDENTIAL_AUDIENCE` | Audience of the AWS STS token. Must match the federated credential                                                                                         | `api://AzureADTokenExchange`                         | No            |
+| `ENTRA_STATE_COOKIE_SECURE`           | Only send the sign-in state cookie over HTTPS. Production refuses `false`                                                                                  | `true` in production, `false` locally                | No            |
+| `ENTRA_STATE_COOKIE_SAME_SITE`        | SameSite setting of the sign-in state cookie: `None` (needed for `form_post`) or `Lax`                                                                     | `None` in production, `Lax` locally                  | No            |
+| `SESSION_COOKIE_PASSWORD`             | Secret that encrypts the session, sign-in and sign-in state cookies. At least 32 characters. Set it as a secret in the CDP Portal                          | A development-only value locally, none in production | In production |
+| `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                                           | `true` in production, `false` locally                | No            |
+| `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                               | 4 hours                                              | No            |
+| `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                                     | 4 hours                                              | No            |
+| `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number of seconds above 0, so it can't be turned off          | 21 hours                                             | No            |
+| `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. A whole number of seconds above 0 | 10 minutes                                           | No            |
+| `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                            | `feedback@example.gov.uk` (a placeholder) locally    | In production |
+| `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                                         | None. The dev scripts and `compose.yml` set `local`  | Always        |
 
 Whenever `ENVIRONMENT` isn't exactly `local` (every CDP environment), the service also refuses to start unless
 `NODE_ENV` is `production`, `LOG_FORMAT` is `ecs`, `LOG_ENABLED` isn't `false` and `LOG_LEVEL` is `warn`, `info`, `debug`

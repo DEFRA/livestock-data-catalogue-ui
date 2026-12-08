@@ -49,7 +49,8 @@ export const authOidc = {
       password: config.get('session.cookie.password'),
       isHttpOnly: true,
       isSecure: authConfig.stateCookie.isSecure,
-      isSameSite: authConfig.stateCookie.isSameSite
+      isSameSite: authConfig.stateCookie.isSameSite,
+      ttl: authConfig.stateTtl
     }
   }
 }
