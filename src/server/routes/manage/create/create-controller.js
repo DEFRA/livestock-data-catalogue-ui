@@ -1,10 +1,13 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { CatalogueApiError } from '#/server/common/helpers/catalogue-api/errors.js'
 import { dataAssetDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
-import { formField } from '../../admin/admin-form.js'
-import { addRecord, loadNamedRecords } from '../../admin/admin-record.js'
-import { redirectTo } from '../../admin/admin-pages.js'
-import { organisationsPath } from '../../admin/admin-paths.js'
+import { organisationsPath } from '#/server/common/helpers/forms/api-paths.js'
+import { formField } from '#/server/common/helpers/forms/form-checks.js'
+import {
+  addRecord,
+  loadNamedRecords
+} from '#/server/common/helpers/forms/form-records.js'
+import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
 import {
   createAddress,
   manageAddress,

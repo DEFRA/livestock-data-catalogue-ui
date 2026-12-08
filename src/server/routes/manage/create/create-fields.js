@@ -1,4 +1,7 @@
-import { choiceRule, textRule } from '../../admin/admin-form.js'
+import {
+  choiceRule,
+  textRule
+} from '#/server/common/helpers/forms/form-checks.js'
 
 /**
  * The questions on the page that creates a data asset (UI-PAGES.md section

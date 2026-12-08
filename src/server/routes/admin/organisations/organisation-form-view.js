@@ -1,9 +1,12 @@
-import { radiosFieldView, textFieldView } from '../admin-field-view.js'
+import {
+  radiosFieldView,
+  textFieldView
+} from '#/server/common/helpers/forms/field-view.js'
 import { noParent, organisationFields } from './organisation-fields.js'
 
 /**
  * Builds the GOV.UK components of the organisation forms (UI-PAGES.md section
- * 6.2) as parameters, for the `appAdminField` macro to draw. The add page asks
+ * 6.2) as parameters, for the `appFormField` macro to draw. The add page asks
  * every question with its label; a change page asks one, as the page's own
  * heading, with the user's answer kept.
  */

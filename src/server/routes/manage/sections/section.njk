@@ -10,7 +10,7 @@
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
-{% from "partials/admin-message.njk" import appAdminMessage %}
+{% from "partials/success-message.njk" import appSuccessMessage %}
 {% from "partials/summary-value.njk" import appSummaryValue %}
 
 {% block containerStart %}
@@ -24,7 +24,7 @@
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-      {{ appAdminMessage(message) }}
+      {{ appSuccessMessage(message) }}
 
       <span class="govuk-caption-l">{{ caption }}</span>
       <h1 class="govuk-heading-l">{{ heading }}</h1>

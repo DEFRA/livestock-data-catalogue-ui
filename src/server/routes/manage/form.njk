@@ -12,7 +12,7 @@
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
-{% from "partials/admin-field.njk" import appAdminField %}
+{% from "partials/form-field.njk" import appFormField %}
 
 {% block containerStart %}
   {{ super() }}
@@ -47,7 +47,7 @@
         {% endif %}
 
         {% for field in fields %}
-          {{ appAdminField(field) }}
+          {{ appFormField(field) }}
         {% endfor %}
 
         {{ govukButton({

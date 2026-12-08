@@ -11,7 +11,7 @@
 {% from "govuk/components/tag/macro.njk" import govukTag %}
 {% from "govuk/components/task-list/macro.njk" import govukTaskList %}
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
-{% from "partials/admin-message.njk" import appAdminMessage %}
+{% from "partials/success-message.njk" import appSuccessMessage %}
 
 {% block containerStart %}
   {{ super() }}
@@ -24,7 +24,7 @@
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-      {{ appAdminMessage(message) }}
+      {{ appSuccessMessage(message) }}
 
       <span class="govuk-caption-l">Data asset {{ identifier }}</span>
       <h1 class="govuk-heading-l">{{ title }}</h1>

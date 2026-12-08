@@ -2,8 +2,11 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { CatalogueApiError } from '#/server/common/helpers/catalogue-api/errors.js'
 import { formErrorsFrom } from '#/server/common/helpers/catalogue-api/form-errors.js'
 import { personDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
-import { checkForm, formField } from '../admin-form.js'
-import { redirectTo } from '../admin-pages.js'
+import {
+  checkForm,
+  formField
+} from '#/server/common/helpers/forms/form-checks.js'
+import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
 import { adminOptions } from '../admin-route.js'
 import { loadOrganisationChoices } from '../organisations/organisation-choices.js'
 import {

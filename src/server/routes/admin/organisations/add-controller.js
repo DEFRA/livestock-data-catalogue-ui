@@ -1,8 +1,9 @@
 import { dropRecordNames } from '#/server/common/helpers/catalogue-api/record-names.js'
 import { organisationDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
-import { formField } from '../admin-form.js'
+import { formField } from '#/server/common/helpers/forms/form-checks.js'
 import { renderForm } from '../admin-form-page.js'
-import { addRecord, finishSave } from '../admin-record.js'
+import { addRecord } from '#/server/common/helpers/forms/form-records.js'
+import { finishSave } from '../admin-save.js'
 import { adminOptions } from '../admin-route.js'
 import {
   allowListsOf,

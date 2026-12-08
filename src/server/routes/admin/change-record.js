@@ -7,9 +7,14 @@ import {
   recordPath,
   uuidSchema
 } from '#/server/common/helpers/catalogue-api/path-patterns.js'
-import { checkForm, formField, revisionField } from './admin-form.js'
+import {
+  checkForm,
+  formField,
+  revisionField
+} from '#/server/common/helpers/forms/form-checks.js'
 import { renderForm } from './admin-form-page.js'
-import { finishSave, readRecordToChange } from './admin-record.js'
+import { readRecordToChange } from '#/server/common/helpers/forms/form-records.js'
+import { finishSave } from './admin-save.js'
 import { adminOptions } from './admin-route.js'
 import { conflictErrors } from './change-conflict.js'
 

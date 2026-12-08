@@ -4,7 +4,10 @@ import {
 } from '#/server/common/helpers/catalogue-api/json-api.js'
 import { buildMailtoLink } from '#/server/common/helpers/mailto-link.js'
 import { nameNotAvailable } from '../admin-names.js'
-import { listPageTitle, listPagination } from '../admin-pages.js'
+import {
+  listPageTitle,
+  listPagination
+} from '#/server/common/helpers/forms/list-pages.js'
 import { findAddress, peopleAddress } from './people-paths.js'
 
 /**

@@ -711,9 +711,9 @@ added by the pull request that builds its page.
 
 Code: `src/server/routes/admin/`. What the administration routes share is in `admin-route.js` (`adminOptions`: the
 administrator check, which runs before anything in the request is checked, the address's checks, and for a form the form
-checks), `admin-form.js` (checking the answers with the page's own words), `admin-message.js` (the success message for
-the next page), `admin-pages.js` (the 10-to-a-page lists) and `admin-field-view.js` (how a question becomes a GOV.UK
-component, and `form.njk`, the page every add and change form uses). The organisation pages are in `organisations/`: the
+checks), `admin-save.js` (what every save does at the end), `admin-message.js` (the success message for the next page)
+and `admin-form-page.js` (`form.njk`, the page every add and change form uses). The pieces that the manage pages
+share are in `src/server/common/helpers/forms/` (see [Manage pages](#manage-pages)). The organisation pages are in `organisations/`: the
 questions, their words and their checks are in `organisation-fields.js`. The delivery group pages are in
 `delivery-groups/`, built the same way (`delivery-group-fields.js`), and the reference list pages are in
 `reference-lists/` (`reference-list-catalogue.js` says which lists there are and which take new values,
@@ -850,9 +850,14 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   Retired, never red (the interim decision of 8 December 2026, UI-DESIGN-REVIEW.md). This is a different colour for
   Deprecated from the catalogue pages' grey tag, until the designer confirms the colours (UQ8).
 - `form.njk`: the page every manage form uses, with a back link, the error summary, a caption and heading, the
-  questions, the CSRF token and (for a change to a data asset) the revision. The questions are built by the
-  administration forms' helpers (`routes/admin/admin-field-view.js` and `admin-form.js`), which are used by a second
-  area now; they can move to `src/server/common/helpers/forms/` (as the plan's layout has it) when a third needs them.
+  questions, the CSRF token and (for a change to a data asset) the revision. The questions are built by the helpers
+  that the administration forms share (below).
+- `src/server/common/helpers/forms/`: what the administration and the manage forms and lists share. `form-checks.js`
+  checks the answers with the page's own words, `form-records.js` reads a record to change it, reads every record of a
+  list for the choices and adds one, `field-view.js` turns a question into a GOV.UK component (drawn by
+  `partials/form-field.njk`), `list-pages.js` does the 10-to-a-page lists and the redirect, and `api-paths.js` has the API
+  addresses more than one area uses. `partials/success-message.njk` draws the success banner. No manage file imports from
+  `routes/admin/`, and the other way round.
 
 **Your data assets.** A GOV.UK summary card for each data asset (its title links to the overview; Identifier, State, Last
 changed and Next review follow), not the plan's table: the table with the plan's 5 columns measured 571 px wide in a 320

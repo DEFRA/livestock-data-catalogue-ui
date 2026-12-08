@@ -38,7 +38,7 @@ function conflictMessage(saved, savedLabel) {
  * field answered by choosing; text is shown as it is, cut when long
  * @param {string} options.title - the error summary's title, which names the
  * kind of record
- * @returns {import('./admin-form.js').FormErrors & { summaryTitle: string }}
+ * @returns {import('#/server/common/helpers/forms/form-checks.js').FormErrors & { summaryTitle: string }}
  */
 export function conflictErrors({ field, answer, saved, savedLabel, title }) {
   const differs = answer.trim() !== saved

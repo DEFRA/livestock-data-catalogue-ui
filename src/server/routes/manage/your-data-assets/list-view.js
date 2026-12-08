@@ -1,6 +1,9 @@
 import { relatedId } from '#/server/common/helpers/catalogue-api/json-api.js'
 import { formatCalendarDate } from '#/server/common/helpers/format-values.js'
-import { listPageTitle, listPagination } from '../../admin/admin-pages.js'
+import {
+  listPageTitle,
+  listPagination
+} from '#/server/common/helpers/forms/list-pages.js'
 import {
   createAddress,
   manageAddress,

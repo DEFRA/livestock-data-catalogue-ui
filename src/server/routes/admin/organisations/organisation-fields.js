@@ -1,4 +1,8 @@
-import { textRule, choiceRule, webAddressPattern } from '../admin-form.js'
+import {
+  textRule,
+  choiceRule,
+  webAddressPattern
+} from '#/server/common/helpers/forms/form-checks.js'
 
 export { webAddressPattern }
 

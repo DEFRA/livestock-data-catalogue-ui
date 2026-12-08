@@ -2,7 +2,7 @@
  * The addresses of the organisation pages and of their API calls.
  */
 
-export { organisationsPath } from '../admin-paths.js'
+export { organisationsPath } from '#/server/common/helpers/forms/api-paths.js'
 export const organisationsAddress = '/admin/organisations'
 
 /**

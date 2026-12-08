@@ -5,7 +5,7 @@ import {
   listQuerySchema,
   readPageNumber,
   redirectTo
-} from '../../admin/admin-pages.js'
+} from '#/server/common/helpers/forms/list-pages.js'
 import { manageAddress } from '../manage-paths.js'
 import { managerOptions } from '../manage-route.js'
 import { buildListView } from './list-view.js'

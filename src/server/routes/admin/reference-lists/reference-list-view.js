@@ -1,5 +1,8 @@
 import { isHttpsAddress } from '#/server/common/helpers/format-values.js'
-import { formPageOf, textFieldView } from '../admin-field-view.js'
+import {
+  formPageOf,
+  textFieldView
+} from '#/server/common/helpers/forms/field-view.js'
 import {
   listAddress,
   referenceListsAddress

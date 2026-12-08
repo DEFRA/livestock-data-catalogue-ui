@@ -4,7 +4,7 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { buildPagination } from '#/server/common/helpers/pagination.js'
 
 /**
- * What the administration lists share (UI-PAGES.md section 6): 10 to a page,
+ * What the lists of records share (UI-PAGES.md sections 5 and 6): 10 to a page,
  * with GOV.UK pagination, and "(page 1 of 3)" in the page title, on the first
  * page too.
  */
