@@ -306,7 +306,10 @@ describe('Signing in with Microsoft Entra ID', () => {
       const response = await postCallback(server)
 
       expect(response.statusCode).toBe(statusCodes.unauthorized)
-      expect(response.payload).toContain('Unauthorized')
+      expect(response.payload).toContain(
+        'Sorry, there is a problem with the service'
+      )
+      expect(response.payload).not.toContain('Unauthorized')
       expect(response.payload).not.toContain('state mismatch')
       expect(response.payload).not.toContain('abc123')
       expect(setCookieNames(response)).not.toContain(sessionCookieName)

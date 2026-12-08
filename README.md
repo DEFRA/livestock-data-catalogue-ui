@@ -256,6 +256,20 @@ Every page, including error pages, and every redirect sends `Cache-Control: no-s
 (and their names, email addresses and CSRF tokens) in their cache or for the Back button. Files (assets and the
 favicon) and the JSON health check don't send it.
 
+## Error pages
+
+`src/server/plugins/error-pages.js` replaces the framework's errors with the GOV.UK patterns, built from
+`src/server/routes/error/not-found.njk` and `problem.njk`:
+
+- an address that doesn't exist shows "Page not found", with status 404;
+- anything else that goes wrong, such as a server error, a request refused for a missing CSRF token or a request that
+  isn't valid, shows "Sorry, there is a problem with the service", with the status it had (500, 403, 400, 429, 503 and so
+  on).
+
+The pages say what to do and link to Report a problem. They never show a stack trace, an error message, an error code or
+the status number. A server error is logged at `error` with its stack, and a refused request is logged at `warn` with
+only its status. Tests check each page's title, heading and wording, that no details reach a page, and axe.
+
 ## Branding and page layout
 
 The catalogue is a Defra staff service that isn't on GOV.UK, so it follows
