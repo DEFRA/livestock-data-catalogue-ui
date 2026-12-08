@@ -1,4 +1,48 @@
 import { config } from '#/config/config.js'
+import { formatDuration } from '#/server/common/helpers/format-duration.js'
+
+// Cookies that other plugins name themselves, and that have no setting here
+const signInStateCookieName = 'hapi-auth-oidc'
+const crumbCookieName = 'crumb'
+const textBreak = 'govuk-!-text-break-word'
+
+/**
+ * Builds the rows of the cookies table, one for each cookie the service sets.
+ * The names and times come from the settings the cookies are set with, so the
+ * page can't go out of date when a setting changes. The cookies page's test
+ * checks every row against the cookies the server has registered.
+ * @returns {Array<Array<{ text: string, classes?: string }>>}
+ */
+function buildCookieRows() {
+  const sessionTime = formatDuration(config.get('session.cookie.ttl'))
+
+  return [
+    [
+      config.get('auth.sessionCookieName'),
+      'Keeps you signed in to the service',
+      `${sessionTime} after you last use the service`
+    ],
+    [
+      config.get('session.cache.name'),
+      'Holds a random reference to a short-lived record on our servers, which remembers the page you asked for while you sign in',
+      sessionTime
+    ],
+    [
+      signInStateCookieName,
+      'Checks that your sign-in request came from this service',
+      'When you have signed in, or when you close your browser'
+    ],
+    [
+      crumbCookieName,
+      'Protects forms from cross-site request forgery',
+      'When you close your browser'
+    ]
+  ].map(([name, purpose, expires]) => [
+    { text: name, classes: textBreak },
+    { text: purpose },
+    { text: expires }
+  ])
+}
 
 export const cookiePolicyController = {
   method: 'GET',
@@ -7,11 +51,10 @@ export const cookiePolicyController = {
     // Open to everyone, but a signed-in user still sees the Sign out link
     auth: { mode: 'try' }
   },
-  handler: function (_request, h) {
+  handler(_request, h) {
     return h.view('cookies/policy', {
       pageTitle: 'Cookies',
-      sessionCookieName: config.get('auth.sessionCookieName'),
-      sessionStoreCookieName: config.get('session.cache.name')
+      cookieRows: buildCookieRows()
     })
   }
 }

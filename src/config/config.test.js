@@ -4,6 +4,8 @@ const fakeTenantId = '00000000-0000-0000-0000-00000000000a'
 const fakeClientId = '00000000-0000-0000-0000-00000000000b'
 const fakeApiClientId = '00000000-0000-0000-0000-00000000000c'
 const fakeCookiePassword = 'fake-cookie-password-that-is-32-characters-plus'
+const fakeFeedbackEmail = 'team-mailbox@example.gov.uk'
+const placeholderFeedbackEmail = 'feedback@example.gov.uk'
 
 function stubProductionEnv(overrides = {}) {
   const env = {
@@ -13,6 +15,7 @@ function stubProductionEnv(overrides = {}) {
     ENTRA_API_CLIENT_ID: fakeApiClientId,
     APP_BASE_URL: 'https://livestock-data-catalogue-ui.example',
     SESSION_COOKIE_PASSWORD: fakeCookiePassword,
+    FEEDBACK_EMAIL: fakeFeedbackEmail,
     ...overrides
   }
   for (const [name, value] of Object.entries(env)) {
@@ -55,7 +58,8 @@ describe('#config authentication settings', () => {
       ['ENTRA_TENANT_ID', 'ENTRA_TENANT_ID is not set'],
       ['ENTRA_CLIENT_ID', 'ENTRA_CLIENT_ID is not set'],
       ['ENTRA_API_CLIENT_ID', 'ENTRA_API_CLIENT_ID is not set'],
-      ['APP_BASE_URL', 'APP_BASE_URL is not set']
+      ['APP_BASE_URL', 'APP_BASE_URL is not set'],
+      ['FEEDBACK_EMAIL', 'FEEDBACK_EMAIL is not set']
     ])(
       'refuses to start when %s is missing',
       async (variable, expectedProblem) => {
@@ -71,6 +75,14 @@ describe('#config authentication settings', () => {
       await expect(loadConfig()).rejects.toThrow(
         'ENTRA_TOKEN_PROVIDER must not be mock'
       )
+    })
+
+    test('reads the feedback address from the environment, with no placeholder', async () => {
+      stubProductionEnv()
+
+      const config = await loadConfig()
+
+      expect(config.get('feedbackEmail')).toBe(fakeFeedbackEmail)
     })
 
     test('refuses to start without a cookie password of its own', async () => {
@@ -133,10 +145,36 @@ describe('#config authentication settings', () => {
       })
     })
 
+    test('uses the placeholder feedback address for local development and tests, and reads it from FEEDBACK_EMAIL', async () => {
+      const config = await loadConfig()
+
+      expect(config.get('feedbackEmail')).toBe(placeholderFeedbackEmail)
+
+      vi.stubEnv('FEEDBACK_EMAIL', fakeFeedbackEmail)
+      const configWithAddress = await loadConfig()
+
+      expect(configWithAddress.get('feedbackEmail')).toBe(fakeFeedbackEmail)
+    })
+
+    test.each([
+      'not an email',
+      'feedback@',
+      '@example.gov.uk',
+      'a@b@example.gov.uk'
+    ])(
+      'refuses to start with the feedback address %j, which is not an email address',
+      async (value) => {
+        vi.stubEnv('FEEDBACK_EMAIL', value)
+
+        await expect(loadConfig()).rejects.toThrow('feedbackEmail')
+      }
+    )
+
     test('names the service once, for its log name, Redis key prefix and sign-in cookie', async () => {
       const config = await loadConfig()
 
       expect(config.get('serviceName')).toBe('livestock-data-catalogue-ui')
+      expect(config.get('serviceDisplayName')).toBe('Livestock Data Catalogue')
       expect(config.get('redis.keyPrefix')).toBe('livestock-data-catalogue-ui:')
       expect(config.get('auth.sessionCookieName')).toBe(
         'livestock-data-catalogue-ui_auth'

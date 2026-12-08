@@ -1,8 +1,35 @@
+import { vi } from 'vitest'
 import * as cheerio from 'cheerio'
 
 import { config } from '#/config/config.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
+
+const hour = 60 * 60 * 1000
+const signedIn = {
+  strategy: 'session',
+  credentials: {
+    id: '11111111-1111-1111-1111-111111111111',
+    displayName: 'Test User'
+  }
+}
+const signInStateCookieName = 'hapi-auth-oidc'
+const crumbCookieName = 'crumb'
+
+function normalise(text) {
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+function readCookieTable($) {
+  return $('.govuk-table tbody tr')
+    .map((_index, row) => [
+      $(row)
+        .children()
+        .map((_cellIndex, cell) => normalise($(cell).text()))
+        .get()
+    ])
+    .get()
+}
 
 describe('Cookies page', () => {
   let server
@@ -16,46 +43,144 @@ describe('Cookies page', () => {
     await server.stop({ timeout: 0 })
   })
 
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  async function loadCookiesPage(auth) {
+    const response = await server.inject({
+      method: 'GET',
+      url: '/cookies',
+      auth
+    })
+    return { response, $: cheerio.load(response.payload) }
+  }
+
   test('Should be open to someone who has not signed in', async () => {
-    const response = await server.inject({ method: 'GET', url: '/cookies' })
+    const { response } = await loadCookiesPage()
 
     expect(response.statusCode).toBe(statusCodes.ok)
     expect(response.request.response.source.template).toBe('cookies/policy')
   })
 
-  test('Should have the page title and the service name', async () => {
-    const response = await server.inject({ method: 'GET', url: '/cookies' })
-    const $ = cheerio.load(response.payload)
+  test('Should still show a signed-in user the Sign out link', async () => {
+    const { $ } = await loadCookiesPage(signedIn)
 
-    expect($('title').text()).toContain('Cookies – Livestock Data Catalogue')
+    expect($('.govuk-service-navigation').text()).toContain('Sign out')
   })
 
-  test('Should list the essential cookies, including the CSRF cookie', async () => {
-    const response = await server.inject({ method: 'GET', url: '/cookies' })
-    const $ = cheerio.load(response.payload)
-    const essentialCookieNames = $('.govuk-table')
-      .first()
-      .find('tbody tr td:first-child')
-      .map((_index, cell) => $(cell).text().trim())
+  test('Should have the page title, and "Cookies" as its only heading 1', async () => {
+    const { $ } = await loadCookiesPage()
+
+    expect(normalise($('title').text())).toBe(
+      'Cookies – Livestock Data Catalogue'
+    )
+    expect($('h1')).toHaveLength(1)
+    expect(normalise($('h1').text())).toBe('Cookies')
+  })
+
+  test('Should say the service uses essential cookies only, and sets them itself', async () => {
+    const { $ } = await loadCookiesPage()
+    const content = normalise($('main').text())
+
+    expect(content).toContain(
+      'We use essential cookies to make this service work'
+    )
+    expect(content).toContain('We do not use analytics cookies')
+    expect(content).toContain('We do not use cookies from other organisations')
+    expect($('main form')).toHaveLength(0)
+    expect($('main input')).toHaveLength(0)
+    expect(content).not.toMatch(/google/i)
+  })
+
+  test('Should list the session, sign-in state, session store and CSRF cookies in a table with a caption', async () => {
+    const { $ } = await loadCookiesPage()
+    const headings = $('.govuk-table thead th')
+      .map((_index, heading) => normalise($(heading).text()))
       .get()
+    const names = readCookieTable($).map(([name]) => name)
 
     expect($('.govuk-table')).toHaveLength(1)
-    expect(essentialCookieNames).toEqual([
+    expect(normalise($('.govuk-table caption').text())).toBe(
+      'Essential cookies we use'
+    )
+    expect(headings).toEqual(['Name', 'Purpose', 'Expires'])
+    expect(names).toEqual([
       config.get('auth.sessionCookieName'),
       config.get('session.cache.name'),
-      'crumb',
-      'hapi-auth-oidc'
+      signInStateCookieName,
+      crumbCookieName
     ])
   })
 
+  test('Should name each cookie in a row header, so a long name wraps on a small screen', async () => {
+    const { $ } = await loadCookiesPage()
+    const nameCells = $('.govuk-table tbody tr th')
+
+    expect(nameCells).toHaveLength(4)
+    expect(nameCells.attr('scope')).toBe('row')
+    expect(nameCells.hasClass('govuk-!-text-break-word')).toBe(true)
+  })
+
+  test('Should list every cookie the server registers, and no other', async () => {
+    const { $ } = await loadCookiesPage()
+    const listed = readCookieTable($).map(([name]) => name)
+
+    expect(Object.keys(server.states.cookies).sort()).toEqual(listed.sort())
+  })
+
+  test.each([
+    [config.get('auth.sessionCookieName')],
+    [config.get('session.cache.name')],
+    [signInStateCookieName],
+    [crumbCookieName]
+  ])('Should only list %s, a cookie this service really sets', (name) => {
+    expect(server.states.cookies[name]).toBeDefined()
+  })
+
+  test('Should give each cookie the expiry the service sets, from the configured times', async () => {
+    const { $ } = await loadCookiesPage()
+    const expiries = Object.fromEntries(
+      readCookieTable($).map(([name, , expires]) => [name, expires])
+    )
+    const cookieTtl = config.get('session.cookie.ttl')
+    const authCookie =
+      server.states.cookies[config.get('auth.sessionCookieName')]
+    const storeCookie = server.states.cookies[config.get('session.cache.name')]
+
+    expect(cookieTtl).toBe(4 * hour)
+    expect(authCookie.ttl).toBe(cookieTtl)
+    expect(storeCookie.ttl).toBe(cookieTtl)
+    expect(server.states.cookies[signInStateCookieName].ttl).toBeNull()
+    expect(server.states.cookies[crumbCookieName].ttl).toBeNull()
+    expect(expiries).toEqual({
+      [config.get('auth.sessionCookieName')]:
+        '4 hours after you last use the service',
+      [config.get('session.cache.name')]: '4 hours',
+      [signInStateCookieName]:
+        'When you have signed in, or when you close your browser',
+      [crumbCookieName]: 'When you close your browser'
+    })
+  })
+
+  test('Should follow the session cookie time when it is changed, so the page cannot go out of date', async () => {
+    const realGet = config.get.bind(config)
+    vi.spyOn(config, 'get').mockImplementation((key) =>
+      key === 'session.cookie.ttl' ? 90 * 60 * 1000 : realGet(key)
+    )
+
+    const { $ } = await loadCookiesPage()
+    const expiries = readCookieTable($).map(([, , expires]) => expires)
+
+    expect(expiries[0]).toBe('90 minutes after you last use the service')
+    expect(expiries[1]).toBe('90 minutes')
+  })
+
   test('Should describe the crumb cookie as the service sets it: a session cookie', async () => {
-    const response = await server.inject({ method: 'GET', url: '/cookies' })
-    const $ = cheerio.load(response.payload)
-    const crumbRow = $('.govuk-table tbody tr')
-      .filter((_index, row) => $(row).find('td').first().text() === 'crumb')
-      .find('td')
-      .map((_index, cell) => $(cell).text().trim())
-      .get()
+    const { $, response } = await loadCookiesPage()
+    const crumbRow = readCookieTable($).find(
+      ([name]) => name === crumbCookieName
+    )
     const crumbCookie = [response.headers['set-cookie']]
       .flat()
       .find((cookie) => cookie?.startsWith('crumb='))
@@ -63,24 +188,14 @@ describe('Cookies page', () => {
     expect(crumbCookie).toBeDefined()
     expect(crumbCookie).not.toMatch(/expires=|max-age=/i)
     expect(crumbRow).toEqual([
-      'crumb',
+      crumbCookieName,
       'Protects forms from cross-site request forgery',
       'When you close your browser'
     ])
   })
 
-  test('Should say there are no analytics cookies, with nothing to accept or reject', async () => {
-    const response = await server.inject({ method: 'GET', url: '/cookies' })
-    const $ = cheerio.load(response.payload)
-
-    expect($('main').text()).toContain('We do not use analytics cookies')
-    expect($('main form')).toHaveLength(0)
-    expect($('main input')).toHaveLength(0)
-    expect($('main').text()).not.toMatch(/google/i)
-  })
-
   test('Should not set a cookie consent cookie', async () => {
-    const response = await server.inject({ method: 'GET', url: '/cookies' })
+    const { response } = await loadCookiesPage()
     const setCookie = [response.headers['set-cookie']].flat().filter(Boolean)
 
     expect(setCookie.some((cookie) => cookie.includes('_policy'))).toBe(false)

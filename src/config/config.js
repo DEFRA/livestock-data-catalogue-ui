@@ -19,6 +19,8 @@ const placeholderEntraId = '00000000-0000-0000-0000-000000000000'
 const guidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const scopeNamePattern = /^[A-Za-z0-9_.-]{1,64}$/
+// An address on example.gov.uk, a made-up domain, so it is never a real mailbox
+const placeholderFeedbackEmail = 'feedback@example.gov.uk'
 
 const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
@@ -83,6 +85,13 @@ export const config = convict({
     doc: 'The name of the service on pages, in page titles and in the header. serviceName stays the machine name used in logs, cookie names and cache keys',
     format: String,
     default: 'Livestock Data Catalogue'
+  },
+  feedbackEmail: {
+    doc: "The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address. Required in production, where it is set in cdp-app-config; the placeholder is for local development and tests only",
+    format: 'email',
+    nullable: true,
+    default: isProduction ? null : placeholderFeedbackEmail,
+    env: 'FEEDBACK_EMAIL'
   },
   root: {
     doc: 'Project root',
@@ -347,7 +356,8 @@ function findProductionProblems(appConfig) {
     ENTRA_CLIENT_ID: authConfig.clientId,
     ENTRA_API_CLIENT_ID: authConfig.apiClientId,
     APP_BASE_URL: authConfig.externalBaseUrl,
-    SESSION_COOKIE_PASSWORD: appConfig.get('session.cookie.password')
+    SESSION_COOKIE_PASSWORD: appConfig.get('session.cookie.password'),
+    FEEDBACK_EMAIL: appConfig.get('feedbackEmail')
   }
 
   for (const [variable, value] of Object.entries(requiredVariables)) {

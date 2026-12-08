@@ -20,6 +20,7 @@ Core delivery platform Node.js Frontend Template.
   - [Signing in locally](#signing-in-locally)
   - [Personal data](#personal-data)
 - [Branding and page layout](#branding-and-page-layout)
+- [Support pages](#support-pages)
 - [Local Development](#local-development)
   - [Setup](#setup)
   - [Development](#development)
@@ -124,7 +125,8 @@ browser.
 ### Routes that do not need sign-in
 
 `/health`, static assets (`/public/...` and `/favicon.ico`), `/auth/sign-in`, `/auth/callback`, `/auth/signed-out`,
-`/auth/sign-out`, the cookies page (`/cookies`), and error pages.
+`/auth/sign-out`, the support pages (`/report-a-problem`, `/accessibility-statement`, `/cookies` and `/privacy`), and
+error pages. The footer links to the four support pages on every page, so they must work without signing in.
 
 ### Environment variables
 
@@ -144,9 +146,11 @@ browser.
 | `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                            | `true` in production, `false` locally                | No            |
 | `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                | 4 hours                                              | No            |
 | `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                      | 4 hours                                              | No            |
+| `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address             | `feedback@example.gov.uk` (a placeholder) locally    | In production |
 
 In production (`NODE_ENV=production`, which includes every CDP environment) the service refuses to start if
-`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL` or `SESSION_COOKIE_PASSWORD` is missing, if `APP_BASE_URL`
+`ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD` or `FEEDBACK_EMAIL` is
+missing, if `APP_BASE_URL`
 doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOKIE_SECURE` or
 `ENTRA_STATE_COOKIE_SECURE` is `false`. The error names the variables but never prints their values.
 
@@ -154,8 +158,10 @@ doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOK
 
 ### CDP configuration
 
-- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID` and `APP_BASE_URL` for each environment in the CDP Portal. They aren't
-  secrets. For dev, `APP_BASE_URL` is `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`.
+- Set `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL` and `FEEDBACK_EMAIL` for each environment in the CDP Portal
+  (`cdp-app-config`). They aren't secrets. For dev, `APP_BASE_URL` is
+  `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox (UQ9), never a
+  personal address, and is never committed: the code and tests use only the placeholder `feedback@example.gov.uk`.
 - Make sure `SESSION_COOKIE_PASSWORD` is set as a secret for each environment in the CDP Portal (Secrets tab) before
   deploying. The service won't start without it.
 - Calls to Entra ID and AWS STS go through the platform proxy. CDP sets `NODE_USE_ENV_PROXY=1`, `HTTPS_PROXY` and
@@ -216,7 +222,9 @@ While a user is signed in, Redis holds their Entra ID object ID, name, email add
 access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the session was last saved, and deleted when
 the user signs out. Logs never contain tokens, names, email addresses or object IDs.
 
-If you change `SESSION_COOKIE_TTL`, update the expiry times on the cookies page to match.
+The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
+so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
+registers, so a new cookie, or a changed name or lifetime, fails the build until the page is updated.
 
 ### Cookies and analytics
 
@@ -267,6 +275,34 @@ How it is built, and what to change:
   its own.
 - **Footer links.** "Report a problem", "Accessibility statement", "Cookies" and "Privacy", and the Open Government
   Licence statement, show on every page, so they work without signing in.
+
+## Support pages
+
+| Page                    | Address                    | Content                                                                                                   |
+| ----------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Report a problem        | `/report-a-problem`        | How to report a problem or give feedback, by email to `FEEDBACK_EMAIL`. The phase banner's link goes here |
+| Accessibility statement | `/accessibility-statement` | In the structure of the GOV.UK model statement                                                            |
+| Cookies                 | `/cookies`                 | Every cookie the service sets, with its name, purpose and expiry                                          |
+| Privacy notice          | `/privacy`                 | Who is responsible, what the service holds and shows, how long it keeps it, rights and contacts           |
+
+Anyone can open them, signed in or not. They take the email address from `FEEDBACK_EMAIL` (see
+[Environment variables](#environment-variables)), and the times from the session settings, so they cannot go out of
+date when a setting changes.
+
+**The privacy notice and the accessibility statement are drafts.** They were written under the team's interim decision
+on UQ10 (7 December 2026), because there is no product owner or data protection lead yet. They say nothing about being
+drafts, so they must be agreed before the service holds real data in production:
+
+- The **data protection lead** agrees the privacy notice, and the data protection impact assessment (DPIA) covers it.
+  Check at least: the controller's wording and a data protection contact (the notice gives only the team mailbox);
+  that it covers the platform's logs of page addresses and search words (UQ4); the retention of what the catalogue
+  itself holds about the people responsible for data assets (the notice covers only this web service); and what
+  Microsoft Entra ID and the hosting platform process for Defra.
+- The **product owner** owns the accessibility statement. It says the service has not been tested, and lists one known
+  problem: there is no warning before a session ends (WCAG 2.2.1). Change it after the accessibility audit, and when the
+  timeout warning (U24) is built.
+- Keep both accurate. Whoever adds a page, a cookie, or something the service holds or shows about people updates
+  them in the same pull request.
 
 ## Local Development
 

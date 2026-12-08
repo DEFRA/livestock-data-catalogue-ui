@@ -4,57 +4,37 @@
   This service uses essential cookies only (no analytics, no other
   non-essential cookies in Phase 1: see docs/adr/0001-no-analytics-in-phase-1.md),
   so there is nothing to ask permission for and no settings to change.
-  It is linked from the footer of every page.
+  It is linked from the footer of every page. The controller builds the rows
+  from the settings the cookies are set with.
 #}
-
-
 {% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/table/macro.njk" import govukTable %}
 
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-      <h1 class="govuk-heading-l">{{ pageTitle }}</h1>
+      <h1 class="govuk-heading-xl">{{ pageTitle }}</h1>
 
       <p class="govuk-body">Cookies are small files saved on your phone, tablet or computer when you visit a website.</p>
 
-      <p class="govuk-body">We use essential cookies to make this service work. We do not use analytics cookies.</p>
+      <p class="govuk-body">We use essential cookies to make this service work. We do not use analytics cookies. We do not use cookies from other organisations.</p>
 
       <h2 class="govuk-heading-m">Essential cookies</h2>
 
-      <p class="govuk-body">Essential cookies keep your information secure while you use this service. We do not need to ask permission to use them.</p>
+      <p class="govuk-body">Essential cookies keep your information secure while you use this service. This service sets all of them. We do not need to ask your permission to use them, so there are no settings to change.</p>
 
-      <table class="govuk-table">
-        <caption class="govuk-table__caption govuk-table__caption--s">Essential cookies we use</caption>
-        <thead class="govuk-table__head">
-          <tr class="govuk-table__row">
-            <th scope="col" class="govuk-table__header">Name</th>
-            <th scope="col" class="govuk-table__header">Purpose</th>
-            <th scope="col" class="govuk-table__header">Expires</th>
-          </tr>
-        </thead>
-        <tbody class="govuk-table__body">
-          <tr class="govuk-table__row">
-            <td class="govuk-table__cell">{{ sessionCookieName }}</td>
-            <td class="govuk-table__cell">Keeps you signed in to the service</td>
-            <td class="govuk-table__cell">4 hours after you last use the service</td>
-          </tr>
-          <tr class="govuk-table__row">
-            <td class="govuk-table__cell">{{ sessionStoreCookieName }}</td>
-            <td class="govuk-table__cell">Remembers the page you asked for while you sign in</td>
-            <td class="govuk-table__cell">4 hours</td>
-          </tr>
-          <tr class="govuk-table__row">
-            <td class="govuk-table__cell">crumb</td>
-            <td class="govuk-table__cell">Protects forms from cross-site request forgery</td>
-            <td class="govuk-table__cell">When you close your browser</td>
-          </tr>
-          <tr class="govuk-table__row">
-            <td class="govuk-table__cell">hapi-auth-oidc</td>
-            <td class="govuk-table__cell">Checks that your sign-in request came from this service</td>
-            <td class="govuk-table__cell">When you've signed in, or when you close your browser</td>
-          </tr>
-        </tbody>
-      </table>
+      {{ govukTable({
+        caption: "Essential cookies we use",
+        captionClasses: "govuk-table__caption--m",
+        firstCellIsHeader: true,
+        head: [
+          { text: "Name" },
+          { text: "Purpose" },
+          { text: "Expires" }
+        ],
+        rows: cookieRows
+      }) }}
     </div>
   </div>
 {% endblock %}

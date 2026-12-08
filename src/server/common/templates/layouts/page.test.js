@@ -19,8 +19,14 @@ const signedInUser = {
   displayName: 'Test User'
 }
 const signedIn = { strategy: 'session', credentials: signedInUser }
-// Pages anyone can open (the support pages join them when they are built)
-const publicPages = ['/auth/signed-out', '/cookies']
+// Pages anyone can open
+const publicPages = [
+  '/auth/signed-out',
+  '/cookies',
+  '/report-a-problem',
+  '/accessibility-statement',
+  '/privacy'
+]
 const iconFileNames = [
   'favicon.ico',
   'favicon.svg',
