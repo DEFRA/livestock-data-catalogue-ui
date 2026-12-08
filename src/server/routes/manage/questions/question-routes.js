@@ -23,7 +23,8 @@ import {
   flowOf,
   nextTo,
   questionAddress,
-  returnToPublish
+  returnToPublish,
+  stepAddress
 } from './question-address.js'
 import {
   apiFieldsOf,
@@ -78,6 +79,22 @@ function startAgain(h, identifier, question) {
     h,
     questionAddress(identifier, { path: question.startAgainAt })
   )
+}
+
+/**
+ * Where a page that has nothing to ask leads instead (its `skipTo`, a step), such
+ * as the choice of an information asset when there are none: straight on to the
+ * page that adds one. Nothing when the page has something to ask, or the step's
+ * page isn't built.
+ */
+function skipAddress(request, question, context) {
+  const step = question.skipTo?.(context)
+  return step
+    ? stepAddress(step, {
+        links: linksFor(context.identifier),
+        flow: flowOf(request.query, question)
+      })
+    : null
 }
 
 function showForm(h, view, hasErrors) {
@@ -293,6 +310,10 @@ function pageRoute(definition, path) {
       }
       if (question.startAgainAt) {
         return startAgain(h, context.identifier, question)
+      }
+      const skipped = skipAddress(request, question, context)
+      if (skipped) {
+        return redirectTo(h, skipped)
       }
 
       const makeView = viewMaker(

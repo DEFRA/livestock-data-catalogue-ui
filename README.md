@@ -1214,6 +1214,9 @@ asset warns, because the information asset is a material change (UD15), and a re
   kept for [retention period]", then "or" and "Add a new information asset". The current one is chosen. Choosing one sends
   `PATCH` with `informationAsset` and the revision; "Add a new information asset" saves nothing and leads to `add`, keeping
   `?return=publish`. `UNKNOWN_INFORMATION_ASSET` and a choice that was not offered have the same message as no choice.
+  **With no information asset at all** there is nothing to choose, so a GET of the page goes straight to `add` (a 303 to
+  `add?adding=yes`, keeping `?return=publish`), whose back link then goes to the summary; the "or" divider is drawn only
+  when something is listed before it (`skipTo`, ADR 0011).
 - **Add** (`information-asset/add`) asks for a name (200 characters), a security classification (radios) and how long the
   data is kept (2,000 characters), all needed. It saves in 2 calls: `POST /v1/information-assets` (no revision: it is in a
   list of its own), then `PATCH` of the data asset with the revision the page was opened at (`linkAfterAdding`). `NAME_IN_USE`

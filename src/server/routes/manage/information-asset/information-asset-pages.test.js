@@ -78,6 +78,15 @@ describe('The information asset pages (UI-PAGES.md section 5.8, S25)', () => {
       .map((link) => [normalise($(link).text()), $(link).attr('href')])
   }
 
+  const radiosOf = ($) =>
+    $('.govuk-radios__item')
+      .toArray()
+      .map((item) => [
+        normalise($(item).find('label').text()),
+        normalise($(item).find('.govuk-hint').text()),
+        $(item).find('input').attr('value')
+      ])
+
   function rowsOf($) {
     return $('main .govuk-summary-list__row')
       .toArray()
@@ -429,6 +438,80 @@ describe('The information asset pages (UI-PAGES.md section 5.8, S25)', () => {
 
       expect(response.headers.location).toBe(`${addAddress}?return=publish`)
       expect(changes(state)).toHaveLength(0)
+    })
+
+    describe('When there is no information asset to choose from', () => {
+      test('Should send the user straight to the page that adds one, with no choice to make', async () => {
+        const state = stubInformationAssetApi({ assets: [] })
+
+        const { response } = await createBrowser(server).get(chooseAddress)
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(`${addAddress}?adding=yes`)
+        expect(changes(state)).toHaveLength(0)
+      })
+
+      test('Should keep where the user came from', async () => {
+        stubInformationAssetApi({ assets: [] })
+
+        const { response } = await createBrowser(server).get(
+          `${chooseAddress}?return=publish`
+        )
+
+        expect(response.headers.location).toBe(
+          `${addAddress}?adding=yes&return=publish`
+        )
+      })
+
+      test('Should give the page that adds one a back link to the summary, not to a choice that has nothing in it', async () => {
+        stubInformationAssetApi({ assets: [] })
+
+        const { response, $ } = await createBrowser(server).get(
+          `${addAddress}?adding=yes`
+        )
+
+        expect($('.govuk-back-link').attr('href')).toBe(informationAssetAddress)
+        expect($('input[name="adding"]').attr('value')).toBe('yes')
+        await expectNoAccessibilityViolations(response.payload)
+      })
+
+      test('Should add the information asset and link the data asset, and go back to the summary', async () => {
+        const state = stubInformationAssetApi({ assets: [] })
+
+        const { response } = await submitForm(
+          server,
+          `${addAddress}?adding=yes`,
+          {
+            adding: 'yes',
+            name: 'Example New Information Asset',
+            securityClassification: 'OFFICIAL',
+            retentionPeriodDescription: '7 years after the last movement'
+          }
+        )
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(informationAssetAddress)
+        expect(changes(state).map(({ method }) => method)).toEqual([
+          'POST',
+          'PATCH'
+        ])
+      })
+
+      test('Should offer no "or" when the choice is drawn again with nothing listed, only to add a new one', async () => {
+        stubInformationAssetApi({ assets: [] })
+        const browser = createBrowser(server)
+        await browser.get(chooseAddress)
+
+        const { response, $ } = await browser.post(chooseAddress, {
+          revision: '3'
+        })
+
+        expect(response.statusCode).toBe(statusCodes.badRequest)
+        expect($('.govuk-radios__divider')).toHaveLength(0)
+        expect(radiosOf($)).toEqual([
+          ['Add a new information asset', '', 'new']
+        ])
+      })
     })
 
     test('Should show UNKNOWN_INFORMATION_ASSET as the same message on the radios, keeping the choice', async () => {

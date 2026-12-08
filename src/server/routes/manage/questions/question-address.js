@@ -88,7 +88,7 @@ export function withFlow(href, { isAdding, returnTo }) {
  * @param {(path: string, params?: Record<string, string>) => string|null} options.links
  * @param {Flow} options.flow
  */
-function stepAddress(step, { links, flow }) {
+export function stepAddress(step, { links, flow }) {
   const href = links(step.path, step.params)
   if (href === null) {
     return null

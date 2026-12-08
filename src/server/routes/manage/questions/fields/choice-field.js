@@ -308,8 +308,11 @@ function arranged(field, items, chosen) {
     return items
   }
 
+  // With nothing listed there is nothing to be "or" from
   const before = items.filter(({ value }) => value !== field.dividedCode)
-  return [...before, { divider: noneDivider }, ...after]
+  return before.length === 0
+    ? after
+    : [...before, { divider: noneDivider }, ...after]
 }
 
 /** The values a radio can have besides the list's own: none, and the others */

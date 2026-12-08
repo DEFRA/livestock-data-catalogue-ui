@@ -170,7 +170,15 @@ describe('The information asset question definitions', () => {
       choose.steps.next({ answers: { [informationAssetMember]: 'x' } })
     ).toBeNull()
     expect(choose.steps.previous()).toBeNull()
-    expect(add.steps.previous()).toEqual({ path: choosePage })
+    expect(add.steps.previous({ isAdding: false })).toEqual({
+      path: choosePage
+    })
+    expect(add.steps.previous({ isAdding: true })).toBeNull()
+    expect(choose.skipTo({ choices: { informationAsset: [] } })).toEqual({
+      path: addPage,
+      isAdding: true
+    })
+    expect(choose.skipTo({ choices: { informationAsset: [{}] } })).toBeNull()
     expect(add.steps.next()).toBeNull()
     expect(
       choose.isSaveNeeded({

@@ -13,6 +13,7 @@ import {
   identifier
 } from '#/test-helpers/manage-data-asset.js'
 import { manageHandlers } from '#/test-helpers/manage.js'
+import { informationAssetResource } from '#/test-helpers/information-assets.js'
 import { listAnswer } from '#/test-helpers/records.js'
 
 const base = `/manage/data-assets/${identifier}`
@@ -132,7 +133,9 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
           [`GET ${checksPath}`]: () => checksAnswer(),
           'GET /v1/people': () => listAnswer([], { path: '/v1/people' }),
           'GET /v1/information-assets': () =>
-            listAnswer([], { path: '/v1/information-assets' })
+            listAnswer([informationAssetResource()], {
+              path: '/v1/information-assets'
+            })
         },
         { roles }
       )

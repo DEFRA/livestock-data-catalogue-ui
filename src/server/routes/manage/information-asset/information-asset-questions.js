@@ -50,6 +50,13 @@ export const chooseQuestion = singleQuestion({
   },
   isSaveNeeded: (answers) =>
     answers[informationAssetMember] !== newInformationAssetValue,
+  // With no information asset to choose from, the only thing to do is add one.
+  // The user is then at the first page of adding, so its back link goes to the
+  // summary
+  skipTo: ({ choices }) =>
+    choices[informationAssetMember].length === 0
+      ? { path: addPage, isAdding: true }
+      : null,
   field: {
     type: 'radios',
     member: informationAssetMember,
@@ -88,8 +95,12 @@ export const addQuestion = defineQuestion({
   submitText: 'Add information asset',
   savedAction: 'information-asset-added',
   hasSavedAnswers: false,
-  // The back link goes to the choice the user came from
-  steps: { previous: () => ({ path: choosePage }), next: () => null },
+  // The back link goes to the choice the user came from, or to the summary when
+  // there was nothing to choose from (they are adding, with no choice before)
+  steps: {
+    previous: ({ isAdding }) => (isAdding ? null : { path: choosePage }),
+    next: () => null
+  },
   refusals: { [informationAssetNotLinked]: informationAssetAddedPage },
   fields: [
     shortTextField({
