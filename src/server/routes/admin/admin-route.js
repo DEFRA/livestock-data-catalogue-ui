@@ -22,7 +22,7 @@ const maxFormBytes = maxFormKilobytes * bytesInKilobyte
  * to someone who may not use the page. The API refuses them anyway (UD2): this
  * only keeps the UI from showing a page it would have to fail on.
  */
-const requireAdministrator = {
+export const requireAdministrator = {
   method(request, h) {
     if (request.app.userCapabilities?.canAdministerCatalogue === true) {
       return h.continue
