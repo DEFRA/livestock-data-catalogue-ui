@@ -10,10 +10,10 @@ import { searchAddress } from '#/server/common/helpers/data-assets/search-addres
  * A browse table: each domain or owning organisation that has at least 1
  * published or deprecated data asset, linking to its search. The API leaves
  * out a value with no data assets, so every row has at least 1.
- * @param {{ value: string, name: string, count: number }[]|undefined} facet
  * @param {string} parameter - the search address parameter for the filter
+ * @param {{ value: string, name: string, count: number }[]} [facet]
  */
-function browseRows(facet = [], parameter) {
+function browseRows(parameter, facet = []) {
   return facet.map(({ value, name, count }) => ({
     name,
     count,
@@ -28,8 +28,8 @@ function browseRows(facet = [], parameter) {
 export function buildHomeView(body, typeNames) {
   return {
     hasDataAssets: body.meta.total > 0,
-    domains: browseRows(body.meta.facets?.domain, 'domain'),
-    organisations: browseRows(body.meta.facets?.organisation, 'organisation'),
+    domains: browseRows('domain', body.meta.facets?.domain),
+    organisations: browseRows('organisation', body.meta.facets?.organisation),
     recentlyUpdated: readDataAssetSummaries(body, {
       dataAssetTypes: typeNames
     })

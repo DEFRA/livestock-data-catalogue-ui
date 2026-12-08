@@ -12,17 +12,23 @@ function pageNumbersToShow(page, totalPages) {
     .sort((first, second) => first - second)
 }
 
+/**
+ * What stands for the pages left out between two shown: nothing, the one page
+ * left out, or an ellipsis (`null`) for several.
+ */
+function gapBetween(previous, number) {
+  const missing = number - previous - 1
+  if (missing < 1) {
+    return []
+  }
+  return missing === 1 ? [previous + 1] : [null]
+}
+
 function withGaps(numbers) {
   const shown = []
   let previous = 0
   for (const number of numbers) {
-    const missing = number - previous - 1
-    if (missing === 1) {
-      shown.push(previous + 1)
-    } else if (missing > 1) {
-      shown.push(null)
-    }
-    shown.push(number)
+    shown.push(...gapBetween(previous, number), number)
     previous = number
   }
   return shown

@@ -21,26 +21,43 @@ export function todayInLondon(now = new Date()) {
 }
 
 /**
+ * A calendar date as a number of milliseconds, so dates compare as numbers.
+ * @param {unknown} value - such as 2026-12-08
+ * @returns {number} NaN when it isn't a real calendar date
+ */
+function toTime(value) {
+  return typeof value === 'string' && calendarDatePattern.test(value)
+    ? Date.parse(value)
+    : Number.NaN
+}
+
+function hasNoEnd(effectiveToDate) {
+  return effectiveToDate === undefined || effectiveToDate === null
+}
+
+function startedBy(effectiveFromDate, time) {
+  return toTime(effectiveFromDate) <= time
+}
+
+function notEndedBefore(effectiveToDate, time) {
+  return hasNoEnd(effectiveToDate) || toTime(effectiveToDate) >= time
+}
+
+/**
  * Whether a responsibility (a governance assignment or a data custodian) holds
  * on a date: it started on or before the date, has no end or ends on or after
- * it, and hasn't been withdrawn. A date that isn't a calendar date counts as
- * not current, so a page fails closed. Calendar dates compare as text.
+ * it, and hasn't been withdrawn. A date that isn't a real calendar date counts
+ * as not current (a comparison with NaN is false), so a page fails closed.
  * @param {{ effectiveFromDate?: unknown, effectiveToDate?: unknown, withdrawnFlag?: unknown }} period
  * @param {string} date - such as 2026-12-08
  * @returns {boolean}
  */
 export function isCurrentOn(period, date) {
-  const { effectiveFromDate, effectiveToDate, withdrawnFlag } = period
-  const hasEnd = effectiveToDate !== undefined && effectiveToDate !== null
+  const time = toTime(date)
 
   return (
-    withdrawnFlag !== true &&
-    typeof effectiveFromDate === 'string' &&
-    calendarDatePattern.test(effectiveFromDate) &&
-    effectiveFromDate <= date &&
-    (!hasEnd ||
-      (typeof effectiveToDate === 'string' &&
-        calendarDatePattern.test(effectiveToDate) &&
-        effectiveToDate >= date))
+    period.withdrawnFlag !== true &&
+    startedBy(period.effectiveFromDate, time) &&
+    notEndedBefore(period.effectiveToDate, time)
   )
 }

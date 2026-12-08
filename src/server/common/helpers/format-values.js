@@ -9,9 +9,11 @@ import { format, isValid, parseISO } from 'date-fns'
 const calendarDatePattern = /^\d{4}-\d{2}-\d{2}$/
 const dateFormat = 'd MMMM yyyy'
 const kilobyte = 1000
+const megabyte = kilobyte * kilobyte
+const gigabyte = megabyte * kilobyte
 const byteUnits = [
-  [kilobyte ** 3, 'GB'],
-  [kilobyte ** 2, 'MB'],
+  [gigabyte, 'GB'],
+  [megabyte, 'MB'],
   [kilobyte, 'KB']
 ]
 const oneDecimalPlace = new Intl.NumberFormat('en-GB', {
