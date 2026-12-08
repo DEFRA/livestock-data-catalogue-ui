@@ -33,6 +33,7 @@ import { dataAssetIdentifierPattern } from './path-patterns.js'
  */
 
 export {
+  dataAssetActionDocument,
   dataServiceDocument,
   distributionChangedDocument,
   governanceChangedDocument,

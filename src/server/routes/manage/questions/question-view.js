@@ -83,6 +83,48 @@ function noteOf(note, isAdministrator) {
 }
 
 /**
+ * What an action page says first, after its heading: a warning, some
+ * paragraphs and a link to a page that is built (`path`, after the manage
+ * address). A link to a page that isn't built is left out.
+ * @param {{ warning?: string, paragraphs?: string[], link?: { text: string, path: string } }} [intro]
+ * @param {(path: string) => string|null} links - from `linksFor`
+ */
+function introOf(intro, links) {
+  if (!intro) {
+    return null
+  }
+
+  const href = intro.link ? links(intro.link.path) : null
+  return {
+    warning: intro.warning ?? null,
+    paragraphs: intro.paragraphs ?? [],
+    link: href ? { text: intro.link.text, href } : null
+  }
+}
+
+/**
+ * The button a page with a search offers when there is nothing to choose from
+ * (nothing searched yet, or no matches): a form of its own that sends one
+ * answer, such as "Deprecate without a replacement", because a single radio
+ * can't be a choice. Nothing for a page with no such answer, or while the
+ * search has results.
+ * @param {{ searchAlternative?: { fieldId: string, value: string, buttonText: string } }} question
+ * @param {{ view: { hidesForm: boolean } }} [search]
+ * @param {string} identifier
+ */
+function alternativeOf(question, search, identifier) {
+  const alternative = question.searchAlternative
+  if (!alternative || !search?.view.hidesForm) {
+    return null
+  }
+
+  return {
+    ...alternative,
+    action: questionAddress(identifier, question)
+  }
+}
+
+/**
  * @param {object} options
  * @param {object} options.question - from the definitions
  * @param {import('./question-context.js').QuestionContext} options.context
@@ -110,7 +152,9 @@ export function buildQuestionView({
   links
 }) {
   const { identifier, title, state, choices, search } = context
-  const isSingle = question.fields.length === 1
+  // A page that names its own heading (deprecate, retire) labels its one
+  // question as it would any of several
+  const isSingle = question.fields.length === 1 && !question.hasOwnHeading
   const fieldErrors = formErrors?.fieldErrors ?? {}
   const views = question.fields.map((field) =>
     kindOf(field).view(field, {
@@ -132,10 +176,17 @@ export function buildQuestionView({
       ? { ...search.view, action: questionAddress(identifier, question) }
       : undefined,
     submitText: question.submitText ?? 'Save and continue',
+    submitClasses: question.submitClasses,
+    alternative: alternativeOf(question, search, identifier),
+    intro: introOf(question.intro, links),
     revision,
     returnTo: flow.returnTo,
     isAdding: flow.isAdding,
-    ...noticeFor(state, question.fields),
+    // A page for an action (deprecate, retire, delete) has its own warning, so
+    // it has no word on what saving does to the catalogue
+    ...(question.hasNoSavingNotice
+      ? { warning: null, inset: null }
+      : noticeFor(state, question.fields)),
     beforeFields: noteOf(question.beforeFields, isAdministrator),
     afterFields: noteOf(question.afterFields, isAdministrator),
     ...formPageOf(views, linkedTo(question, values, formErrors))

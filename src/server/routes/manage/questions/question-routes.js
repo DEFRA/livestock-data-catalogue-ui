@@ -103,6 +103,22 @@ function showForm(h, view, hasErrors) {
   return hasErrors ? response.code(statusCodes.badRequest) : response
 }
 
+/**
+ * A page for an action says which `meta.permissions` flag lets the user take it
+ * (`requiredPermission`, such as `canDeprecate`): without it the page is "Page
+ * not found" when opened. A save is not checked here, because the data asset
+ * may have changed since the page was opened, and the API's answer says why
+ * (a refusal page).
+ */
+function assertAllowed({ requiredPermission }, { data }) {
+  if (
+    requiredPermission &&
+    data.meta?.permissions?.[requiredPermission] !== true
+  ) {
+    throw Boom.notFound()
+  }
+}
+
 function isAdministrator(request) {
   return request.app.userCapabilities?.canAdministerCatalogue === true
 }
@@ -268,12 +284,13 @@ async function refusedPage(failure) {
   // A refusal the page explains as a page comes before one that is a message
   // on a field, because the same code can be either (removing the only
   // distribution of a deprecated data asset, and changing one)
-  const refusal = refusalPageFor(
+  const refusal = await refusalPageFor(
     h,
     error,
     question,
     context,
-    flowOf(request.payload, question)
+    flowOf(request.payload, question),
+    request.catalogueApi
   )
   if (refusal) {
     return refusal
@@ -309,6 +326,7 @@ function pageRoute(definition, path) {
         // Nothing can change, so there is nothing to ask (UI-PAGES.md section 5)
         throw Boom.notFound()
       }
+      assertAllowed(question, context)
       if (question.startAgainAt) {
         return startAgain(h, context.identifier, question)
       }
@@ -357,7 +375,9 @@ function logSaved(request, question, identifier, record) {
 
 /**
  * Where a save leads, after leaving the "draft again" notice for the page when
- * the API says the change sent a published data asset back to Draft.
+ * the API says the change sent a published data asset back to Draft. Deleting
+ * answers 204, with no body, and an action's page has its own `afterSaved` to
+ * say what it did (the outcome page shows it).
  */
 function finishSave({ request, h, question, context, answers }, saved) {
   const { body } = saved
@@ -368,11 +388,14 @@ function finishSave({ request, h, question, context, answers }, saved) {
     request,
     question,
     context.identifier,
-    saved.savedRecord ?? body.data ?? saveTargetOf(question, context.identifier)
+    saved.savedRecord ??
+      body?.data ??
+      saveTargetOf(question, context.identifier)
   )
   // What the page kept for a later page is no longer needed
   question.forget?.(request)
-  if (body.meta.returnedToDraft) {
+  question.afterSaved?.({ request, context, answers })
+  if (body?.meta?.returnedToDraft) {
     // A change to the title says the new one. Others change something inside
     // the data asset, so the title is the one the page was opened at
     rememberDraftAgain(

@@ -13,15 +13,25 @@ import { statusCodes } from '#/server/common/constants/status-codes.js'
  * @param {object} refusal
  * @param {string} refusal.heading - the page's `h1`, and its title
  * @param {string[]} refusal.paragraphs - the explanation
+ * @param {string[]} [refusal.list] - what the explanation lists, as a bulleted
+ * list after the paragraphs, such as the data assets that link to a draft
+ * @param {string[]} [refusal.closing] - more words, after the list
  * @param {{ text: string, href: string }[]} refusal.links - where to go on
  * @param {number} [statusCode] - as the API answered: 403, 409 or 422
  */
 export function refusalPage(
   h,
-  { heading, paragraphs, links },
+  { heading, paragraphs, list = [], closing = [], links },
   statusCode = statusCodes.conflict
 ) {
   return h
-    .view('manage/refusal', { pageTitle: heading, heading, paragraphs, links })
+    .view('manage/refusal', {
+      pageTitle: heading,
+      heading,
+      paragraphs,
+      list,
+      closing,
+      links
+    })
     .code(statusCode)
 }

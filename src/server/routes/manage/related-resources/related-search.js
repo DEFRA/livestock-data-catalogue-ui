@@ -56,29 +56,32 @@ export const searchQuery = {
 export const noWordsMessage =
   "Enter words from the data asset's title or description, or its identifier"
 
-const searchLabel = 'Search for a data asset'
+const defaultLabel = 'Search for a data asset'
 const searchHint =
   'Enter words from its title or description, or its identifier'
 const refineHeading = 'Refine your search'
 
-/** The part of the view that never changes */
-const viewBase = {
-  label: searchLabel,
-  hint: searchHint,
-  buttonText: 'Search'
+/**
+ * The words around the search box, which a page that searches for something
+ * else changes (the data asset that replaces another).
+ * @param {string} label
+ * @returns {{ label: string, hint: string, buttonText: string }}
+ */
+function viewBaseFor(label) {
+  return { label, hint: searchHint, buttonText: 'Search' }
 }
 
-function startView() {
-  return { ...viewBase, words: '', error: null, result: null, hidesForm: true }
+function startView(base) {
+  return { ...base, words: '', error: null, result: null, hidesForm: true }
 }
 
-function errorView(words, error) {
-  return { ...startView(), words, error }
+function errorView(base, words, error) {
+  return { ...startView(base), words, error }
 }
 
-function noMatchView(words) {
+function noMatchView(base, words) {
   return {
-    ...startView(),
+    ...startView(base),
     words,
     result: {
       text: `No data assets match “${words}”. Check the spelling or try other words.`
@@ -86,9 +89,9 @@ function noMatchView(words) {
   }
 }
 
-function resultsView(words, total) {
+function resultsView(base, words, total) {
   return {
-    ...viewBase,
+    ...base,
     words,
     error: null,
     hidesForm: false,
@@ -175,40 +178,60 @@ function resultsOf({ body, found, identifier }) {
 }
 
 /**
- * Searches for the data asset a resource is related to, for the page's `search`
- * (see question-context.js).
- * @param {object} details
- * @param {ReturnType<import('#/server/common/helpers/catalogue-api/client.js').createCatalogueApiClient>} details.client
- * @param {import('@hapi/hapi').Request} details.request
- * @param {string} details.identifier - the data asset the resource is related
- * to, which is never one of the results
- * @returns {Promise<{ choices: { value: string, text: string, hint: string }[], view: object }>}
- * what to offer as radios, and what the page shows around them
+ * Makes the search for a page's `search` (see question-context.js): the data
+ * assets that match words, or that have an identifier the words are, which are
+ * the choices of the page's radios, and what the page shows around them.
+ * @param {object} [options]
+ * @param {string} [options.label] - the search box's label
+ * @param {(dataAsset: object) => boolean} [options.canChoose] - whether a data
+ * asset found by its identifier may be chosen. A draft the user manages is found
+ * that way (it is not in the API's search), which a related resource may be and a
+ * replacement may not
+ * @returns {(details: { client: object, request: import('@hapi/hapi').Request, identifier: string }) => Promise<{ choices: { value: string, text: string, hint: string }[], view: object }>}
+ * what to offer as radios, and what the page shows around them. The data asset
+ * the page is about (`identifier`) is never one of the results
  */
-export async function searchDataAssets({ client, request, identifier }) {
-  if (!Object.hasOwn(request.query, searchParameter)) {
-    return { choices: [], view: startView() }
-  }
+export function createDataAssetSearch({
+  label = defaultLabel,
+  canChoose = () => true
+} = {}) {
+  const base = viewBaseFor(label)
 
-  const { searchWords: words, searchWordsError } = readSearchQuery(
-    request.query
-  )
-  const error = words === '' ? noWordsMessage : searchWordsError
-  if (error) {
-    return { choices: [], view: errorView(words, error) }
-  }
+  return async function runSearch({ client, request, identifier }) {
+    if (!Object.hasOwn(request.query, searchParameter)) {
+      return { choices: [], view: startView(base) }
+    }
 
-  const [found, { body, error: apiError }] = await Promise.all([
-    findByIdentifier(client, words, identifier),
-    findByWords(client, words)
-  ])
-  if (apiError) {
-    return { choices: [], view: errorView(words, apiError) }
-  }
+    const { searchWords: words, searchWordsError } = readSearchQuery(
+      request.query
+    )
+    const error = words === '' ? noWordsMessage : searchWordsError
+    if (error) {
+      return { choices: [], view: errorView(base, words, error) }
+    }
 
-  const { choices, total } = resultsOf({ body, found, identifier })
-  return {
-    choices,
-    view: choices.length === 0 ? noMatchView(words) : resultsView(words, total)
+    const [found, { body, error: apiError }] = await Promise.all([
+      findByIdentifier(client, words, identifier),
+      findByWords(client, words)
+    ])
+    if (apiError) {
+      return { choices: [], view: errorView(base, words, apiError) }
+    }
+
+    const { choices, total } = resultsOf({
+      body,
+      found: found && canChoose(found) ? found : null,
+      identifier
+    })
+    return {
+      choices,
+      view:
+        choices.length === 0
+          ? noMatchView(base, words)
+          : resultsView(base, words, total)
+    }
   }
 }
+
+/** The search for the data asset a resource is related to (section 5.9) */
+export const searchDataAssets = createDataAssetSearch()

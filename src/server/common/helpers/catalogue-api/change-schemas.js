@@ -65,12 +65,13 @@ export const removedFromDataAssetDocument = Joi.object({
 }).unknown(true)
 
 /**
- * The answer to publishing a data asset (POST
- * /v1/data-assets/{identifier}/publications): the change history entry that
- * records it, with `meta.returnedToDraft`. The UI reads the entry's ID, for the
- * log, and nothing else.
+ * The answer to an action on a data asset (POST
+ * /v1/data-assets/{identifier}/publications, `/deprecations` and
+ * `/retirements`): the change history entry that records it, with
+ * `meta.returnedToDraft`. The UI reads the entry's ID, for the log, and nothing
+ * else.
  */
-export const publishedDocument = Joi.object({
+export const dataAssetActionDocument = Joi.object({
   data: resource
     .keys({
       type: Joi.string().valid('dataAssetChanges').required(),
@@ -79,6 +80,9 @@ export const publishedDocument = Joi.object({
     .required(),
   meta: returnedToDraftMeta
 }).unknown(true)
+
+/** The answer to publishing a data asset */
+export const publishedDocument = dataAssetActionDocument
 
 /**
  * A data service the API has just added (POST /v1/data-services): its ID,
