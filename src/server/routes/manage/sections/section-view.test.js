@@ -56,7 +56,8 @@ describe('#buildSectionPage when the user cannot change the data asset', () => {
       answerRow({
         key: 'Review frequency',
         value: 'Every 12 months',
-        question: 'review/frequency'
+        question: 'review/frequency',
+        hiddenText: 'review frequency'
       })
     ]
   }

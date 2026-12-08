@@ -40,6 +40,7 @@ describe('#createRowBuilder', () => {
         key: 'Data asset type',
         value: 'Master Data',
         question: 'about/type',
+        hiddenText: 'data asset type',
         members: ['dataAssetType']
       })
     ).toEqual({
@@ -52,7 +53,7 @@ describe('#createRowBuilder', () => {
     })
   })
 
-  test('Should use the hidden text it is given', () => {
+  test('Should use the hidden text it is given, never one made from the key', () => {
     const row = rowsFor()({
       key: 'Valid',
       value: 'x',
@@ -63,11 +64,25 @@ describe('#createRowBuilder', () => {
     expect(row.hiddenText).toBe('dates it is valid')
   })
 
+  test('Should refuse a row with a question and no hidden text, so a Change link never names its answer by accident', () => {
+    expect(() =>
+      rowsFor()({ key: 'Created', value: 'x', question: 'dates/created' })
+    ).toThrow('The row "Created" has a question but no hidden text')
+    expect(() =>
+      rowsFor()({ key: 'Created', value: 'x', question: 'q', hiddenText: '' })
+    ).toThrow(TypeError)
+  })
+
+  test('Should need no hidden text for a row with no question', () => {
+    expect(rowsFor()({ key: 'Title', value: 'x' }).changeHref).toBeNull()
+  })
+
   test('Should show a list of answers as items, with the language of a keyword', () => {
     const row = rowsFor()({
       key: 'Keywords',
       value: [{ text: 'Cattle' }, { text: 'Gwartheg', lang: 'cy' }],
-      question: 'classification/keywords'
+      question: 'classification/keywords',
+      hiddenText: 'keywords'
     })
 
     expect(row.kind).toBe('items')
@@ -81,7 +96,8 @@ describe('#createRowBuilder', () => {
     const row = rowsFor({ canChange: false })({
       key: 'Title',
       value: 'x',
-      question: 'about/title'
+      question: 'about/title',
+      hiddenText: 'title'
     })
 
     expect(row.changeHref).toBeNull()
@@ -91,7 +107,8 @@ describe('#createRowBuilder', () => {
     const row = rowsFor({ linkTo: nothing })({
       key: 'Title',
       value: 'x',
-      question: 'about/title'
+      question: 'about/title',
+      hiddenText: 'title'
     })
 
     expect(row.changeHref).toBeNull()
@@ -105,6 +122,7 @@ describe('#createRowBuilder', () => {
     const row = rowsFor()({
       key: 'Created',
       question: 'dates/created',
+      hiddenText: 'date created',
       members: ['creationDate'],
       isRequired: true,
       missingText: 'Enter the date the data asset was created'
@@ -129,6 +147,7 @@ describe('#createRowBuilder', () => {
       key: 'Created',
       value,
       question: 'dates/created',
+      hiddenText: 'date created',
       isRequired: true,
       missingText: 'Enter it'
     })
@@ -145,6 +164,7 @@ describe('#createRowBuilder', () => {
       const row = rowsFor(options)({
         key: 'Created',
         question: 'dates/created',
+        hiddenText: 'date created',
         isRequired: true,
         missingText: 'Enter it'
       })
@@ -158,7 +178,11 @@ describe('#createRowBuilder', () => {
   )
 
   test('Should say "Not provided" for an optional answer left out, and keep its Change link', () => {
-    const row = rowsFor()({ key: 'Version', question: 'about/version' })
+    const row = rowsFor()({
+      key: 'Version',
+      question: 'about/version',
+      hiddenText: 'version'
+    })
 
     expect(row).toMatchObject({
       kind: 'text',
@@ -173,7 +197,8 @@ describe('#createRowBuilder', () => {
     rowsFor({ canChange: false, linkTo })({
       key: 'Title',
       value: 'x',
-      question: 'about/title'
+      question: 'about/title',
+      hiddenText: 'title'
     })
 
     expect(linkTo).not.toHaveBeenCalled()

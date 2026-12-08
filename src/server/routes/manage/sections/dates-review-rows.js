@@ -31,6 +31,7 @@ export function datesRows({ data, answerRow }) {
       key: 'Created',
       value: formatCalendarDate(attributes.creationDate),
       question: 'dates/created',
+      hiddenText: 'date the data asset was created',
       members: ['creationDate'],
       isRequired: true,
       missingText: 'Enter the date the data asset was created'
@@ -44,6 +45,7 @@ export function datesRows({ data, answerRow }) {
       key: 'Data last changed',
       value: formatCalendarDate(attributes.modificationDate),
       question: 'dates/last-changed',
+      hiddenText: 'date the data was last changed',
       members: ['modificationDate'],
       isRequired: true,
       missingText: 'Enter the date the data was last changed'
@@ -65,12 +67,14 @@ export function datesRows({ data, answerRow }) {
         attributes.coverageEndDate
       ),
       question: 'dates/coverage',
+      hiddenText: 'period the data covers',
       members: ['coverageStartDate', 'coverageEndDate']
     }),
     answerRow({
       key: 'Area covered',
       value: attributes.spatialCoverageDescription,
       question: 'dates/area',
+      hiddenText: 'area the data covers',
       members: ['spatialCoverageDescription']
     }),
     shownRow(
@@ -101,6 +105,7 @@ export function reviewRows({ data, included, answerRow }) {
       key: 'Review frequency',
       value: reviewFrequency(attributes.reviewFrequencyMonthQuantity),
       question: 'review/frequency',
+      hiddenText: 'review frequency',
       members: ['reviewFrequencyMonthQuantity']
     }),
     shownRow('Last reviewed', formatCalendarDate(attributes.lastReviewedDate)),

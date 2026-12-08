@@ -445,13 +445,18 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
       const { $ } = await load('dates')
 
       expect(rowsOf($)).toEqual([
-        ['Created', '15 January 2026', `${base}/dates/created`, 'created'],
+        [
+          'Created',
+          '15 January 2026',
+          `${base}/dates/created`,
+          'date the data asset was created'
+        ],
         ['Accepted', '1 September 2026', null, null],
         [
           'Data last changed',
           '1 October 2026',
           `${base}/dates/last-changed`,
-          'data last changed'
+          'date the data was last changed'
         ],
         [
           'Valid',
@@ -463,13 +468,13 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
           'Period covered',
           '1 January 2020 to 30 June 2026',
           `${base}/dates/coverage`,
-          'period covered'
+          'period the data covers'
         ],
         [
           'Area covered',
           'England and Wales',
           `${base}/dates/area`,
-          'area covered'
+          'area the data covers'
         ],
         ['Catalogue entry last changed', '20 November 2026', null, null]
       ])
@@ -723,6 +728,48 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
       expect(
         $('.govuk-summary-list__actions .govuk-visually-hidden')
       ).toHaveLength(5)
+    })
+
+    test('Should write out the Change link of every answer in every section, none made from the row name', async () => {
+      restore = markEveryPageBuilt()
+      stubApi()
+      const changeLinks = {}
+
+      for (const path of sectionPaths) {
+        const { $ } = await load(path)
+        changeLinks[path] = $('.govuk-summary-list__actions a')
+          .toArray()
+          .map((link) => normalise($(link).text()))
+      }
+
+      expect(changeLinks).toEqual({
+        about: [
+          'Change title',
+          'Change description',
+          'Change data asset type',
+          'Change domain',
+          'Change version'
+        ],
+        classification: [
+          'Change categories',
+          'Change keywords',
+          'Change jurisdictions'
+        ],
+        status: ['Change lifecycle state', 'Change update frequency'],
+        'access-and-provenance': [
+          'Change access rights',
+          'Change provenance',
+          'Change creator'
+        ],
+        dates: [
+          'Change date the data asset was created',
+          'Change date the data was last changed',
+          'Change dates it is valid',
+          'Change period the data covers',
+          'Change area the data covers'
+        ],
+        review: ['Change review frequency']
+      })
     })
   })
 

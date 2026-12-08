@@ -63,7 +63,9 @@ function valueOf(value) {
  * warning on a published data asset
  * - `isRequired` and `missingText`: a required answer not given yet is a link
  * with this text
- * - `hiddenText`: what a Change link's hidden text names, such as "title"
+ * - `hiddenText`: what a Change link's hidden text names, such as "title" or
+ * "date the data asset was created". Always written out for a row with a
+ * question, never made from the key, so it reads well after "Change"
  */
 export function createRowBuilder({ canChange, linkTo }) {
   return function answerRow({
@@ -73,8 +75,12 @@ export function createRowBuilder({ canChange, linkTo }) {
     members = [],
     isRequired = false,
     missingText,
-    hiddenText = key.toLowerCase()
+    hiddenText
   }) {
+    if (question && !hiddenText) {
+      throw new TypeError(`The row "${key}" has a question but no hidden text`)
+    }
+
     const href = canChange && question ? linkTo(question) : null
     const row = { key, hiddenText, members }
 
