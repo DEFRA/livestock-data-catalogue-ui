@@ -7,7 +7,7 @@ import { referenceNames } from '#/server/common/helpers/data-assets/names.js'
 import { logSecurityEvent } from '#/server/common/helpers/logging/security-event.js'
 import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
-import { takeManageMessage } from '../manage-message.js'
+import { takeDraftAgain, takeManageMessage } from '../manage-message.js'
 import { assertCanManage, dataAssetOptions } from '../manage-route.js'
 import { buildSectionPage } from './section-view.js'
 
@@ -81,7 +81,8 @@ export function sectionController(section) {
           document: body,
           names,
           links: linksFor(identifier),
-          message: takeManageMessage(request)
+          message: takeManageMessage(request),
+          draftAgain: takeDraftAgain(request)
         })
       )
     }

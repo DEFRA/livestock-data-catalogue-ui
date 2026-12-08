@@ -270,6 +270,34 @@ export const dataAssetDocument = Joi.object({
   included: Joi.array().items(includedRecord).max(maxListLength)
 }).unknown(true)
 
+/**
+ * A data asset the API has just changed (PATCH /v1/data-assets/{identifier}):
+ * the changed data asset, and `meta.returnedToDraft`, which says whether the
+ * change sent a published data asset back to Draft. It is always there, so a
+ * response without it is one the UI can't use.
+ */
+export const dataAssetChangedDocument = dataAssetDocument.keys({
+  meta: Joi.object({ returnedToDraft: Joi.boolean().required() })
+    .unknown(true)
+    .required()
+})
+
+/**
+ * A keyword the API found or added (POST /v1/keywords): its ID, which a data
+ * asset's keywords are saved by, and its name.
+ */
+export const keywordDocument = Joi.object({
+  data: resource
+    .keys({
+      type: Joi.string().valid('keywords').required(),
+      id: uuid.required(),
+      attributes: Joi.object({ name: name.min(1).required() })
+        .unknown(true)
+        .required()
+    })
+    .required()
+}).unknown(true)
+
 // A publication check or recommendation: its code, the story's words (which
 // can name a distribution) and the member that fixes it
 const maxCheckDetailLength = 500

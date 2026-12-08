@@ -6,12 +6,14 @@ import {
 import { exampleResponse } from '#/test-helpers/openapi.js'
 import {
   checkAgainst,
+  dataAssetChangedDocument,
   dataAssetDocument,
   dataAssetListDocument,
   deliveryGroupDocument,
   deliveryGroupListDocument,
   directoryUserListDocument,
   errorDocument,
+  keywordDocument,
   listDocument,
   organisationDocument,
   organisationListDocument,
@@ -821,5 +823,72 @@ describe('#directoryUserListDocument', () => {
     change(body)
 
     expect(checkAgainst(directoryUserListDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#dataAssetChangedDocument', () => {
+  function changed(returnedToDraft = false) {
+    return {
+      ...fixtureDocument({ canManage: true }),
+      meta: { returnedToDraft }
+    }
+  }
+
+  test.each([true, false])(
+    'Should accept a changed data asset with returnedToDraft %s',
+    (returnedToDraft) => {
+      expect(
+        checkAgainst(dataAssetChangedDocument, changed(returnedToDraft)).isValid
+      ).toBe(true)
+    }
+  )
+
+  test.each([
+    ['no meta', (body) => delete body.meta],
+    ['no returnedToDraft', (body) => (body.meta = {})],
+    [
+      'a returnedToDraft that is not true or false',
+      (body) => (body.meta.returnedToDraft = 'yes')
+    ]
+  ])('Should refuse an answer with %s', (_name, change) => {
+    const body = changed()
+    change(body)
+
+    expect(checkAgainst(dataAssetChangedDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#keywordDocument', () => {
+  const keyword = () => ({
+    data: {
+      type: 'keywords',
+      id: ids.keyword,
+      attributes: { name: 'Cattle', languageCode: 'en' }
+    }
+  })
+
+  test("Should accept the contract's example", () => {
+    const body = exampleResponse('/v1/keywords', 'post', 200).body
+
+    expect(checkAgainst(keywordDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['another type', (body) => (body.data.type = 'people')],
+    ['an ID that is not a GUID', (body) => (body.data.id = 'k1')],
+    ['no name', (body) => delete body.data.attributes.name],
+    [
+      'a name of more than 200 characters',
+      (body) => (body.data.attributes.name = 'a'.repeat(201))
+    ]
+  ])('Should refuse a keyword with %s', (_name, change) => {
+    const body = keyword()
+    change(body)
+
+    expect(checkAgainst(keywordDocument, body).isValid).toBe(false)
+  })
+
+  test('Should accept a keyword that is well formed', () => {
+    expect(checkAgainst(keywordDocument, keyword()).isValid).toBe(true)
   })
 })

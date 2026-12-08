@@ -4,7 +4,8 @@ import {
 } from '#/server/common/helpers/catalogue-api/json-api.js'
 import {
   materiality,
-  materialityOf
+  materialityOf,
+  savingTakesItOut
 } from '#/server/common/content/material-members.js'
 import { manageDataAssetAddress } from '../manage-paths.js'
 import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
@@ -16,13 +17,11 @@ import { createRowBuilder } from './answer-rows.js'
  * a published data asset, what saving a change will do (UD15).
  */
 
-const allMaterialWarning =
-  'Saving a change will take this data asset out of the catalogue until you publish it again.'
 const someMaterialWarning =
   'Changing some of these answers will take this data asset out of the catalogue until you publish it again. Each question tells you if it will.'
 
 const warnings = new Map([
-  [materiality.all, allMaterialWarning],
+  [materiality.all, savingTakesItOut],
   [materiality.some, someMaterialWarning]
 ])
 
@@ -58,8 +57,17 @@ export function warningFor(state, rows) {
  * section's summary named
  * @param {(path: string) => string|null} options.links - from `linksFor`
  * @param {string|null} options.message - the success banner for this page
+ * @param {string|null} [options.draftAgain] - the "draft again" notice a
+ * save left for this page
  */
-export function buildSectionPage({ section, document, names, links, message }) {
+export function buildSectionPage({
+  section,
+  document,
+  names,
+  links,
+  message,
+  draftAgain = null
+}) {
   const { data } = document
   const spec = section.summary
   const state = relatedId(data, 'publicationState')
@@ -78,6 +86,7 @@ export function buildSectionPage({ section, document, names, links, message }) {
   return {
     pageTitle: `${section.title}: ${title}`,
     message,
+    draftAgain,
     backHref: manageDataAssetAddress(data.id),
     caption: title,
     heading: section.title,
