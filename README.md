@@ -20,6 +20,13 @@ Core delivery platform Node.js Frontend Template.
   - [Signing in locally](#signing-in-locally)
   - [Personal data](#personal-data)
 - [Branding and page layout](#branding-and-page-layout)
+- [The catalogue API](#the-catalogue-api)
+  - [Calling the API from a page](#calling-the-api-from-a-page)
+  - [When an API call fails](#when-an-api-call-fails)
+  - [Lists and reference data](#lists-and-reference-data)
+  - [The navigation and the user's capabilities](#the-navigation-and-the-users-capabilities)
+  - [The pinned contract and testing](#the-pinned-contract-and-testing)
+  - [Running against a local backend](#running-against-a-local-backend)
 - [Support pages](#support-pages)
 - [Local Development](#local-development)
   - [Setup](#setup)
@@ -80,7 +87,10 @@ NODE_USE_ENV_PROXY=1
 HTTPS_PROXY=...
 NO_PROXY=...
 
-No additional proxy configuration is required in the service.
+No additional proxy configuration is required in the service. The catalogue API client (see
+[The catalogue API](#the-catalogue-api)) uses Node's `fetch` and follows these variables too, so it has no proxy code or
+proxy setting of its own. Who sets them, and whether the backend's CDP address is on `NO_PROXY`, is question UQ7 on
+[LDATSPR-26](https://eaflood.atlassian.net/browse/LDATSPR-26): confirm it on the first deployment to `dev`.
 
 ## Authentication
 
@@ -258,7 +268,10 @@ Vite development server's asset route also needs sign-in.
 
 While a user is signed in, Redis holds their Entra ID object ID, name, email address, login hint, and
 access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the session was last saved, and deleted when
-the user signs out. Logs never contain tokens, names, email addresses or object IDs. The request log records each
+the user signs out. The session store (yar) also holds, for at most `USER_PERMISSIONS_CACHE_SECONDS`, the user's
+catalogue roles and registered person ID, read from the backend, tied to their user ID and emptied when they sign in or
+out. The user's access token goes only to the backend (`BACKEND_API_URL`, checked at start-up) and never to the browser.
+Logs never contain tokens, names, email addresses or object IDs. The request log records each
 request's path, never its query string, because search words are kept in the address. Sign-in and session failures log a
 fixed reason and a short code (such as `invalid_grant`), never the error message, which can hold details from Entra ID.
 The logger as a whole keeps this promise (`src/server/plugins/logger-options.js`): errors are logged with their type, a
@@ -354,6 +367,150 @@ How it is built, and what to change:
   its own.
 - **Footer links.** "Report a problem", "Accessibility statement", "Cookies" and "Privacy", and the Open Government
   Licence statement, show on every page, so they work without signing in.
+
+## The catalogue API
+
+Every catalogue page reads from or writes to the backend API, through one server-side client (UD5 in the UI plan,
+[LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36)). Browsers never call the API. The UI decides no permission
+and no business rule: it shows what the API says and the API checks every request again
+([ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)).
+
+The code is in `src/server/common/helpers/catalogue-api/`:
+
+| File                  | What it does                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `client.js`           | `fetch`, the timeout, the headers, `If-Match`, and the refusal to call without an access token  |
+| `errors.js`           | `CatalogueApiError`, and the table that says what every API error code means for the user (UD7) |
+| `form-errors.js`      | Turns the field errors of an API error into GOV.UK error summary items and error messages       |
+| `response-schemas.js` | Joi checks on the parts of each response the UI reads                                           |
+| `json-api.js`         | Reads resources, included records and errors                                                    |
+| `list-all.js`         | Follows `links.next` to the end of a choice or name list (UD24)                                 |
+| `reference-data.js`   | The 16 reference lists, kept in each instance's memory (UD11)                                   |
+| `capabilities.js`     | What the signed-in user may see, from `GET /v1/me`, kept in their session (UD4)                 |
+| `error-response.js`   | Turns an API error that no page handled into the page the user should see                       |
+
+### Calling the API from a page
+
+The `catalogue-api` plugin gives every request `request.catalogueApi`:
+
+```js
+const { body, revision } = await request.catalogueApi.get(
+  '/v1/data-assets/DA11111',
+  {
+    query: { include: 'organisation' },
+    schema: dataAssetDocument
+  }
+)
+
+await request.catalogueApi.patch('/v1/data-assets/DA11111', {
+  body: {
+    data: {
+      type: 'dataAssets',
+      id: 'DA11111',
+      attributes: { titleName: 'A title' }
+    }
+  },
+  revision // the data asset's revision (its ETag), sent back as If-Match
+})
+```
+
+`get`, `post`, `patch` and `delete` take a path under `/v1` and these options: `query`, `body` (a JSON:API document),
+`revision` (a whole number from 1, sent as `If-Match: "<revision>"`) and `schema` (a Joi schema the successful body must
+match). They return `{ status, body, revision, cacheControl }`, where `revision` is read from the `ETag`.
+
+Every call:
+
+- sends the signed-in user's own access token, from their server-side session, as `Authorization: Bearer`. It is never
+  sent to the browser, and a session with no token never calls `fetch`;
+- sends `Accept: application/vnd.api+json` (and the same `Content-Type` with a body) and CDP's request ID in
+  `x-cdp-request-id`, through `withTraceId` from `@defra/hapi-tracing`;
+- stops waiting after `BACKEND_API_TIMEOUT_MILLISECONDS`, whether it is waiting for the answer or the body;
+- never follows a redirect, and only calls `BACKEND_API_URL`: the path must be `/v1` followed by segments of letters,
+  numbers, underscores and hyphens, so the address can't be changed into another host or a query. Check each identifier
+  with the route's Joi validation before it is put into a path;
+- goes through the CDP proxy without any code here (see [Proxy](#proxy)).
+
+Calls that don't depend on each other should run together with `Promise.all`, so a page waits for at most one timeout
+for what it reads, and a save that needs two steps waits for at most two.
+
+### When an API call fails
+
+The client throws a `CatalogueApiError` with a `kind` and the API's `errors`, each with its `code`, `status`, `pointer` or
+`parameter` and meta, but never the API's `title` or `detail`, which can hold what a user typed. The error's message holds
+only a code, never a token. A page catches the errors it expects, and everything else is shown by the `catalogue-api`
+plugin, which gives the error the status of the page the user should see and lets the error pages draw it:
+
+| Error                                                                                                 | What the user sees                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 401                                                                                                   | The first time, the session is dropped and the user is sent to `/auth/sign-in?next=<the page>`, with a 303                                                 |
+| A second 401, or one within 5 minutes of signing in, or a session with no usable sign-in time         | "Sorry, there is a problem with the service" with status 503, logged at `error`, so a backend that refuses every token can't cause a sign-in loop          |
+| `FORBIDDEN`, `NOT_FOUND`, `DATA_STEWARD_ONLY`, `ASK_CATALOGUE_ADMINISTRATOR`, `NO_CURRENT_DATA_OWNER` | "Page not found" with status 404. A 403 is logged at `warn` as a security event                                                                            |
+| A field code, such as `REQUIRED`, `UNKNOWN_CODE` (even with a 404) or `NAME_IN_USE`                   | An error message on the field, if the page asks for it with `formErrorsFrom`; otherwise the problem page with status 500, logged at `error` as a UI defect |
+| A refusal, publication check or changed revision (409, 412) that the page didn't handle               | The problem page with status 500, logged at `error`                                                                                                        |
+| A code the UI never causes, or one it doesn't know                                                    | The problem page with status 500, logged at `error` with the code and the route                                                                            |
+| 429                                                                                                   | The problem page with status 429, logged at `warn`                                                                                                         |
+| `UNEXPECTED`, `DIRECTORY_UNAVAILABLE`, another 5xx, a timeout or a network failure                    | The problem page with status 503, logged at `error`. `error.mayHaveSaved` is true for a change that timed out                                              |
+| A response that fails its schema                                                                      | The problem page with status 502, logged at `error` with the members that failed, never their values                                                       |
+
+The UI decides by the code, never by the status alone. `errors.js` has a meaning for every code in the pinned contract,
+and a test fails when the backend adds one the table doesn't have.
+
+A page shows field errors like this:
+
+```js
+try {
+  await request.catalogueApi.patch(path, { body, revision })
+} catch (error) {
+  const formErrors = formErrorsFrom(error, {
+    '/data/attributes/titleName': {
+      id: 'title-name',
+      messages: { REQUIRED: 'Enter a title' }
+    }
+  })
+  if (!formErrors) {
+    throw error // not a field error this page expects: the problem page
+  }
+  // formErrors.errorSummary and formErrors.fieldErrors are for the GOV.UK macros
+}
+```
+
+### Lists and reference data
+
+- `listAll(client, '/v1/organisations')` asks for 100 items a page and follows `links.next` to the end, because the API
+  pages every list at 10 by default. It refuses a `next` link to anywhere but the same list, and stops at 50 pages.
+- `getReferenceList(client, 'domains')` gives one of the 16 reference lists. A list is kept for
+  `REFERENCE_DATA_CACHE_SECONDS` (5 minutes) in each instance's memory, shared by every user, and for no longer than the
+  API's `Cache-Control: public, max-age=300` allows. It is not kept in Redis, which CDP frontends use for short-lived
+  session state only, and the lists hold no personal data. `dropReferenceList(name)` drops a list from this instance after
+  an administrator adds a value, and other instances show it within 5 minutes.
+
+### The navigation and the user's capabilities
+
+The `user-capabilities` plugin reads `GET /v1/me` before each page for a signed-in user and keeps the roles and the
+registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call
+([ADR 0006](docs/adr/0006-user-capabilities-from-the-api.md)). It skips `/auth/` and `/public/`, so signing out never needs
+the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged.
+
+`src/config/nunjucks/context/navigation-items.js` lists the navigation's links. A link is shown only when its page is built
+(`isBuilt`) and its `isVisibleTo` rule says the user's capabilities allow it, then "Sign out". **To add a link, the pull
+request that builds the page changes that item's `isBuilt` to `true`.** A test fails if a link marked built isn't a route.
+
+### The pinned contract and testing
+
+`contracts/backend/openapi.yaml` is a pinned copy of the backend's OpenAPI document, updated on purpose in the pull request
+that needs a newer one (see its [README](contracts/backend/README.md), which records the backend release and a checksum).
+Tests never call a backend. They replace `fetch` with `vitest-fetch-mock` through `test-helpers/catalogue-api.js`
+(`stubBackend`), and answer with the examples in the pinned contract through `test-helpers/openapi.js`
+(`exampleResponse`). A test that needs a page signed in gives the injected credentials an `accessToken`, and the stub
+answers `GET /v1/me` as a data steward unless the test says otherwise.
+
+### Running against a local backend
+
+Page tests use the stubbed backend. To try the UI against a real local backend, run the backend on port 3001 (the default
+`BACKEND_API_URL` is `http://localhost:3001`; any address is accepted when `ENVIRONMENT` is `local`). The backend's local
+seed data is in its draft pull request #18 and isn't merged. Signing in still needs the real Entra ID App Registrations,
+because there is no local sign-in, and the backend needs the same tenant and client IDs as this service. Whenever
+`ENVIRONMENT` isn't `local` only the backend's CDP address is accepted.
 
 ## Support pages
 
