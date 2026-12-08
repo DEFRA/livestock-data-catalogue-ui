@@ -12,6 +12,7 @@ import { assertCanManage, dataAssetOptions } from '../manage-route.js'
 import { buildSectionPage } from './section-view.js'
 
 const invalidQueryParameter = 'INVALID_QUERY_PARAMETER'
+const standardTemplate = 'manage/sections/section'
 
 async function loadNames(client, listNames) {
   const lists = await Promise.all(
@@ -61,6 +62,8 @@ export function sectionController(section) {
   if (!spec) {
     throw new TypeError(`The section ${section.path} has no summary to show`)
   }
+  const template = spec.template ?? standardTemplate
+  const buildPage = spec.buildPage ?? buildSectionPage
 
   return {
     method: 'GET',
@@ -68,18 +71,20 @@ export function sectionController(section) {
     options: dataAssetOptions(),
     async handler(request, h) {
       const { identifier } = request.params
-      const [{ body }, names] = await Promise.all([
+      const [{ body }, names, extra] = await Promise.all([
         readDataAsset(request, spec, identifier),
-        loadNames(request.catalogueApi, spec.listNames)
+        loadNames(request.catalogueApi, spec.listNames),
+        spec.loadMore?.(request.catalogueApi)
       ])
       assertCanManage(request, body)
 
       return h.view(
-        'manage/sections/section',
-        buildSectionPage({
+        template,
+        buildPage({
           section,
           document: body,
           names,
+          extra,
           links: linksFor(identifier),
           message: takeManageMessage(request),
           draftAgain: takeDraftAgain(request)

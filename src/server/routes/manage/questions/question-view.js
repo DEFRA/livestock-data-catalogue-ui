@@ -38,13 +38,15 @@ function linkedTo(question, values, formErrors) {
   }
 }
 
-/** What follows the questions: the page's own words, and for an administrator
- * a link to register a person */
-function afterFieldsOf(question, isAdministrator) {
+/**
+ * What goes before or after the questions: the page's own words, and for an
+ * administrator a link to register a person.
+ */
+function noteOf(note, isAdministrator) {
   return {
-    paragraphs: question.afterFields?.paragraphs ?? [],
+    paragraphs: note?.paragraphs ?? [],
     link:
-      question.afterFields?.hasRegisterPersonLink && isAdministrator
+      note?.hasRegisterPersonLink && isAdministrator
         ? { text: 'Register a person', href: registerPersonAddress }
         : null
   }
@@ -90,11 +92,12 @@ export function buildQuestionView({
     ...(isSingle ? {} : { heading: question.heading }),
     backHref: leadsTo({ identifier, question, returnTo, links }),
     formAction: questionAddress(identifier, question),
-    submitText: 'Save and continue',
+    submitText: question.submitText ?? 'Save and continue',
     revision,
     returnTo,
     ...noticeFor(state, question.fields),
-    afterFields: afterFieldsOf(question, isAdministrator),
+    beforeFields: noteOf(question.beforeFields, isAdministrator),
+    afterFields: noteOf(question.afterFields, isAdministrator),
     ...formPageOf(views, linkedTo(question, values, formErrors))
   }
 }

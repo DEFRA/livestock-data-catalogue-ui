@@ -128,6 +128,16 @@ describe('Cookies page', () => {
     expect(nameCells.hasClass('govuk-!-text-break-word')).toBe(true)
   })
 
+  test('Should let every cell of the table break a long word anywhere, so the table fits a 320 px screen (WCAG 1.4.10)', async () => {
+    const { $ } = await loadCookiesPage()
+    const cells = $('.govuk-table tbody tr').children()
+
+    expect(cells).toHaveLength(12)
+    cells.each((_index, cell) => {
+      expect($(cell).hasClass('app-break-anywhere')).toBe(true)
+    })
+  })
+
   test('Should list every cookie the server registers, and no other', async () => {
     const { $ } = await loadCookiesPage()
     const listed = readCookieTable($).map(([name]) => name)

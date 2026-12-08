@@ -13,6 +13,7 @@ import {
   deliveryGroupListDocument,
   directoryUserListDocument,
   errorDocument,
+  governanceChangedDocument,
   keywordDocument,
   listDocument,
   organisationDocument,
@@ -855,6 +856,56 @@ describe('#dataAssetChangedDocument', () => {
     change(body)
 
     expect(checkAgainst(dataAssetChangedDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#governanceChangedDocument', () => {
+  const assignmentsPath =
+    '/v1/data-assets/{dataAssetIdentifier}/governance-assignments'
+  const custodiansPath = '/v1/data-assets/{dataAssetIdentifier}/custodians'
+
+  test.each([
+    ['an added assignment', assignmentsPath, 'post', 201, 'added'],
+    [
+      'an ended assignment',
+      `${assignmentsPath}/{assignmentId}`,
+      'patch',
+      200,
+      'ended'
+    ],
+    [
+      'a changed data owner',
+      '/v1/data-assets/{dataAssetIdentifier}/data-owner-changes',
+      'post',
+      201,
+      'changed'
+    ],
+    ['an added custodian', custodiansPath, 'post', 201, 'added'],
+    [
+      'an ended custodian',
+      `${custodiansPath}/{custodianId}`,
+      'patch',
+      200,
+      'ended'
+    ]
+  ])("Should accept the contract's example of %s", (_name, ...request) => {
+    const [path, method, status, name] = request
+    const { body } = exampleResponse(path, method, status, name)
+
+    expect(checkAgainst(governanceChangedDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['no meta', (body) => delete body.meta],
+    ['no returnedToDraft', (body) => (body.meta = {})],
+    ['another type', (body) => (body.data.type = 'people')],
+    ['an ID that is not a GUID', (body) => (body.data.id = 'a1')],
+    ['no data', (body) => delete body.data]
+  ])('Should refuse an answer with %s', (_name, change) => {
+    const { body } = exampleResponse(assignmentsPath, 'post', 201, 'added')
+    change(body)
+
+    expect(checkAgainst(governanceChangedDocument, body).isValid).toBe(false)
   })
 })
 

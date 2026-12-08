@@ -3,3 +3,4 @@
  */
 
 export const organisationsPath = '/v1/organisations'
+export const deliveryGroupsPath = '/v1/delivery-groups'

@@ -28,8 +28,18 @@ function labelOf(field) {
 }
 
 /**
+ * The member of the data asset that a field's answer changes. A field that
+ * saves into a record inside the data asset (an assignment, a custodian) says
+ * which member of the data asset that is, because the field's own member is the
+ * record's.
+ */
+function changedMemberOf(field) {
+  return field.changes ?? field.member
+}
+
+/**
  * @param {string|null} state - the data asset's publication state
- * @param {{ member: string, label?: string, question?: string }[]} fields -
+ * @param {{ member: string, changes?: string, label?: string, question?: string }[]} fields -
  * what the page asks
  * @returns {{ warning: string|null, inset: string|null }}
  */
@@ -43,13 +53,13 @@ export function noticeFor(state, fields) {
     return none
   }
 
-  const kind = materialityOf(fields.map(({ member }) => [member]))
+  const kind = materialityOf(fields.map((field) => [changedMemberOf(field)]))
   if (kind === materiality.all) {
     return { ...none, warning: savingTakesItOut }
   }
   if (kind === materiality.some) {
     const labels = fields
-      .filter(({ member }) => isMaterialMember(member))
+      .filter((field) => isMaterialMember(changedMemberOf(field)))
       .map(labelOf)
     return { ...none, warning: namedChangeWarning(labels) }
   }

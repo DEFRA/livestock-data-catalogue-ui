@@ -73,6 +73,12 @@ describe('The compiled stylesheet', () => {
     )
   })
 
+  test('Should let a long word with nowhere to break, such as an email address in a radio hint, break anywhere on a narrow screen (WCAG 1.4.10)', () => {
+    expect(declarationsOf('\\.app-break-anywhere')).toMatch(
+      /(?:^|;)\s*overflow-wrap:\s*anywhere\s*(?:;|$)/
+    )
+  })
+
   test("Should rule the related items off in Defra's brand colour", () => {
     const declarations = declarationsOf('\\.app-related-items')
 

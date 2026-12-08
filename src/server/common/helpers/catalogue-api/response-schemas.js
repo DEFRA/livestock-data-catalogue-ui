@@ -283,6 +283,27 @@ export const dataAssetChangedDocument = dataAssetDocument.keys({
 })
 
 /**
+ * An assignment or a custodian the API has just added or changed (POST and
+ * PATCH on a data asset's governance assignments and custodians, and its Data
+ * Owner changes): the record, and `meta.returnedToDraft`, which says whether the
+ * change sent a published data asset back to Draft. It is always there, so a
+ * response without it is one the UI can't use.
+ */
+export const governanceChangedDocument = Joi.object({
+  data: resource
+    .keys({
+      type: Joi.string()
+        .valid('dataAssetGovernanceAssignments', 'dataAssetCustodians')
+        .required(),
+      id: uuid.required()
+    })
+    .required(),
+  meta: Joi.object({ returnedToDraft: Joi.boolean().required() })
+    .unknown(true)
+    .required()
+}).unknown(true)
+
+/**
  * A keyword the API found or added (POST /v1/keywords): its ID, which a data
  * asset's keywords are saved by, and its name.
  */

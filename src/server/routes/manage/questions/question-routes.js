@@ -7,32 +7,37 @@ import {
   errorKinds
 } from '#/server/common/helpers/catalogue-api/errors.js'
 import { formErrorsFrom } from '#/server/common/helpers/catalogue-api/form-errors.js'
-import { dataAssetPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
-import { dataAssetChangedDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
+import { indexIncluded } from '#/server/common/helpers/catalogue-api/json-api.js'
+import { uuidSchema } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
 import { redirectTo } from '#/server/common/helpers/forms/list-pages.js'
+import { logRecordSaved } from '#/server/common/helpers/logging/record-saved-event.js'
 import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
 import { rememberDraftAgain } from '../manage-message.js'
 import { mayHaveSaved, mayNotHaveSavedPage } from '../manage-problem.js'
-import { assertCanManage, dataAssetOptions } from '../manage-route.js'
+import { assignRolesOptions, dataAssetOptions } from '../manage-route.js'
 import { kindOf } from './fields/field-kinds.js'
 import { leadsTo, returnToPublish } from './question-address.js'
 import {
   apiFieldsOf,
-  changeDocument,
   checkAnswers,
   formRulesOf,
+  saveDocument,
+  saveTargetOf,
   savedValuesOf
 } from './question-answers.js'
 import {
+  assertCanUse,
   contextFrom,
   readDataAsset,
-  readQuestionContext
+  readQuestionContext,
+  resolveQuestion
 } from './question-context.js'
 import {
   conflictErrorsOf,
   mustStayCompleteErrors,
+  pageErrorsOf,
   retiredPage
 } from './question-failures.js'
 import { buildQuestionView } from './question-view.js'
@@ -42,6 +47,9 @@ const mustStayComplete = 'DEPRECATED_MUST_STAY_COMPLETE'
 const returnQuery = Joi.object({
   return: Joi.string().valid(returnToPublish)
 })
+// A part of a page's address that is an ID in the data asset, such as
+// {assignmentId}, which is checked as a UUID before anything else
+const addressParameterPattern = /\{(\w{1,32})\}/g
 
 function showForm(h, view, hasErrors) {
   const response = h.view('manage/form', view)
@@ -70,8 +78,9 @@ function viewMaker(request, question, returnTo) {
 }
 
 /**
- * Finds or adds what the answers need (the keywords), then changes the data
- * asset with the revision the user opened the page at (`If-Match`, UD6).
+ * Finds or adds what the answers need (the keywords), then saves them with the
+ * revision the user opened the page at (`If-Match`, UD6): a change to the data
+ * asset, or to something inside it.
  */
 async function saveAnswers({ request, question, context, answers }) {
   const client = request.catalogueApi
@@ -93,11 +102,12 @@ async function saveAnswers({ request, question, context, answers }) {
       })
     )
   )
+  const target = saveTargetOf(question, context.identifier)
 
-  return client.patch(dataAssetPath(context.identifier), {
-    body: changeDocument(question, context.identifier, prepared),
+  return client[target.method](target.path, {
+    body: saveDocument(question, target, prepared),
     revision: Number(request.payload.revision),
-    schema: dataAssetChangedDocument
+    schema: target.schema
   })
 }
 
@@ -117,17 +127,25 @@ function errorsPage({ h, request, makeView }, context, formErrors, revision) {
 
 /**
  * The page again, because someone else changed the data asset first (412).
+ * The page is made again from the data asset as it is now, because what it
+ * says (a person's name) may have changed, and it doesn't exist for a data
+ * asset that no longer has what it is about.
  */
 async function conflictPage(failure) {
-  const { request, question, context } = failure
+  const { request, definition, context } = failure
   const { document, revision } = await readDataAsset(
     request.catalogueApi,
     context.identifier,
-    question.include
+    definition.include
   )
   // The permissions may have changed since the page was opened, and the saved
-  // answers are only for someone who manages the data asset
-  assertCanManage(request, document)
+  // answers are only for someone who may use the page
+  assertCanUse(request, definition, document)
+  const question = resolveQuestion(definition, {
+    data: document.data,
+    included: indexIncluded(document),
+    params: request.params
+  })
   const fresh = contextFrom({
     identifier: context.identifier,
     document,
@@ -144,13 +162,28 @@ async function conflictPage(failure) {
 }
 
 /**
+ * The errors to show on the page's fields for what the API refused, or null
+ * when it refused for another reason.
+ */
+function fieldErrorsFor({ error, question, context, answers }) {
+  if (error.hasCode(mustStayComplete)) {
+    return mustStayCompleteErrors(question)
+  }
+
+  return (
+    pageErrorsOf(error, question, { answers, choices: context.choices }) ??
+    formErrorsFrom(error, apiFieldsOf(question, context.data, answers))
+  )
+}
+
+/**
  * What to show when the API didn't save the answer: a field error, someone
  * else's change (412), a refusal, or the problem page. A code nobody planned
  * for is rethrown, so the user sees the problem page and it is logged as a
  * defect in the UI (UD7).
  */
 async function refusedPage(failure) {
-  const { error, request, h, question, context, answers } = failure
+  const { error, request, h, context } = failure
   if (!(error instanceof CatalogueApiError)) {
     throw error
   }
@@ -162,9 +195,7 @@ async function refusedPage(failure) {
     return retiredPage(h, context)
   }
 
-  const formErrors = error.hasCode(mustStayComplete)
-    ? mustStayCompleteErrors(question)
-    : formErrorsFrom(error, apiFieldsOf(question, context.data, answers))
+  const formErrors = fieldErrorsFor(failure)
   if (formErrors) {
     return errorsPage(failure, context, formErrors)
   }
@@ -180,13 +211,16 @@ async function refusedPage(failure) {
   throw error
 }
 
-function pageRoute(question, path) {
+function pageRoute(definition, path) {
   return {
     method: 'GET',
     path,
-    options: dataAssetOptions({ query: returnQuery }),
+    options: routeOptions(definition, { query: returnQuery }),
     async handler(request, h) {
-      const context = await readQuestionContext(request, question)
+      const { question, context } = await readQuestionContext(
+        request,
+        definition
+      )
       if (context.state === publicationStates.retired) {
         // Nothing can change, so there is nothing to ask (UI-PAGES.md section 5)
         throw Boom.notFound()
@@ -210,30 +244,47 @@ function pageRoute(question, path) {
  * the API says the change sent a published data asset back to Draft.
  */
 function finishSave({ request, h, question, context }, saved) {
+  if (question.savedAction) {
+    // Identifiers only: the record's type and ID and the data asset's
+    // identifier, never a name, an email address or a date that was typed
+    logRecordSaved(request, {
+      action: question.savedAction,
+      record: {
+        type: saved.body.data.type,
+        id: saved.body.data.id,
+        dataAsset: context.identifier
+      }
+    })
+  }
   if (saved.body.meta.returnedToDraft) {
-    rememberDraftAgain(request, saved.body.data.attributes.titleName)
+    // A change to the title says the new one. Others change something inside
+    // the data asset, so the title is the one the page was opened at
+    rememberDraftAgain(
+      request,
+      saved.body.data.attributes?.titleName ?? context.title
+    )
   }
 
-  const { identifier } = context
-  return redirectTo(
-    h,
-    leadsTo({
-      identifier,
-      question,
-      returnTo: request.payload.return,
-      links: linksFor(identifier)
-    })
-  )
+  return redirectTo(h, whereNext(request, question, context))
 }
 
-async function saveQuestion(question, request, h) {
-  const context = await readQuestionContext(request, question)
+function whereNext(request, question, { identifier }) {
+  return leadsTo({
+    identifier,
+    question,
+    returnTo: request.payload.return,
+    links: linksFor(identifier)
+  })
+}
+
+async function saveQuestion(definition, request, h) {
+  const { question, context } = await readQuestionContext(request, definition)
   if (context.state === publicationStates.retired) {
     return retiredPage(h, context)
   }
 
   const makeView = viewMaker(request, question, request.payload.return)
-  const page = { request, h, question, context, makeView }
+  const page = { request, h, definition, question, context, makeView }
   const { answers, formErrors } = checkAnswers(
     question,
     request.payload,
@@ -241,6 +292,11 @@ async function saveQuestion(question, request, h) {
   )
   if (formErrors) {
     return errorsPage(page, context, formErrors)
+  }
+  if (question.isSaveNeeded?.(answers) === false) {
+    // The user answered that nothing should change, such as "No" to
+    // withdrawing someone
+    return redirectTo(h, whereNext(request, question, context))
   }
 
   let saved
@@ -253,22 +309,41 @@ async function saveQuestion(question, request, h) {
   return finishSave(page, saved)
 }
 
-function saveRoute(question, path) {
+function saveRoute(definition, path) {
   return {
     method: 'POST',
     path,
-    options: dataAssetOptions({ form: formRulesOf(question) }),
-    handler: (request, h) => saveQuestion(question, request, h)
+    options: routeOptions(definition, { form: formRulesOf(definition) }),
+    handler: (request, h) => saveQuestion(definition, request, h)
   }
 }
 
 /**
- * The page and the save of one question (UI-PAGES.md section 5.5), at the
- * manage address and then the question's own address.
- * @param {object} question - from the definitions
+ * The options of a page's routes: who may use them, and how the address and
+ * the form are checked. The IDs in the address (an assignment's, a
+ * custodian's) are UUIDs.
+ */
+function routeOptions(definition, checks) {
+  const params = Object.fromEntries(
+    [...definition.path.matchAll(addressParameterPattern)].map(([, name]) => [
+      name,
+      uuidSchema
+    ])
+  )
+  const optionsFor = definition.isAdministratorOnly
+    ? assignRolesOptions
+    : dataAssetOptions
+
+  return optionsFor({ params, ...checks })
+}
+
+/**
+ * The page and the save of one question (UI-PAGES.md sections 5.5 and 5.6), at
+ * the manage address and then the question's own address.
+ * @param {object} definition - from the definitions
  * @returns {object[]} the GET and POST routes
  */
-export function questionRoutes(question) {
-  const path = `${manageAddress}/{identifier}/${question.path}`
-  return [pageRoute(question, path), saveRoute(question, path)]
+export function questionRoutes(definition) {
+  const path = `${manageAddress}/{identifier}/${definition.path}`
+  return [pageRoute(definition, path), saveRoute(definition, path)]
 }

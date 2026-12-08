@@ -1,18 +1,25 @@
 import { createServer } from '#/server/server.js'
-import { requireDataSteward, requireManager } from './manage-route.js'
+import {
+  requireAdministrator,
+  requireDataSteward,
+  requireManager
+} from './manage-route.js'
 
 /**
  * Every route under /manage/data-assets must have the manager check that
- * `managerOptions` and `dataAssetOptions` add, or the data steward check that
- * `createOptions` adds, so a new manage page can't be built without one. Hapi
- * keeps the check as a function in the route's `onPostAuth` extensions,
- * wrapped, so it is found by its source, which is the check's own.
+ * `managerOptions` and `dataAssetOptions` add, the administrator check that
+ * `assignRolesOptions` adds, or the data steward check that `createOptions`
+ * adds, so a new manage page can't be built without one. Hapi keeps the check
+ * as a function in the route's `onPostAuth` extensions, wrapped, so it is found
+ * by its source, which is the check's own.
  */
 
 const managePrefix = '/manage/data-assets'
-const checkSources = [requireManager, requireDataSteward].map(({ method }) =>
-  method.toString()
-)
+const checkSources = [
+  requireManager,
+  requireAdministrator,
+  requireDataSteward
+].map(({ method }) => method.toString())
 
 function isManageRoute({ path }) {
   return path === managePrefix || path.startsWith(`${managePrefix}/`)

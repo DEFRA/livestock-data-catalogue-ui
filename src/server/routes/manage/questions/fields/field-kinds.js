@@ -3,6 +3,7 @@ import { dateField } from './date-field.js'
 import { frequencyField } from './frequency-field.js'
 import { keywordsField } from './keywords-field.js'
 import { textField } from './text-field.js'
+import { yesNoField } from './yes-no-field.js'
 
 /**
  * The kinds of question a page can ask (UI-PAGES.md section 5.5), by the
@@ -32,7 +33,8 @@ export const fieldKinds = {
   checkboxes: choiceField,
   date: dateField,
   frequency: frequencyField,
-  keywords: keywordsField
+  keywords: keywordsField,
+  yesNo: yesNoField
 }
 
 /**

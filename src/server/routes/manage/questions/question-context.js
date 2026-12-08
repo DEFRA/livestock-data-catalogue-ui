@@ -5,7 +5,9 @@ import {
 } from '#/server/common/helpers/catalogue-api/json-api.js'
 import { dataAssetPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { dataAssetDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
-import { assertCanManage } from '../manage-route.js'
+import { publicationStates } from '#/server/common/helpers/data-assets/publication-state-tag.js'
+import { assertCanAssignRoles, assertCanManage } from '../manage-route.js'
+import { defineQuestion } from './definitions/question-helpers.js'
 import { loadChoicesFor } from './fields/field-kinds.js'
 
 /**
@@ -68,20 +70,69 @@ export function contextFrom({ identifier, document, revision, choices }) {
 }
 
 /**
- * The context of a question page. It is "Page not found" for anyone who
- * doesn't manage the data asset.
- * @param {import('@hapi/hapi').Request} request
- * @param {{ fields: object[], include?: string }} question
- * @returns {Promise<QuestionContext>}
+ * The page a definition makes for this data asset. A definition that has
+ * words or fields which depend on the data asset (a person's name, the date an
+ * assignment started) says so in `resolve`, which gives what differs from the
+ * definition, or says the page doesn't exist for this data asset: "Page not
+ * found".
+ * @param {object} definition - from the definitions
+ * @param {{ data: object, included: Map<string, object>, params: object }} details
+ * @returns {object} the question, with its fields completed
  */
-export async function readQuestionContext(request, question) {
+export function resolveQuestion(definition, details) {
+  return definition.resolve
+    ? defineQuestion({ ...definition, ...definition.resolve(details) })
+    : definition
+}
+
+/**
+ * Whether the user may use the page for this data asset, from what the API
+ * sent: "Page not found" for anyone who doesn't manage it, and, for a page only
+ * a catalogue administrator may use, for anyone the API says can't assign roles
+ * on it. A retired data asset is for its own page ("You cannot change it"), so
+ * it isn't asked about roles. The one check for reading a page, and for reading
+ * it again after a change someone else made first.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {{ isAdministratorOnly?: boolean }} definition
+ * @param {{ data: object }} document - a data asset the API sent
+ */
+export function assertCanUse(request, definition, document) {
+  assertCanManage(request, document)
+  const state = relatedId(document.data, 'publicationState')
+  if (definition.isAdministratorOnly && state !== publicationStates.retired) {
+    assertCanAssignRoles(request, document)
+  }
+}
+
+/**
+ * The page and its context. It is "Page not found" for anyone who doesn't
+ * manage the data asset, or, for a page only a catalogue administrator may
+ * use, can't assign roles on it.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {{ fields: object[], include?: string }} definition
+ * @returns {Promise<{ question: object, context: QuestionContext }>}
+ */
+export async function readQuestionContext(request, definition) {
   const client = request.catalogueApi
   const { identifier } = request.params
-  const [{ document, revision }, choices] = await Promise.all([
-    readDataAsset(client, identifier, question.include),
-    loadChoicesFor(client, question.fields)
-  ])
-  assertCanManage(request, document)
+  const { document, revision } = await readDataAsset(
+    client,
+    identifier,
+    definition.include
+  )
+  // Only for someone who may use the page, so what it offers (every person,
+  // every organisation) is never read for anyone else
+  assertCanUse(request, definition, document)
 
-  return contextFrom({ identifier, document, revision, choices })
+  const question = resolveQuestion(definition, {
+    data: document.data,
+    included: indexIncluded(document),
+    params: request.params
+  })
+  const choices = await loadChoicesFor(client, question.fields)
+
+  return {
+    question,
+    context: contextFrom({ identifier, document, revision, choices })
+  }
 }

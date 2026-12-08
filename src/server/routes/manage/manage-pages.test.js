@@ -8,7 +8,8 @@ import {
 import { sections } from './manage-sections.js'
 
 const managePrefix = '/manage/data-assets/{identifier}'
-const addressPattern = /^[a-z]+(?:-[a-z]+)*(?:\/[a-z]+(?:-[a-z]+)*)*$/
+const addressPattern =
+  /^[a-z]+(?:-[a-z]+)*(?:\/(?:[a-z]+(?:-[a-z]+)*|\{[A-Za-z]+\}))*$/
 const pullRequestPattern = /^U\d{1,2}$/
 
 describe('The registry of manage pages and the table of sections', () => {
@@ -93,7 +94,7 @@ describe('The registry of manage pages and the table of sections', () => {
       .filter(({ isBuilt }) => isBuilt)
       .map(({ pullRequest }) => pullRequest)
 
-    expect(new Set(built)).toEqual(new Set(['U14', 'U15']))
+    expect(new Set(built)).toEqual(new Set(['U14', 'U15', 'U16']))
   })
 })
 
@@ -142,6 +143,70 @@ describe('#isPageBuilt, #linkToPage and #linksFor', () => {
     expect(linkTo('about/title')).toBeNull()
   })
 
+  describe('A page about something inside the data asset', () => {
+    const itemId = '00000000-0000-4000-8000-000000000701'
+    const itemPages = [
+      {
+        path: 'responsibility/assignments/{assignmentId}/end',
+        isBuilt: true,
+        pullRequest: 'U16'
+      },
+      {
+        path: 'responsibility/assignments/{assignmentId}/withdraw',
+        isBuilt: false,
+        pullRequest: 'U16'
+      }
+    ]
+    const endPath = 'responsibility/assignments/{assignmentId}/end'
+
+    test('Should put the ID in the address', () => {
+      expect(
+        linkToPage('DA11111', endPath, itemPages, sectionTable, {
+          assignmentId: itemId
+        })
+      ).toBe(
+        `/manage/data-assets/DA11111/responsibility/assignments/${itemId}/end`
+      )
+      expect(
+        linksFor(
+          'DA11111',
+          itemPages,
+          sectionTable
+        )(endPath, {
+          assignmentId: itemId
+        })
+      ).toBe(
+        `/manage/data-assets/DA11111/responsibility/assignments/${itemId}/end`
+      )
+    })
+
+    test('Should give nothing for a page that is not built, whatever the ID', () => {
+      expect(
+        linkToPage(
+          'DA11111',
+          'responsibility/assignments/{assignmentId}/withdraw',
+          itemPages,
+          sectionTable,
+          { assignmentId: itemId }
+        )
+      ).toBeNull()
+    })
+
+    test.each([
+      ['no ID', {}],
+      ['an ID that is not a UUID', { assignmentId: '../x' }],
+      ['an ID that is not text', { assignmentId: 7 }],
+      ['an ID for another name', { custodianId: itemId }]
+    ])(
+      'Should refuse %s, so nothing else becomes part of an address',
+      (_name, params) => {
+        expect(() =>
+          linkToPage('DA11111', endPath, itemPages, sectionTable, params)
+        ).toThrow(TypeError)
+      }
+    )
+  })
+
   test('Should use the real registry and table when none is given', () => {
     expect(linksFor('DA11111')('about')).toBe(
       '/manage/data-assets/DA11111/about'
@@ -150,6 +215,9 @@ describe('#isPageBuilt, #linkToPage and #linksFor', () => {
       '/manage/data-assets/DA11111/preview'
     )
     expect(linksFor('DA11111')('publish')).toBeNull()
-    expect(linksFor('DA11111')('responsibility')).toBeNull()
+    expect(linksFor('DA11111')('responsibility')).toBe(
+      '/manage/data-assets/DA11111/responsibility'
+    )
+    expect(linksFor('DA11111')('distributions')).toBeNull()
   })
 })
