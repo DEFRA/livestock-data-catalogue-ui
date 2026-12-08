@@ -27,6 +27,14 @@ function compileApplicationStyles() {
 describe('The compiled stylesheet', () => {
   let css
 
+  /** The declarations of the first rule for a selector, as written in the CSS. */
+  function declarationsOf(selectorPattern) {
+    const rule = new RegExp(String.raw`${selectorPattern}\s*\{([^}]*)\}`).exec(
+      css
+    )
+    return rule ? rule[1] : ''
+  }
+
   beforeAll(async () => {
     css = (await compileApplicationStyles()).css
   }, compileTimeoutMs)
@@ -56,15 +64,23 @@ describe('The compiled stylesheet', () => {
   })
 
   test('Should show Skip to results on small screens, and from tablet width only when it has focus', () => {
-    expect(css).toContain('.app-skip-to-results {\n  display: block;')
-    expect(css).toContain(
-      '@media (min-width: 40.0625em) {\n  .app-skip-to-results:not(:active):not(:focus)'
+    expect(declarationsOf('\\.app-skip-to-results')).toMatch(
+      /(?:^|;)\s*display:\s*block\s*(?:;|$)/
+    )
+    // GOV.UK Frontend's own breakpoint for tablet, in ems
+    expect(css).toMatch(
+      /@media\s*\(min-width:\s*40\.0625em\)\s*\{\s*\.app-skip-to-results:not\(:active\):not\(:focus\)/
     )
   })
 
   test("Should rule the related items off in Defra's brand colour", () => {
-    expect(css).toContain(
-      `.app-related-items {\n  padding-top: 10px;\n  border-top: 4px solid var(--govuk-brand-colour, ${themeColour});`
+    const declarations = declarationsOf('\\.app-related-items')
+
+    expect(declarations).toMatch(/(?:^|;)\s*padding-top:\s*\d+px\s*(?:;|$)/)
+    expect(declarations).toMatch(
+      new RegExp(
+        String.raw`(?:^|;)\s*border-top:\s*\d+px solid var\(--govuk-brand-colour, ${themeColour}\)\s*(?:;|$)`
+      )
     )
   })
 

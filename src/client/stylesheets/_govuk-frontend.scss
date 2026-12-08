@@ -5,23 +5,18 @@
 // colour is Defra's organisation colour, read from GOV.UK Frontend rather
 // than copied, and src/config/nunjucks/context/theme-colour.js reads the same
 // value for the browser's theme colour.
-@use 'sass:map';
-@use 'pkg:govuk-frontend/dist/govuk/settings/colours-organisations' as
-  organisations;
+@use "sass:map";
+@use "pkg:govuk-frontend/dist/govuk/settings/colours-organisations" as organisations;
 
 @forward 'pkg:govuk-frontend' with (
   $govuk-assets-path: '../../../node_modules/govuk-frontend/dist/govuk/assets/',
-  $govuk-font-family: (
-    helvetica,
-    arial,
-    sans-serif
-  ),
+  $govuk-font-family: (helvetica, arial, sans-serif),
   $govuk-functional-colours: (
     brand: map.get(
-        organisations.$govuk-colours-organisations,
-        'department-for-environment-food-rural-affairs',
-        'contrast-safe'
-      )
+      organisations.$govuk-colours-organisations,
+      "department-for-environment-food-rural-affairs",
+      "contrast-safe"
+    )
   ),
   $govuk-global-styles: true
 );
