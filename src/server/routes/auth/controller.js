@@ -4,6 +4,7 @@ import Joi from 'joi'
 
 import { config } from '#/config/config.js'
 import { authPaths } from '#/server/common/constants/auth-paths.js'
+import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { entraDiscoveryUri } from '#/server/common/helpers/auth/entra.js'
 import { safeReturnPath } from '#/server/common/helpers/auth/return-path.js'
 import { signOutRedirectUrl } from '#/server/common/helpers/auth/sign-out-redirect.js'
@@ -46,7 +47,7 @@ async function completeSignIn(request, h) {
   // browser sends none of this service's SameSite=Lax cookies with it, and the
   // session store (yar) holding the return path can't be read here. A 303
   // turns it into a GET navigation to this service, which does carry them.
-  return h.redirect(authPaths.signedIn).code(303)
+  return h.redirect(authPaths.signedIn).code(statusCodes.seeOther)
 }
 
 async function dropUserSession(request, sessionId) {

@@ -1,8 +1,7 @@
 // Open-redirect prevention utility.
 //
-// When the cookie banner form submits, it includes a returnUrl so the
-// server can redirect the user back to the page they were on. Sign-in uses
-// it too, for the page the user asked for before signing in. An attacker
+// When someone signs in, the server remembers the page they asked for and
+// sends them back to it. An attacker
 // could try to inject an external URL (e.g. https://evil.com or //evil.com)
 // to redirect users off-site.
 //

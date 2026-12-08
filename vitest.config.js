@@ -9,6 +9,13 @@ export default defineConfig({
       provider: 'v8',
       reportsDirectory: './coverage',
       reporter: ['text', 'lcov'],
+      // The Defra minimum: the build fails if any of these drops below 90%
+      thresholds: {
+        lines: 90,
+        statements: 90,
+        branches: 90,
+        functions: 90
+      },
       include: ['src/**/*.js'],
       exclude: [
         ...configDefaults.exclude,
