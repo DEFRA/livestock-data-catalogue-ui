@@ -168,7 +168,9 @@ answer" version for a form posted after the limit, come with the timeout warning
 Whenever `ENVIRONMENT` isn't exactly `local` (every CDP environment), the service also refuses to start unless
 `NODE_ENV` is `production`, `LOG_FORMAT` is `ecs`, `LOG_ENABLED` isn't `false` and `LOG_LEVEL` is `warn`, `info`, `debug`
 or `trace`. It refuses any `LOG_REDACT` setting, so a CDP environment can't turn off the security events in the logs
-or weaken the redaction of headers. The errors name the variables, never their values.
+or weaken the redaction of headers. In production the logs always remove the `authorization`, `cookie` and `referer`
+request headers (a referer can hold the address of the page before, with its search words) and the response headers. The
+errors name the variables, never their values.
 In production (`NODE_ENV=production`, which includes every CDP environment) the service refuses to start if
 `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD` or
 `FEEDBACK_EMAIL` is missing, if `FEEDBACK_EMAIL` is the placeholder `feedback@example.gov.uk`, if `APP_BASE_URL`

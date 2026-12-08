@@ -184,6 +184,19 @@ describe('#config authentication settings', () => {
       })
     })
 
+    test('redacts the authorization, cookie and referer headers and the response headers from logs in a CDP environment, because a referer can hold search words', async () => {
+      stubProductionEnv()
+
+      const config = await loadConfig()
+
+      expect(config.get('log.redact')).toEqual([
+        'req.headers.authorization',
+        'req.headers.cookie',
+        'req.headers.referer',
+        'res.headers'
+      ])
+    })
+
     test.each(['warn', 'info', 'debug', 'trace'])(
       'starts in a CDP environment with the log level %s',
       async (level) => {

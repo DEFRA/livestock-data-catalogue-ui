@@ -225,5 +225,30 @@ describe('#loggerOptions', () => {
 
       expect(entry.req.headers).toEqual({ accept: 'text/html' })
     })
+
+    test('Should remove the referer header by default in production, because it can hold the address of the page before, with its search words', async () => {
+      const loggerOptions = await loadLoggerOptions({
+        NODE_ENV: 'production',
+        ENVIRONMENT: 'dev',
+        ENTRA_TENANT_ID: '00000000-0000-0000-0000-00000000000a',
+        ENTRA_CLIENT_ID: '00000000-0000-0000-0000-00000000000b',
+        ENTRA_API_CLIENT_ID: '00000000-0000-0000-0000-00000000000c',
+        APP_BASE_URL: 'https://livestock-data-catalogue-ui.example',
+        SESSION_COOKIE_PASSWORD:
+          'fake-cookie-password-that-is-32-characters-plus',
+        FEEDBACK_EMAIL: 'team-mailbox@example.gov.uk'
+      })
+
+      const entry = logOnce(loggerOptions, {
+        req: {
+          headers: {
+            referer: 'https://fake.example/data-assets?q=fake-search-words',
+            accept: 'text/html'
+          }
+        }
+      })
+
+      expect(entry.req.headers).toEqual({ accept: 'text/html' })
+    })
   })
 })
