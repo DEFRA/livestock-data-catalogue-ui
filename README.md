@@ -296,7 +296,10 @@ Every response, including error pages, redirects, files and the health check, se
   payment, USB and the others listed in `src/server/plugins/security-headers.js`)
 - `X-Robots-Tag: noindex, nofollow`, because the service is for signed-in staff and has nothing to index
 - a `Content-Security-Policy` (`src/server/plugins/content-security-policy.js`) that allows only this service's own
-  scripts, styles, images, fonts and connections: `connect-src` is `'self'` only, with no `wss` and no `data:`
+  scripts, styles, images, fonts and connections: `connect-src` is `'self'` only, with no `wss` and no `data:`.
+  `form-action` is `'self'` and Entra ID's login origin (`https://login.microsoftonline.com`, taken from the sign-in
+  discovery address), because the sign-out form is answered with a redirect to Entra ID's sign-out page and browsers
+  check a form's redirects against `form-action`
 
 ## Branding and page layout
 
