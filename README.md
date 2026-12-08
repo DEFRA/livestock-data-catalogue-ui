@@ -284,6 +284,9 @@ safe code and their stack frames, never their message, and the messages `@defra/
 Entra ID's error text. A test reads the installed library and fails if its wording changes.
 CDP's own proxy logs still hold the full address, query string included (UD10 in the UI plan).
 
+While a user signs in, the address of the page they asked for is kept for `SIGN_IN_STATE_TTL`, so they can be returned
+to it. For a search that address includes the search words (UD10), so the privacy notice says so, with the configured time.
+
 A catalogue user also sees other people's details on a data asset's page: the current Data Owner's and Data Stewards'
 names, organisations and email addresses, and the creator's and last reviewer's names. They come from the API, which reads
 them from Microsoft Entra ID, and the UI keeps no copy: not in the session, not in a cache and not in a log. The

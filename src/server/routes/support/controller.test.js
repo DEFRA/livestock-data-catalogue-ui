@@ -9,7 +9,8 @@ import { stubBackend } from '#/test-helpers/catalogue-api.js'
 const feedbackEmail = 'feedback@example.gov.uk'
 const otherFeedbackEmail = 'another-mailbox@example.gov.uk'
 const emailPattern = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g
-const hour = 60 * 60 * 1000
+const minute = 60 * 1000
+const hour = 60 * minute
 const signedIn = {
   strategy: 'session',
   credentials: {
@@ -398,14 +399,24 @@ describe('Support pages', () => {
       )
 
       expect(content).toContain(
-        'The words you search for are part of the address of the search page, so the platform’s logs keep them. Do not search for the name of a person.'
+        'When you search for data assets, the words you search for are sent to the catalogue system, which finds the data assets that match. They are part of the address of the search page, so the platform’s logs keep them. Do not search for the name of a person.'
       )
       expect(content).toContain(
         'Our own logs do not hold your name, email address, object ID, tokens or the words you search for.'
       )
     })
 
-    test('Should say what the data asset page shows about the people responsible for a data asset, and who sees it', async () => {
+    test('Should cover the staff who sign in and the staff named as responsible for a data asset, in its introduction', async () => {
+      const { $ } = await load('/privacy')
+
+      expect(
+        normalise($('main > .govuk-grid-row p.govuk-body').first().text())
+      ).toBe(
+        'This notice explains how the Livestock Data Catalogue website uses information about the Defra staff who sign in to it, and about Defra staff who are named in the catalogue as responsible for a data asset. It does not cover other Defra services.'
+      )
+    })
+
+    test('Should say what the data asset page shows about the people responsible for a data asset, where it comes from and who sees it', async () => {
       const { $ } = await load('/privacy')
       const section = sectionAfter(
         $,
@@ -413,7 +424,9 @@ describe('Support pages', () => {
       )
       const content = normalise(section.text())
 
-      expect(content).toContain('this service shows anyone who is signed in:')
+      expect(content).toContain(
+        'What is shown: when someone opens a data asset, this service shows'
+      )
       expect(
         section
           .find('li')
@@ -424,7 +437,10 @@ describe('Support pages', () => {
         'the name of the person who created it and the name of the person who last reviewed it'
       ])
       expect(content).toContain(
-        'The catalogue system reads each person’s name and email address from Microsoft Entra ID when the page is opened.'
+        'Where it comes from: the catalogue system gives this service the people named for each data asset. It reads each person’s name and email address from Microsoft Entra ID when the page is opened.'
+      )
+      expect(content).toContain(
+        'Who can see it: anyone who is signed in to the catalogue.'
       )
       expect(content).toContain(
         'the page says that the name is not available, or that the person is no longer in Microsoft Entra ID'
@@ -442,6 +458,23 @@ describe('Support pages', () => {
 
       expect(content).toContain(
         'This service does not keep a copy of these names or email addresses.'
+      )
+    })
+
+    test('Should say how to ask for a correction, with the feedback address', async () => {
+      const { $ } = await load('/privacy')
+      const section = sectionAfter(
+        $,
+        'Information about the people responsible for data assets'
+      )
+      const link = section.find('a')
+
+      expect(normalise(section.text())).toContain(
+        'To ask for a correction, email'
+      )
+      expect(link.text()).toBe(feedbackEmail)
+      expect(link.attr('href')).toBe(
+        'mailto:feedback@example.gov.uk?subject=Livestock%20Data%20Catalogue%3A%20privacy'
       )
     })
 
@@ -520,11 +553,21 @@ describe('Support pages', () => {
       )
     })
 
-    test('Should say how long the page you asked for is kept while you sign in', async () => {
+    test('Should say that the address you asked for, with any search words, is kept for the sign-in state time if you have to sign in', async () => {
       const { $ } = await load('/privacy')
 
       expect(normalise($('main').text())).toContain(
-        'While you sign in, we keep the address of the page you asked for for 10 minutes, so we can return you to it.'
+        'If you have to sign in, or your session ends, we keep the address of the page you asked for, including any words you were searching for, for 10 minutes, so we can return you to it after you sign in.'
+      )
+    })
+
+    test('Should follow the sign-in state time when it is changed', async () => {
+      stubConfig({ 'auth.stateTtl': 30 * minute })
+
+      const { $ } = await load('/privacy')
+
+      expect(normalise($('main').text())).toContain(
+        'including any words you were searching for, for 30 minutes, so we can return you'
       )
     })
 
