@@ -723,8 +723,25 @@ questions, their words and their checks are in `organisation-fields.js`.
   only (never in an address), and the user is redirected with a 303.
 - **Websites.** The same rule as the API's: an `https` or `http` address with an ASCII host and no spaces or user name. A
   test compares it with the pinned contract. Only `https` addresses are shown as links (UD19).
-- **Tables.** The organisation list is a plain GOV.UK table with 4 short columns and no custom styles. Check it at 320 px
-  by hand, because jsdom has no layout (see the designer's review, UI-DESIGN-REVIEW.md).
+- **Lists are summary cards, not tables.** A table with 3 or 4 columns ran off a 320 px screen (WCAG 1.4.10, reflow): in a
+  headless browser, a frame 320 px wide, the organisations table was 482 px wide and the people table 906 px wide (an
+  email address is one long word, and neither `govuk-!-text-break-word` nor fewer columns can shrink a table's
+  columns). A GOV.UK summary card for each record stacks its keys and values and breaks long words, with no custom
+  styles, and measured 320 px for both lists. The design review (UI-DESIGN-REVIEW.md) allows "a compact summary list"
+  for this. Each card's title is the name (a link to the organisation, on the organisations list).
+- **Checking the tables at 320 px.** jsdom has no layout, so `npm test` can't check reflow. Do it by hand when a list or
+  the stylesheet changes, with a Chromium browser (Microsoft Edge or Chrome; set `BROWSER` if it is not in the usual
+  place on macOS):
+
+  ```bash
+  npm run build:frontend
+  node scripts/check-reflow.mjs
+  ```
+
+  It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`, which does nothing
+  unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame.
+  Result on 8 December 2026: `organisations.html: content 320 px: fits` and `people.html: content 320 px: fits`.
+
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
   most 25 people (the page asks for more of the name when it gets 25). The name must be 2 to 100 characters, in Unicode

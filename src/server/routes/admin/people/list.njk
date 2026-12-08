@@ -1,17 +1,20 @@
 {#
-  Registered people (UI-PAGES.md section 6.4): a table with a caption that
-  screen readers read, 10 to a page, and GOV.UK pagination. Names and email
-  addresses are Microsoft Entra ID's, shown as the API sends them and escaped.
+  Registered people (UI-PAGES.md section 6.4): one GOV.UK summary card for each
+  person, 10 to a page, with GOV.UK pagination. A table would run off a 320 px
+  screen, because an email address is one long word (WCAG 1.4.10), and a
+  summary list stacks its keys and values and breaks long words, with no custom
+  styles. Names and email addresses are Microsoft Entra ID's, shown as the API
+  sends them and escaped.
 #}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
-{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full">
+    <div class="govuk-grid-column-two-thirds">
       <h1 class="govuk-heading-xl">People</h1>
 
       {{ govukButton({
@@ -20,27 +23,25 @@
       }) }}
 
       {% if people | length %}
-        {% set rows = [] %}
         {% for person in people %}
-          {% set emailCell %}{% if person.email %}<a class="govuk-link" href="{{ person.email.href }}">{{ person.email.text }}</a>{% endif %}{% endset %}
-          {% set rows = rows.concat([[
-            { text: person.name },
-            { html: emailCell },
-            { text: person.organisationName }
-          ]]) %}
-        {% endfor %}
+          {% set rows = [] %}
+          {% if person.email %}
+            {% set emailLink %}<a class="govuk-link" href="{{ person.email.href }}">{{ person.email.text }}</a>{% endset %}
+            {% set rows = rows.concat([{
+              key: { text: "Email address" },
+              value: { html: emailLink }
+            }]) %}
+          {% endif %}
+          {% set rows = rows.concat([{
+            key: { text: "Organisation" },
+            value: { text: person.organisationName }
+          }]) %}
 
-        {{ govukTable({
-          caption: "Registered people",
-          captionClasses: "govuk-visually-hidden",
-          firstCellIsHeader: true,
-          head: [
-            { text: "Name" },
-            { text: "Email address" },
-            { text: "Organisation" }
-          ],
-          rows: rows
-        }) }}
+          {{ govukSummaryList({
+            card: { title: { text: person.name } },
+            rows: rows
+          }) }}
+        {% endfor %}
 
         {% if pagination %}
           {{ govukPagination(pagination) }}

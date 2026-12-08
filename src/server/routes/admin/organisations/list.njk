@@ -1,18 +1,20 @@
 {#
-  The list of organisations (UI-PAGES.md section 6.2): a table with a caption
-  that screen readers read, 10 to a page, and GOV.UK pagination. The name links
-  to the organisation. Every value is autoescaped.
+  The list of organisations (UI-PAGES.md section 6.2): one GOV.UK summary card
+  for each organisation, 10 to a page, with GOV.UK pagination. The name in
+  the card's title links to the organisation. A table would run off a 320 px
+  screen (WCAG 1.4.10), and a summary list stacks its keys and values and
+  breaks long words, with no custom styles. Every value is autoescaped.
 #}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/button/macro.njk" import govukButton %}
 {% from "govuk/components/pagination/macro.njk" import govukPagination %}
-{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
 {% from "partials/admin-message.njk" import appAdminMessage %}
 
 {% block content %}
   <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full">
+    <div class="govuk-grid-column-two-thirds">
       {{ appAdminMessage(message) }}
 
       <h1 class="govuk-heading-xl">Organisations</h1>
@@ -23,29 +25,31 @@
       }) }}
 
       {% if organisations | length %}
-        {% set rows = [] %}
         {% for organisation in organisations %}
           {% set nameLink %}<a class="govuk-link" href="{{ organisation.href }}">{{ organisation.name }}</a>{% endset %}
-          {% set rows = rows.concat([[
-            { html: nameLink },
-            { text: organisation.abbreviatedName },
-            { text: organisation.typeName },
-            { text: organisation.parentName }
-          ]]) %}
-        {% endfor %}
+          {% set rows = [] %}
+          {% if organisation.abbreviatedName %}
+            {% set rows = rows.concat([{
+              key: { text: "Abbreviated name" },
+              value: { text: organisation.abbreviatedName }
+            }]) %}
+          {% endif %}
+          {% set rows = rows.concat([
+            {
+              key: { text: "Type" },
+              value: { text: organisation.typeName }
+            },
+            {
+              key: { text: "Parent organisation" },
+              value: { text: organisation.parentName }
+            }
+          ]) %}
 
-        {{ govukTable({
-          caption: "Organisations",
-          captionClasses: "govuk-visually-hidden",
-          firstCellIsHeader: true,
-          head: [
-            { text: "Name" },
-            { text: "Abbreviated name" },
-            { text: "Type" },
-            { text: "Parent organisation" }
-          ],
-          rows: rows
-        }) }}
+          {{ govukSummaryList({
+            card: { title: { html: nameLink } },
+            rows: rows
+          }) }}
+        {% endfor %}
 
         {% if pagination %}
           {{ govukPagination(pagination) }}

@@ -1,0 +1,92 @@
+/**
+ * A manual check, not part of `npm test` (jsdom has no layout): renders the
+ * administration lists with the built stylesheet and measures them in a
+ * headless Chromium browser at a 320 px wide viewport, as WCAG 1.4.10 (reflow)
+ * asks. A page fails if it is wider than the viewport, which would make it
+ * scroll sideways.
+ *
+ *   npm run build:frontend
+ *   node scripts/check-reflow.mjs
+ *
+ * Set BROWSER to the browser's path if it isn't Microsoft Edge or Chrome in
+ * the usual place on macOS. See "Checking the tables at 320 px" in the README.
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+const viewportWidth = 320
+const viewportHeight = 900
+const pages = ['organisations.html', 'people.html']
+const browsers = [
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+]
+// Headless browsers won't open a window narrower than about 500 px, so each
+// page is shown in a frame that is exactly 320 px wide and measured from the
+// wrapper page, which reads the frame's own layout
+const wrapperFor = (file) => `<!DOCTYPE html>
+<html lang="en"><body>
+<iframe id="page" src="file://${file}" width="${viewportWidth}" height="${viewportHeight}"></iframe>
+<script>
+  document.getElementById('page').addEventListener('load', (event) => {
+    const frame = event.target.contentDocument.documentElement
+    document.body.setAttribute('data-viewport', event.target.contentWindow.innerWidth)
+    document.body.setAttribute('data-available', frame.clientWidth)
+    document.body.setAttribute('data-page', frame.scrollWidth)
+  })
+</script>
+</body></html>`
+
+const browser =
+  process.env.BROWSER ?? browsers.find((candidate) => existsSync(candidate))
+if (!browser) {
+  console.error('No browser found: set BROWSER to a Chromium browser')
+  process.exit(1)
+}
+
+const outDir = mkdtempSync(path.join(tmpdir(), 'reflow-'))
+execFileSync(
+  'npx',
+  ['vitest', 'run', 'src/server/routes/admin/reflow-pages.test.js'],
+  {
+    env: {
+      ...process.env,
+      REFLOW_OUT_DIR: outDir,
+      AWS_EMF_ENVIRONMENT: 'Local',
+      TZ: 'UTC'
+    },
+    stdio: 'inherit'
+  }
+)
+
+let isWiderThanViewport = false
+for (const page of pages) {
+  const file = path.join(outDir, page)
+  const wrapper = path.join(outDir, `frame-${page}`)
+  writeFileSync(wrapper, wrapperFor(file))
+  const dom = execFileSync(
+    browser,
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--allow-file-access-from-files',
+      '--window-size=800,1000',
+      '--virtual-time-budget=3000',
+      '--dump-dom',
+      `file://${wrapper}`
+    ],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+  )
+  const viewport = Number(/data-viewport="(\d+)"/.exec(dom)[1])
+  const available = Number(/data-available="(\d+)"/.exec(dom)[1])
+  const width = Number(/data-page="(\d+)"/.exec(dom)[1])
+  const fits = viewport === viewportWidth && width <= available
+  isWiderThanViewport ||= !fits
+  console.log(
+    `${page}: frame ${viewport} px, room ${available} px, content ${width} px: ${fits ? 'fits' : 'TOO WIDE'}`
+  )
+}
+
+process.exit(isWiderThanViewport ? 1 : 0)

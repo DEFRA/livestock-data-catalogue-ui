@@ -81,6 +81,24 @@ describe('Organisations (S01, S02)', () => {
     )
   }
 
+  /** Each card of the list: its title, and its rows by key */
+  function cardsOf($) {
+    return $('.govuk-summary-card')
+      .toArray()
+      .map((card) => ({
+        title: normalise($(card).find('.govuk-summary-card__title').text()),
+        rows: Object.fromEntries(
+          $(card)
+            .find('.govuk-summary-list__row')
+            .toArray()
+            .map((row) => [
+              normalise($(row).find('.govuk-summary-list__key').text()),
+              normalise($(row).find('.govuk-summary-list__value').text())
+            ])
+        )
+      }))
+  }
+
   describe('The list of organisations', () => {
     test('Should show every organisation of the page by name, 10 to a page, with its type and parent', async () => {
       stubBackend(
@@ -111,27 +129,25 @@ describe('Organisations (S01, S02)', () => {
       expect(response.statusCode).toBe(statusCodes.ok)
       expect(normalise($('h1').text())).toBe('Organisations')
       expect($('title').text()).toContain('Organisations – Livestock Data')
-      const caption = $('table caption')
-      expect(normalise(caption.text())).toBe('Organisations')
-      expect(caption.hasClass('govuk-visually-hidden')).toBe(true)
-      expect(
-        $('table thead th')
-          .toArray()
-          .map((th) => normalise($(th).text()))
-      ).toEqual(['Name', 'Abbreviated name', 'Type', 'Parent organisation'])
-      const rows = $('table tbody tr')
-        .toArray()
-        .map((row) =>
-          $(row)
-            .find('th, td')
-            .toArray()
-            .map((cell) => normalise($(cell).text()))
-        )
-      expect(rows).toEqual([
-        ['Example Agency', 'EA', 'Executive Agency', 'Example Department'],
-        ['Example Department', '', 'Government Department', 'None']
+      expect($('table')).toHaveLength(0)
+      expect(cardsOf($)).toEqual([
+        {
+          title: 'Example Agency',
+          rows: {
+            'Abbreviated name': 'EA',
+            Type: 'Executive Agency',
+            'Parent organisation': 'Example Department'
+          }
+        },
+        {
+          title: 'Example Department',
+          rows: {
+            Type: 'Government Department',
+            'Parent organisation': 'None'
+          }
+        }
       ])
-      expect($('table tbody a').first().attr('href')).toBe(
+      expect($('.govuk-summary-card__title a').first().attr('href')).toBe(
         `${listAddress}/${ids.agency}`
       )
       expect($('a.govuk-button').text().trim()).toBe('Add an organisation')
@@ -145,7 +161,7 @@ describe('Organisations (S01, S02)', () => {
       expect($('title').text()).toContain(
         'Organisations (page 1 of 3) – Livestock Data Catalogue'
       )
-      expect($('table tbody tr')).toHaveLength(10)
+      expect($('.govuk-summary-card')).toHaveLength(10)
       expect(
         $('.govuk-pagination__link[href="/admin/organisations?page=2"]').length
       ).toBeGreaterThan(0)
@@ -158,7 +174,7 @@ describe('Organisations (S01, S02)', () => {
       const { $ } = await createBrowser(server).get(`${listAddress}?page=3`)
 
       expect($('title').text()).toContain('(page 3 of 3)')
-      expect($('table tbody tr')).toHaveLength(3)
+      expect($('.govuk-summary-card')).toHaveLength(3)
       const listCalls = callsTo('/v1/organisations').filter(
         (request) => queryOf(request).get('page[number]') === '3'
       )
@@ -208,7 +224,7 @@ describe('Organisations (S01, S02)', () => {
       expect($('main').text()).toContain(
         'No organisations have been added yet.'
       )
-      expect($('table')).toHaveLength(0)
+      expect($('.govuk-summary-card')).toHaveLength(0)
     })
 
     test('Should write what the API sends as text, never as markup', async () => {
@@ -227,7 +243,9 @@ describe('Organisations (S01, S02)', () => {
 
       expect(response.payload).not.toContain('<script>alert(1)')
       expect(response.payload).not.toContain('<b>EA</b>')
-      expect($('table tbody a').text()).toBe('<script>alert(1)</script> Agency')
+      expect($('.govuk-summary-card__title a').text()).toBe(
+        '<script>alert(1)</script> Agency'
+      )
     })
 
     test('Should show the problem page when the API fails', async () => {

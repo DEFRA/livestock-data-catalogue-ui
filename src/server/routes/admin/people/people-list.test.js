@@ -54,15 +54,22 @@ describe('People (S03)', () => {
     stubBackend(administratorHandlers({ [`GET ${peoplePath}`]: answer }))
   }
 
-  function rowsOf($) {
-    return $('table tbody tr')
+  /** Each card of the list: its title, and its rows by key */
+  function cardsOf($) {
+    return $('.govuk-summary-card')
       .toArray()
-      .map((row) =>
-        $(row)
-          .find('th, td')
-          .toArray()
-          .map((cell) => normalise($(cell).text()))
-      )
+      .map((card) => ({
+        title: normalise($(card).find('.govuk-summary-card__title').text()),
+        rows: Object.fromEntries(
+          $(card)
+            .find('.govuk-summary-list__row')
+            .toArray()
+            .map((row) => [
+              normalise($(row).find('.govuk-summary-list__key').text()),
+              normalise($(row).find('.govuk-summary-list__value').text())
+            ])
+        )
+      }))
   }
 
   describe('The list of registered people', () => {
@@ -84,22 +91,24 @@ describe('People (S03)', () => {
       expect(response.statusCode).toBe(statusCodes.ok)
       expect($('title').text()).toContain('People – Livestock Data Catalogue')
       expect(normalise($('h1').text())).toBe('People')
-      expect(normalise($('table caption').text())).toBe('Registered people')
-      expect($('table caption').hasClass('govuk-visually-hidden')).toBe(true)
-      expect(
-        $('table thead th')
-          .toArray()
-          .map((th) => normalise($(th).text()))
-      ).toEqual(['Name', 'Email address', 'Organisation'])
-      expect(rowsOf($)).toEqual([
-        ['Example Person', 'example.person@example.gov.uk', 'Example Agency'],
-        [
-          'Another Person',
-          'another.person@example.gov.uk',
-          'Example Department'
-        ]
+      expect($('table')).toHaveLength(0)
+      expect(cardsOf($)).toEqual([
+        {
+          title: 'Example Person',
+          rows: {
+            'Email address': 'example.person@example.gov.uk',
+            Organisation: 'Example Agency'
+          }
+        },
+        {
+          title: 'Another Person',
+          rows: {
+            'Email address': 'another.person@example.gov.uk',
+            Organisation: 'Example Department'
+          }
+        }
       ])
-      expect($('table tbody a').first().attr('href')).toBe(
+      expect($('.govuk-summary-list__value a').first().attr('href')).toBe(
         'mailto:example.person@example.gov.uk'
       )
       expect($('a.govuk-button').text().trim()).toBe('Register a person')
@@ -113,7 +122,7 @@ describe('People (S03)', () => {
 
       const { $ } = await createBrowser(server).get(listAddress)
 
-      expect(rowsOf($)[0][0]).toBe('Name not available')
+      expect(cardsOf($)[0].title).toBe('Name not available')
     })
 
     test('Should say where the directory could not give a name', async () => {
@@ -126,11 +135,17 @@ describe('People (S03)', () => {
 
       const { $ } = await createBrowser(server).get(listAddress)
 
-      expect(rowsOf($)).toEqual([
-        ['Name not available', '', 'Example Agency'],
-        ['No longer in Microsoft Entra ID', '', 'Example Agency']
+      expect(cardsOf($)).toEqual([
+        {
+          title: 'Name not available',
+          rows: { Organisation: 'Example Agency' }
+        },
+        {
+          title: 'No longer in Microsoft Entra ID',
+          rows: { Organisation: 'Example Agency' }
+        }
       ])
-      expect($('table tbody a')).toHaveLength(0)
+      expect($('.govuk-summary-list__value a')).toHaveLength(0)
     })
 
     test('Should say a name is not available for an organisation it was not sent', async () => {
@@ -140,7 +155,7 @@ describe('People (S03)', () => {
 
       const { $ } = await createBrowser(server).get(listAddress)
 
-      expect(rowsOf($)[0][2]).toBe('Name not available')
+      expect(cardsOf($)[0].rows.Organisation).toBe('Name not available')
     })
 
     test('Should ask the API for the page, with the organisations, 10 to a page, and no name in the address', async () => {
@@ -207,7 +222,7 @@ describe('People (S03)', () => {
       const { response, $ } = await createBrowser(server).get(listAddress)
 
       expect(response.payload).not.toContain('<script>alert(1)')
-      expect(rowsOf($)[0][0]).toBe('<script>alert(1)</script>')
+      expect(cardsOf($)[0].title).toBe('<script>alert(1)</script>')
     })
 
     test('Should encode an email address in the link', async () => {
@@ -217,7 +232,7 @@ describe('People (S03)', () => {
 
       const { $ } = await createBrowser(server).get(listAddress)
 
-      expect($('table tbody a').attr('href')).toBe(
+      expect($('.govuk-summary-list__value a').attr('href')).toBe(
         'mailto:a%2Bb%3Fc%3Dd@example.gov.uk'
       )
     })
