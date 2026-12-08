@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 
 import convictFormatWithValidator from 'convict-format-with-validator'
 
+import { findEnvironmentProblems } from './start-up-checks.js'
+
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const fourHoursMs = 14400000
@@ -75,6 +77,13 @@ export const config = convict({
     format: Number,
     default: oneWeekMs,
     env: 'STATIC_CACHE_TIMEOUT'
+  },
+  environment: {
+    doc: 'The environment the service runs in: local, or a CDP environment such as dev or prod. CDP sets it. It has no default, and the service refuses to start without it, so a CDP environment can never run with the relaxed local settings by accident',
+    format: String,
+    nullable: true,
+    default: null,
+    env: 'ENVIRONMENT'
   },
   serviceName: {
     doc: 'Applications Service Name',
@@ -394,11 +403,13 @@ function findProductionProblems(appConfig) {
   return problems
 }
 
-if (config.get('isProduction')) {
-  const problems = findProductionProblems(config)
-  if (problems.length > 0) {
-    throw new Error(
-      `Configuration is not valid for production: ${problems.join('; ')}`
-    )
-  }
+const startUpProblems = [
+  ...findEnvironmentProblems(config),
+  ...(config.get('isProduction') ? findProductionProblems(config) : [])
+]
+if (startUpProblems.length > 0) {
+  const scope = config.get('isProduction') ? ' for production' : ''
+  throw new Error(
+    `Configuration is not valid${scope}: ${startUpProblems.join('; ')}`
+  )
 }

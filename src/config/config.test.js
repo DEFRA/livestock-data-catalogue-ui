@@ -10,6 +10,7 @@ const placeholderFeedbackEmail = 'feedback@example.gov.uk'
 function stubProductionEnv(overrides = {}) {
   const env = {
     NODE_ENV: 'production',
+    ENVIRONMENT: 'dev',
     ENTRA_TENANT_ID: fakeTenantId,
     ENTRA_CLIENT_ID: fakeClientId,
     ENTRA_API_CLIENT_ID: fakeApiClientId,
@@ -146,6 +147,144 @@ describe('#config authentication settings', () => {
         'Configuration is not valid for production: ENTRA_TENANT_ID is not set; ENTRA_CLIENT_ID is not set; ENTRA_API_CLIENT_ID is not set; ENTRA_TOKEN_PROVIDER must not be mock'
       )
       expect(error.message).not.toContain(fakeCookiePassword)
+    })
+  })
+
+  describe('Start-up checks on the environment and log settings', () => {
+    const fakeLogRedact = 'req.headers.fake-secret-path'
+
+    test('refuses to start without ENVIRONMENT', async () => {
+      stubProductionEnv({ ENVIRONMENT: undefined })
+
+      await expect(loadConfig()).rejects.toThrow('ENVIRONMENT is not set')
+    })
+
+    test('refuses to start with an empty ENVIRONMENT', async () => {
+      stubProductionEnv({ ENVIRONMENT: '' })
+
+      await expect(loadConfig()).rejects.toThrow('ENVIRONMENT is not set')
+    })
+
+    test('refuses to start without ENVIRONMENT even when NODE_ENV is not production', async () => {
+      vi.stubEnv('ENVIRONMENT', undefined)
+
+      await expect(loadConfig()).rejects.toThrow('ENVIRONMENT is not set')
+    })
+
+    test('starts in a CDP environment with safe log settings', async () => {
+      stubProductionEnv()
+
+      const config = await loadConfig()
+
+      expect(config.get('environment')).toBe('dev')
+      expect(config.get('log')).toMatchObject({
+        enabled: true,
+        level: 'info',
+        format: 'ecs'
+      })
+    })
+
+    test.each(['warn', 'info', 'debug', 'trace'])(
+      'starts in a CDP environment with the log level %s',
+      async (level) => {
+        stubProductionEnv({ LOG_LEVEL: level })
+
+        const config = await loadConfig()
+
+        expect(config.get('log.level')).toBe(level)
+      }
+    )
+
+    test.each([
+      [
+        'NODE_ENV is not production',
+        { NODE_ENV: 'development' },
+        'NODE_ENV must be production'
+      ],
+      [
+        'logging is turned off',
+        { LOG_ENABLED: 'false' },
+        'LOG_ENABLED must not be false'
+      ],
+      [
+        'the log level is silent',
+        { LOG_LEVEL: 'silent' },
+        'LOG_LEVEL must be warn, info, debug or trace'
+      ],
+      [
+        'the log level is error',
+        { LOG_LEVEL: 'error' },
+        'LOG_LEVEL must be warn, info, debug or trace'
+      ],
+      [
+        'the log level is fatal',
+        { LOG_LEVEL: 'fatal' },
+        'LOG_LEVEL must be warn, info, debug or trace'
+      ],
+      [
+        'the log format is not ECS',
+        { LOG_FORMAT: 'pino-pretty' },
+        'LOG_FORMAT must be ecs'
+      ],
+      [
+        'LOG_REDACT is set',
+        { LOG_REDACT: fakeLogRedact },
+        'LOG_REDACT must not be set'
+      ]
+    ])(
+      'refuses to start in a CDP environment when %s',
+      async (_scenario, overrides, expectedProblem) => {
+        stubProductionEnv(overrides)
+
+        await expect(loadConfig()).rejects.toThrow(expectedProblem)
+      }
+    )
+
+    test('refuses a CDP environment that is not in production mode, with NODE_ENV=development and ENVIRONMENT=dev', async () => {
+      vi.stubEnv('NODE_ENV', 'development')
+      vi.stubEnv('ENVIRONMENT', 'dev')
+
+      const error = await loadConfig().catch((loadError) => loadError)
+
+      expect(error.message).toBe(
+        'Configuration is not valid: NODE_ENV must be production; LOG_FORMAT must be ecs'
+      )
+    })
+
+    test('names the variables and never prints their values', async () => {
+      stubProductionEnv({
+        LOG_ENABLED: 'false',
+        LOG_LEVEL: 'silent',
+        LOG_FORMAT: 'pino-pretty',
+        LOG_REDACT: fakeLogRedact
+      })
+
+      const error = await loadConfig().catch((loadError) => loadError)
+
+      expect(error.message).toBe(
+        'Configuration is not valid for production: LOG_ENABLED must not be false; LOG_LEVEL must be warn, info, debug or trace; LOG_FORMAT must be ecs; LOG_REDACT must not be set'
+      )
+      expect(error.message).not.toContain(fakeLogRedact)
+      expect(error.message).not.toContain('silent')
+      expect(error.message).not.toContain('pino-pretty')
+    })
+
+    test('lets local development turn logging down, because it has no security events to protect', async () => {
+      vi.stubEnv('ENVIRONMENT', 'local')
+      vi.stubEnv('LOG_ENABLED', 'false')
+      vi.stubEnv('LOG_LEVEL', 'silent')
+      vi.stubEnv('LOG_FORMAT', 'pino-pretty')
+      vi.stubEnv('LOG_REDACT', fakeLogRedact)
+
+      const config = await loadConfig()
+
+      expect(config.get('environment')).toBe('local')
+      expect(config.get('log')).toMatchObject({
+        enabled: false,
+        level: 'silent',
+        format: 'pino-pretty',
+        redact: [fakeLogRedact]
+      })
     })
   })
 

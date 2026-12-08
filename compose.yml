@@ -55,6 +55,7 @@ services:
     environment:
       PORT: 3000
       NODE_ENV: production
+      ENVIRONMENT: local
       REDIS_HOST: redis
       LOG_FORMAT: pino-pretty
       SESSION_COOKIE_SECURE: false

@@ -147,7 +147,12 @@ error pages. The footer links to the four support pages on every page, so they m
 | `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                | 4 hours                                              | No            |
 | `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                      | 4 hours                                              | No            |
 | `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address             | `feedback@example.gov.uk` (a placeholder) locally    | In production |
+| `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                          | None. The dev scripts and `compose.yml` set `local`  | Always        |
 
+Whenever `ENVIRONMENT` isn't exactly `local` (every CDP environment), the service also refuses to start unless
+`NODE_ENV` is `production`, `LOG_FORMAT` is `ecs`, `LOG_ENABLED` isn't `false` and `LOG_LEVEL` is `warn`, `info`, `debug`
+or `trace`. It refuses any `LOG_REDACT` setting, so a CDP environment can't turn off the security events in the logs
+or weaken the redaction of headers. The errors name the variables, never their values.
 In production (`NODE_ENV=production`, which includes every CDP environment) the service refuses to start if
 `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`, `ENTRA_API_CLIENT_ID`, `APP_BASE_URL`, `SESSION_COOKIE_PASSWORD` or
 `FEEDBACK_EMAIL` is missing, if `FEEDBACK_EMAIL` is the placeholder `feedback@example.gov.uk`, if `APP_BASE_URL`
@@ -162,6 +167,8 @@ doesn't use `https://`, if `ENTRA_TOKEN_PROVIDER` is `mock`, or if `SESSION_COOK
   (`cdp-app-config`). They aren't secrets. For dev, `APP_BASE_URL` is
   `https://livestock-data-catalogue-ui.dev.cdp-int.defra.cloud`. `FEEDBACK_EMAIL` is the team mailbox, never a
   personal address, and is never committed: the code and tests use only the placeholder `feedback@example.gov.uk`.
+- CDP sets `ENVIRONMENT` itself (for example `dev`), so don't set it in `cdp-app-config`. In a CDP environment the
+  service then needs `NODE_ENV=production`, ECS logs, logging on, and no `LOG_REDACT`: don't override them.
 - Make sure `SESSION_COOKIE_PASSWORD` is set as a secret for each environment in the CDP Portal (Secrets tab) before
   deploying. The service won't start without it.
 - Calls to Entra ID and AWS STS go through the platform proxy. CDP sets `NODE_USE_ENV_PROXY=1`, `HTTPS_PROXY` and
