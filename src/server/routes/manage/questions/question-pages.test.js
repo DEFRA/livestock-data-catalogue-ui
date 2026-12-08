@@ -13,7 +13,7 @@ import {
   dataAssetAnswer,
   dataAssetPath,
   identifier,
-  markBuilt,
+  markNotBuilt,
   newDraftChecks
 } from '#/test-helpers/manage-data-asset.js'
 import { publicationStatesAnswer } from '#/test-helpers/manage.js'
@@ -522,8 +522,7 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
       restore?.()
     })
 
-    test('Should keep ?return=publish in a hidden field, and go back to "Check before you publish" with its back link and after saving, when that page exists', async () => {
-      restore = markBuilt('publish')
+    test('Should keep ?return=publish in a hidden field, and go back to "Check before you publish" with its back link and after saving', async () => {
       stubQuestionApi()
       const browser = createBrowser(server)
 
@@ -541,7 +540,6 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
     })
 
     test('Should keep it when the page shows an error', async () => {
-      restore = markBuilt('publish')
       stubQuestionApi()
 
       const { $ } = await save({ titleName: '', return: 'publish' })
@@ -550,7 +548,8 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
       expect($('.govuk-back-link').attr('href')).toBe(publishAddress)
     })
 
-    test('Should go to the section summary when "Check before you publish" is not built yet', async () => {
+    test('Should go to the section summary when "Check before you publish" is not built', async () => {
+      restore = markNotBuilt('publish')
       stubQuestionApi()
       const browser = createBrowser(server)
 

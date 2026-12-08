@@ -1,0 +1,100 @@
+{#
+  "You cannot publish [title] yet" and "Check before you publish [title]"
+  (UI-PAGES.md section 5.10). With something outstanding the page lists each
+  check as an action that links to the page that fixes it, and has no Publish
+  button. When it is ready, it is the check answers pattern: a summary card for
+  each section, with a Change link on each row that returns here after saving,
+  and the button that publishes. The hidden text of each link names what it
+  changes, and the summary card adds its title. Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "partials/summary-value.njk" import appSummaryValue %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% if errorSummary | length %}
+        {{ govukErrorSummary({
+          titleText: "There is a problem",
+          classes: "govuk-!-text-break-word",
+          errorList: errorSummary
+        }) }}
+      {% endif %}
+
+      <h1 class="govuk-heading-l govuk-!-text-break-word">{{ heading }}</h1>
+
+      {% if isReady %}
+        {% for card in cards %}
+          {% set cardRows = [] %}
+          {% for row in card.rows %}
+            {% set cardRows = cardRows.concat([{
+              key: { text: row.key },
+              value: { html: appSummaryValue(row) },
+              actions: {
+                items: [{
+                  href: row.changeHref,
+                  text: "Change",
+                  visuallyHiddenText: row.hiddenText
+                }]
+              } if row.changeHref else undefined
+            }]) %}
+          {% endfor %}
+
+          {{ govukSummaryList({
+            card: {
+              title: { text: card.title },
+              actions: { items: card.actions } if card.actions | length else undefined
+            },
+            rows: cardRows
+          }) }}
+        {% endfor %}
+
+        {% if recommendation %}
+          {{ govukInsetText({ text: recommendation }) }}
+        {% endif %}
+
+        <h2 class="govuk-heading-m">Publish the data asset</h2>
+        <p class="govuk-body">When you publish it, everyone who uses the catalogue can find it and see these details.</p>
+
+        <form method="post" action="{{ formAction }}" novalidate>
+          <input type="hidden" name="crumb" value="{{ crumb }}">
+          <input type="hidden" name="revision" value="{{ revision }}">
+          {{ govukButton({
+            text: "Publish data asset",
+            attributes: { id: publishButtonId },
+            preventDoubleClick: true
+          }) }}
+        </form>
+      {% else %}
+        <p class="govuk-body">You need to:</p>
+        <ul class="govuk-list govuk-list--bullet">
+          {% for action in actions %}
+            <li class="govuk-!-text-break-word">
+              {%- if action.href -%}
+                <a class="govuk-link" href="{{ action.href }}">{{ action.text }}</a>
+              {%- else -%}
+                {{ action.text }}
+              {%- endif -%}
+            </li>
+          {% endfor %}
+        </ul>
+
+        <p class="govuk-body"><a class="govuk-link" href="{{ returnHref }}">{{ returnText }}</a></p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}
