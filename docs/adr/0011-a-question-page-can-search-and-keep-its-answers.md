@@ -41,8 +41,14 @@ A definition may say more, and `question-routes.js` still makes its routes:
   `searchErrorsOf` puts a search the user made wrongly (no words, more than 100 characters) in the error summary, with
   status 400, as the search page does.
 - **A new kind of question, `searched`** (`fields/searched-field.js`): radios like a choice, whose choices are what the
-  search found, and whose answer is the text of an attribute (a data asset's identifier), not a link to a record. It is
-  not read with the lists.
+  search found. **It exists only because the answer is an attribute:** a related data asset is saved as the text of
+  `targetResourceIdentifier`, where every other radios question saves a link to a record (a relationship). It is the
+  choice kind with its `document` and `pointers` changed, and is not read with the lists. U20's search for a replacement
+  does not need it: the replacement is a relationship (`replacement`), so U20 uses plain radios (`type: 'radios'`) whose
+  choices the page's `search` gives, as `search.fieldId` names the field either way.
+- **`skipTo(context)`** gives a step to go to instead of showing a page that has nothing to ask. The choice of an
+  information asset uses it when there is none to choose from: a GET goes straight to the page that adds one, which has
+  the user at the first page of adding, so its back link goes to the summary.
 - **`keep(request, answers)`** is called with the checked answers before the page decides whether to save, so a page that
   saves nothing (`isSaveNeeded` is false) can keep them. **`keptAnswers`**, which `resolve` gives, is what such a page shows
   when it is opened again, because a page with no saved answers has none to show. **`forget(request)`** is called after a
@@ -51,6 +57,10 @@ A definition may say more, and `question-routes.js` still makes its routes:
 - **`startAgainAt`**, which `resolve` gives, says the user has to start again at an earlier page. A GET and a POST of such a
   page, once the user is known to manage the data asset (so it says nothing to anyone who may not), go to that page with a
   303, and nothing is read for the page.
+- **A legend that holds text someone supplied can break it.** A legend is as wide as its longest word, so the question that
+  removes a related resource, which names it by an address with no break, was 1,066 px wide at 320 px (WCAG 1.4.10), and the
+  GOV.UK `govuk-!-text-break-word` did not change it. A field opts in with `hasUserText` and its legend gets the service's
+  own `app-break-anywhere`; the questions that remove or withdraw something set it, and every other legend is unchanged.
 - **A related resource outside the catalogue must be `https`** (BQ20): the `address` kind has a third kind, `https`, with
   the API's own pattern (a test compares it with the contract's).
 
@@ -72,7 +82,11 @@ Good:
 
 Bad:
 
-- A definition has 4 more members (`search`, `keep`, `forget`, `startAgainAt`) and `keptAnswers`, which are functions, so a
+- **A typed description is lost on a new search.** The search is a `GET` form, separate from the form that saves, so
+  searching again reloads the page and the description typed under the results is not kept (the choice is lost too, as it
+  would be for any new results). Keeping it would put the description in the address, which is logged nowhere but is
+  longer and more private than the words, so it is not done.
+- A definition has 5 more members (`search`, `keep`, `forget`, `startAgainAt` and `skipTo`) and `keptAnswers`, which are functions, so a
   mistake is found by a test, not by the editor. The definitions test and the page tests cover them.
 - **The search is run again on every POST** (1 or 2 calls to the API), so the answer is checked against what it finds now.
   A data asset published between the 2 requests can't be chosen, and the user sees "Select the data asset" with the new
