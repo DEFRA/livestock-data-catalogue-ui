@@ -10,6 +10,9 @@ import Joi from 'joi'
 const maxCodeLength = 64
 const maxListLength = 1000
 const maxRoles = 10
+// A failed check names this many members at most, so a large bad answer can't
+// fill the log
+const maxProblems = 10
 const errorCodePattern = /^[A-Z][A-Z0-9_]*$/
 const dataAssetIdentifierPattern = /^DA[1-9A-HJKM-Z]{5}$/
 const referenceCodePattern = /^[A-Za-z0-9_-]{1,64}$/
@@ -139,8 +142,8 @@ export function checkAgainst(schema, body) {
 
   return {
     isValid: false,
-    problems: error.details.map(
-      ({ path, type }) => `${path.join('.') || 'body'}: ${type}`
-    )
+    problems: error.details
+      .slice(0, maxProblems)
+      .map(({ path, type }) => `${path.join('.') || 'body'}: ${type}`)
   }
 }

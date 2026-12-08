@@ -148,6 +148,16 @@ describe('#checkAgainst', () => {
     expect(JSON.stringify(problems)).not.toContain('fake-secret-value')
   })
 
+  test('Should name at most 10 members, so a large bad answer cannot fill the log', () => {
+    const body = example('/v1/organisations')
+    body.data = Array.from({ length: 30 }, () => ({}))
+
+    const { isValid, problems } = checkAgainst(listDocument, body)
+
+    expect(isValid).toBe(false)
+    expect(problems).toHaveLength(10)
+  })
+
   test('Should name the whole body when it is not an object', () => {
     expect(checkAgainst(signedInUserDocument, 'text').problems).toEqual([
       'body: object.base'

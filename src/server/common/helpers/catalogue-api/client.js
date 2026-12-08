@@ -28,6 +28,10 @@ const jsonApiMediaType = 'application/vnd.api+json'
 // change the host, add a query or climb out of /v1
 const apiPathPattern = /^\/v1(?:\/[A-Za-z0-9_-]+)+$/
 const revisionTagPattern = /^"(\d{1,15})"$/
+// The most of an answer the UI will read: 100 items a page is far below it, so
+// a bigger answer is a fault, and one that must not fill the instance's memory
+const bytesInMegabyte = 1024 * 1024
+const maxResponseBytes = 5 * bytesInMegabyte
 
 function refusal(kind, code, method) {
   return new CatalogueApiError({ kind, code, method })
@@ -119,6 +123,43 @@ function revisionOf(response) {
   return match ? Number(match[1]) : null
 }
 
+function tooLarge(method) {
+  return invalidResponseError(method, ['body: too-large'])
+}
+
+/**
+ * Reads the body as text, counting the bytes as they arrive, so an answer that
+ * is too large is stopped without being held in memory. A declared length that
+ * is too large is refused before anything is read.
+ */
+async function readBody(response, method) {
+  const declaredBytes = Number(response.headers.get('content-length'))
+  if (declaredBytes > maxResponseBytes) {
+    await response.body?.cancel()
+    throw tooLarge(method)
+  }
+
+  if (!response.body) {
+    return ''
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let receivedBytes = 0
+  let text = ''
+  let chunk = await reader.read()
+  while (!chunk.done) {
+    receivedBytes += chunk.value.byteLength
+    if (receivedBytes > maxResponseBytes) {
+      await reader.cancel()
+      throw tooLarge(method)
+    }
+    text += decoder.decode(chunk.value, { stream: true })
+    chunk = await reader.read()
+  }
+  return text + decoder.decode()
+}
+
 /**
  * Sends the request and reads the whole body inside the timeout, so a body
  * that never finishes is stopped too.
@@ -130,8 +171,11 @@ async function send(url, init, method) {
       redirect: 'error',
       signal: AbortSignal.timeout(config.get('backendApi.timeout'))
     })
-    return { response, text: await response.text() }
+    return { response, text: await readBody(response, method) }
   } catch (error) {
+    if (error instanceof CatalogueApiError) {
+      throw error
+    }
     throw unreachable(error, method)
   }
 }

@@ -20,6 +20,7 @@ function requestWith(credentials) {
   return { auth: { credentials } }
 }
 
+const dataAssetPath = '/v1/data-assets/DA11111'
 const signedIn = requestWith({ accessToken: fakeAccessToken })
 
 function clientFor(request = signedIn) {
@@ -369,6 +370,137 @@ describe('#createCatalogueApiClient', () => {
       const result = await clientFor().get('/v1/me', { schema: Joi.any() })
 
       expect(result.body).toEqual({ anything: true })
+    })
+  })
+
+  describe('An answer that is too large', () => {
+    const fiveMegabytes = 5 * 1024 * 1024
+
+    function jsonOfBytes(bytes) {
+      const wrapper = '{"data":""}'
+      return `{"data":"${'a'.repeat(bytes - wrapper.length)}"}`
+    }
+
+    test('Should read an answer of exactly 5 MB', async () => {
+      const text = jsonOfBytes(fiveMegabytes)
+      stubBackend({ 'GET /v1/me': () => [text, { status: 200 }] })
+
+      const result = await clientFor().get('/v1/me')
+
+      expect(result.body.data).toHaveLength(
+        fiveMegabytes - '{"data":""}'.length
+      )
+    })
+
+    test.each([
+      ['a success', 200],
+      ['an error', 500]
+    ])(
+      'Should refuse %s of more than 5 MB as an invalid response, without a schema',
+      async (_scenario, status) => {
+        const text = jsonOfBytes(fiveMegabytes + 1)
+        stubBackend({ 'GET /v1/me': () => [text, { status }] })
+
+        const error = await failureOf(() => clientFor().get('/v1/me'))
+
+        expect(error).toMatchObject({
+          kind: errorKinds.invalidResponse,
+          problems: ['body: too-large']
+        })
+      }
+    )
+
+    test('Should refuse an answer that says it is too large before reading it', async () => {
+      const cancel = vi.fn()
+      stubBackend({
+        'GET /v1/me': () => [
+          new ReadableStream({
+            pull(controller) {
+              controller.enqueue(new TextEncoder().encode('{}'))
+            },
+            cancel
+          }),
+          {
+            status: 200,
+            headers: { 'content-length': String(fiveMegabytes + 1) }
+          }
+        ]
+      })
+
+      const error = await failureOf(() => clientFor().get('/v1/me'))
+
+      expect(error.problems).toEqual(['body: too-large'])
+      expect(cancel).toHaveBeenCalled()
+    })
+
+    test('Should count the bytes as they arrive and stop reading at the limit, when the answer says nothing about its length', async () => {
+      const chunk = new TextEncoder().encode('a'.repeat(1024 * 1024))
+      let pulls = 0
+      const cancel = vi.fn()
+      stubBackend({
+        'GET /v1/me': () => [
+          new ReadableStream({
+            pull(controller) {
+              pulls += 1
+              controller.enqueue(chunk)
+            },
+            cancel
+          }),
+          { status: 200 }
+        ]
+      })
+
+      const error = await failureOf(() => clientFor().get('/v1/me'))
+
+      expect(error.problems).toEqual(['body: too-large'])
+      expect(cancel).toHaveBeenCalled()
+      expect(pulls).toBeLessThan(10)
+    })
+
+    test('Should count bytes, not characters, so multi-byte text cannot get past the limit', async () => {
+      // Each character is 3 bytes, so 1.8 million of them is over 5 MB
+      const text = `"${'€'.repeat(1_800_000)}"`
+      stubBackend({ 'GET /v1/me': () => [text, { status: 200 }] })
+
+      const error = await failureOf(() => clientFor().get('/v1/me'))
+
+      expect(error.problems).toEqual(['body: too-large'])
+    })
+
+    test('Should read text that is split across chunks in the middle of a character', async () => {
+      const bytes = new TextEncoder().encode('{"data":"€"}')
+      const split = bytes.indexOf(0xe2) + 1
+      stubBackend({
+        'GET /v1/me': () => [
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(bytes.slice(0, split))
+              controller.enqueue(bytes.slice(split))
+              controller.close()
+            }
+          }),
+          { status: 200 }
+        ]
+      })
+
+      const result = await clientFor().get('/v1/me')
+
+      expect(result.body).toEqual({ data: '€' })
+    })
+
+    test('Should say a change may have been saved when its answer was too large', async () => {
+      stubBackend({
+        [`PATCH ${dataAssetPath}`]: () => [
+          jsonOfBytes(fiveMegabytes + 1),
+          { status: 200 }
+        ]
+      })
+
+      const error = await failureOf(() =>
+        clientFor().patch(dataAssetPath, { body: {}, revision: 1 })
+      )
+
+      expect(error.mayHaveSaved).toBe(true)
     })
   })
 

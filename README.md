@@ -425,6 +425,8 @@ Every call:
 - sends `Accept: application/vnd.api+json` (and the same `Content-Type` with a body) and CDP's request ID in
   `x-cdp-request-id`, through `withTraceId` from `@defra/hapi-tracing`;
 - stops waiting after `BACKEND_API_TIMEOUT_MILLISECONDS`, whether it is waiting for the answer or the body;
+- reads at most 5 MB of an answer, checking the declared length and counting the bytes as they arrive, and treats a larger
+  answer as invalid (the problem page with status 502). A failed schema check logs at most 10 members;
 - never follows a redirect, and only calls `BACKEND_API_URL`: the path must be `/v1` followed by segments of letters,
   numbers, underscores and hyphens, so the address can't be changed into another host or a query. Check each identifier
   with the route's Joi validation before it is put into a path;
