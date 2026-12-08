@@ -14,12 +14,13 @@ export const publicationStates = Object.freeze({
   retired: 'RETIRED'
 })
 
-const unknownStateClasses = 'govuk-tag--grey'
+const grey = 'govuk-tag--grey'
+const unknownStateClasses = grey
 const tagClasses = new Map([
-  [publicationStates.draft, 'govuk-tag--grey'],
+  [publicationStates.draft, grey],
   [publicationStates.published, 'govuk-tag--green'],
   [publicationStates.deprecated, 'govuk-tag--yellow'],
-  [publicationStates.retired, 'govuk-tag--grey']
+  [publicationStates.retired, grey]
 ])
 
 /**

@@ -40,7 +40,7 @@ export function nameOfCode(names, code) {
   return names.get(code) ?? nameNotAvailable
 }
 
-function valueOf(value) {
+function valueFields(value) {
   return Array.isArray(value)
     ? { kind: 'items', items: value }
     : { kind: 'text', text: value }
@@ -85,14 +85,14 @@ export function createRowBuilder({ canChange, linkTo }) {
     const row = { key, hiddenText, members }
 
     if (hasValue(value)) {
-      return { ...row, ...valueOf(value), changeHref: href }
+      return { ...row, ...valueFields(value), changeHref: href }
     }
     if (isRequired && href) {
       // Nothing to change yet: the link takes the user to answer it
       return { ...row, kind: 'link', href, text: missingText, isAction: true }
     }
 
-    return { ...row, ...valueOf(notProvided), changeHref: href }
+    return { ...row, ...valueFields(notProvided), changeHref: href }
   }
 }
 
@@ -106,6 +106,6 @@ export function shownRow(key, value) {
     key,
     members: [],
     changeHref: null,
-    ...valueOf(hasValue(value) ? value : notProvided)
+    ...valueFields(hasValue(value) ? value : notProvided)
   }
 }

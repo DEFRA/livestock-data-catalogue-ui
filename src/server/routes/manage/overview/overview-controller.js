@@ -18,8 +18,11 @@ import { workOutTaskStatuses } from './task-list.js'
  */
 function logUnrecognised(request, unrecognised) {
   if (unrecognised.length > 0) {
+    const checks = unrecognised
+      .map(({ code, member }) => `${code} (${member})`)
+      .join(', ')
     request.logger.warn(
-      `The publication checks include ones the UI does not know: ${unrecognised.map(({ code, member }) => `${code} (${member})`).join(', ')}`
+      `The publication checks include ones the UI does not know: ${checks}`
     )
   }
 }
