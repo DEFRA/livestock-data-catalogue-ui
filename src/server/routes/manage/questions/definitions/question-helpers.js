@@ -57,18 +57,27 @@ export function descriptionField({ id, hint, required, name }) {
   }
 }
 
-/** A short answer in a box of at most 200 characters */
-export function shortTextField({ id, name, required, ...field }) {
+/**
+ * A short answer in a box, of at most 200 characters unless `max` says more
+ * (the data model's limits, UI-PAGES.md section 1)
+ */
+export function shortTextField({
+  id,
+  name,
+  required,
+  max = maxNameLength,
+  ...field
+}) {
   return {
     type: 'text',
     control: 'text',
     id,
     member: id,
-    maxLength: maxNameLength,
+    maxLength: max,
     isRequired: Boolean(required),
     ...field,
     messages: {
-      ...textMessages({ name, max: maxNameLength, required }),
+      ...textMessages({ name, max, required }),
       ...field.messages
     }
   }

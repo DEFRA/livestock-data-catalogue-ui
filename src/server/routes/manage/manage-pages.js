@@ -61,7 +61,7 @@ export const managePages = [
   ),
   ...page(
     'U15',
-    false,
+    true,
     'dates/created',
     'dates/last-changed',
     'dates/valid',

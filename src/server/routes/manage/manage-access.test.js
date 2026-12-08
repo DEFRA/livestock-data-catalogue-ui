@@ -39,7 +39,13 @@ const manageGets = [
   `${base}/status/update-frequency`,
   `${base}/access-and-provenance/access-rights`,
   `${base}/access-and-provenance/provenance`,
-  `${base}/access-and-provenance/creator`
+  `${base}/access-and-provenance/creator`,
+  `${base}/dates/created`,
+  `${base}/dates/last-changed`,
+  `${base}/dates/valid`,
+  `${base}/dates/coverage`,
+  `${base}/dates/area`,
+  `${base}/review/frequency`
 ]
 const managePosts = [
   '/manage/data-assets/create',
@@ -55,7 +61,13 @@ const managePosts = [
   `${base}/status/update-frequency`,
   `${base}/access-and-provenance/access-rights`,
   `${base}/access-and-provenance/provenance`,
-  `${base}/access-and-provenance/creator`
+  `${base}/access-and-provenance/creator`,
+  `${base}/dates/created`,
+  `${base}/dates/last-changed`,
+  `${base}/dates/valid`,
+  `${base}/dates/coverage`,
+  `${base}/dates/area`,
+  `${base}/review/frequency`
 ]
 
 describe('The manage pages for people who may not use them (UI-PAGES.md section 2, journeys 2 and 3 criterion 2)', () => {

@@ -92,15 +92,16 @@ describe('The question definitions', () => {
     }
   })
 
-  test('Should end the label of an optional text or date question with "(optional)", as the hints and labels rules ask', () => {
+  test('Should end the heading or the label of an optional question with "(optional)", as the hints and labels rules ask, and never a required one', () => {
     for (const { question, field } of fields) {
-      if (field.type === 'text' || field.type === 'date') {
-        const name =
-          question.fields.length === 1 ? question.heading : field.label
-        expect(
-          name.endsWith('(optional)'),
-          `${question.path} ${field.id}`
-        ).toBe(!field.isRequired)
+      const isMarked = [question.heading, field.label]
+        .filter(Boolean)
+        .some((name) => name.endsWith('(optional)'))
+      const isOptional =
+        field.isRequired === false || field.type === 'frequency'
+
+      if (['text', 'date', 'frequency'].includes(field.type)) {
+        expect(isMarked, `${question.path} ${field.id}`).toBe(isOptional)
       }
     }
   })
