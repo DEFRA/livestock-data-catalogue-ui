@@ -49,8 +49,7 @@ describe('#warningFor (UI-PAGES.md section 5.4, UD15)', () => {
 })
 
 describe('#buildSectionPage when the user cannot change the data asset', () => {
-  const section = { title: 'Review', path: 'review' }
-  const spec = {
+  const summary = {
     hasRecordReview: true,
     rows: ({ answerRow }) => [
       answerRow({
@@ -61,11 +60,11 @@ describe('#buildSectionPage when the user cannot change the data asset', () => {
       })
     ]
   }
+  const section = { title: 'Review', path: 'review', summary }
 
   function pageFor(permissions, state = 'PUBLISHED') {
     return buildSectionPage({
       section,
-      spec,
       document: {
         data: {
           id: 'DA11111',

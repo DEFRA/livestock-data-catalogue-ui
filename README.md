@@ -817,22 +817,24 @@ to say: a page that reads a data asset checks `meta.permissions.canManage` and s
 
 Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U15 to U21) add to it:
 
-- `manage-pages.js`: **the registry of manage pages.** A link to a manage page is shown only when its page is built, so
-  nothing links to "Page not found" while the question pages, responsibility, distributions, publishing and history are
-  built one pull request at a time. Each entry is an address after the manage address and a flag `isBuilt`; the pull
-  request that builds a page switches its flag on and registers its route. `linkToPage(identifier, path)` gives the
-  address, or `null` when it isn't built, and every page that links to another manage page asks it (the overview's tasks
-  and links, the Change links, the links to missing answers, the "Record a review" button). A test fails if a built page
-  has no route, if a page that isn't built has one, or if a route isn't in the registry.
-- `manage-sections.js`: the 10 sections of the task list (title, group, optional or not, the publication checks' members
-  that belong to it, and what shows it has been started). The overview, the section summaries and (from U19) check and
-  publish use it.
+- `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
+  only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
+  distributions, publishing and history are built one pull request at a time. Each entry is an address after the manage
+  address and a flag `isBuilt`; the pull request that builds a page switches its flag on and registers its route.
+  `linkToPage(identifier, path)` gives the address, or `null` when it isn't built (for a page or a section summary), and
+  every page that links to another manage page asks it (the overview's tasks and links, the Change links, the links to
+  missing answers, the "Record a review" button). A test fails if a built page or section has no route, if one that
+  isn't built has one, or if a route is in neither list.
+- `manage-sections.js`: **the one table of sections.** Each of the 10 sections of the task list has its title, group,
+  whether it is optional, the publication checks' members that belong to it, what shows it has been started, `isBuilt`
+  and, for a built one, its `summary`: what to include, which lists to name codes from, and the function that builds its
+  rows. The overview, the section summaries and (from U19) check and publish use it, so a new section summary is one
+  edit: give its entry a `summary` and set `isBuilt`. A test fails if `isBuilt` and `summary` disagree.
 - `overview/`: `task-list.js` works out each status (UD20), `overview-view.js` and `overview-actions.js` build what
   `overview.njk` shows.
-- `sections/`: `section-pages.js` says what each summary includes and which lists it names things from,
-  `describe-rows.js` and `dates-review-rows.js` build the rows, `answer-rows.js` makes a row with its Change link (or its
-  link to a missing answer), `section-view.js` builds the page and the warning, and `section-controller.js` makes a
-  route for each section that is built.
+- `sections/`: `describe-rows.js` and `dates-review-rows.js` build the rows, `answer-rows.js` makes a row with its Change
+  link (or its link to a missing answer; every row with a question has its hidden text written out), `section-view.js`
+  builds the page and the warning, and `section-controller.js` makes a route for each section that is built.
 - `preview/`: the preview is the catalogue page's own rendering (`data-assets/data-asset-page.js` reads and builds it for
   both), so the two can't differ.
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of

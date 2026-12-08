@@ -1,4 +1,5 @@
 import { managePages } from '#/server/routes/manage/manage-pages.js'
+import { sections } from '#/server/routes/manage/manage-sections.js'
 import { jsonApiMediaType } from './catalogue-api.js'
 import { dataAssetDocument, ids } from './data-asset-fixtures.js'
 
@@ -20,16 +21,20 @@ const noPermissions = Object.freeze({
   canDelete: false
 })
 
+const everyPage = () => [...managePages, ...sections]
+
 /**
  * Says the manage pages with these addresses are built, as a later pull request
  * will, so a test can see the links to them. Call the function it returns to
- * put them back.
- * @param {...string} paths - addresses after the manage address
+ * put them back. The routes are fixed when the server is made, so this changes
+ * only whether a page links to them.
+ * @param {...string} paths - addresses after the manage address, of a page or
+ * a section summary
  * @returns {() => void}
  */
 export function markBuilt(...paths) {
   const pages = paths.map((path) => {
-    const page = managePages.find((entry) => entry.path === path)
+    const page = everyPage().find((entry) => entry.path === path)
     if (!page) {
       throw new Error(`The registry has no manage page ${path}`)
     }
@@ -48,11 +53,11 @@ export function markBuilt(...paths) {
 }
 
 /**
- * Every page the registry lists, built.
+ * Every page the registry lists, and every section summary, built.
  * @returns {() => void} puts them back
  */
 export function markEveryPageBuilt() {
-  return markBuilt(...managePages.map(({ path }) => path))
+  return markBuilt(...everyPage().map(({ path }) => path))
 }
 
 /**

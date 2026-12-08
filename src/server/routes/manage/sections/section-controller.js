@@ -9,8 +9,6 @@ import { linksFor } from '../manage-pages.js'
 import { manageAddress } from '../manage-paths.js'
 import { takeManageMessage } from '../manage-message.js'
 import { assertCanManage, dataAssetOptions } from '../manage-route.js'
-import { sectionForPath } from '../manage-sections.js'
-import { sectionPages } from './section-pages.js'
 import { buildSectionPage } from './section-view.js'
 
 const invalidQueryParameter = 'INVALID_QUERY_PARAMETER'
@@ -55,15 +53,18 @@ async function readDataAsset(request, spec, identifier) {
  * address and then the section's own address. It is "Page not found" for
  * anyone who doesn't manage the data asset, and for a data asset the API
  * refuses or doesn't know.
- * @param {string} path - the section's address after the manage address
+ * @param {import('../manage-sections.js').Section} section - a section whose
+ * summary is built, so it has a `summary`
  */
-export function sectionController(path) {
-  const section = sectionForPath(path)
-  const spec = sectionPages.get(path)
+export function sectionController(section) {
+  const spec = section.summary
+  if (!spec) {
+    throw new TypeError(`The section ${section.path} has no summary to show`)
+  }
 
   return {
     method: 'GET',
-    path: `${manageAddress}/{identifier}/${path}`,
+    path: `${manageAddress}/{identifier}/${section.path}`,
     options: dataAssetOptions(),
     async handler(request, h) {
       const { identifier } = request.params
@@ -77,7 +78,6 @@ export function sectionController(path) {
         'manage/sections/section',
         buildSectionPage({
           section,
-          spec,
           document: body,
           names,
           links: linksFor(identifier),

@@ -2,20 +2,19 @@ import {
   createController,
   createPageController
 } from './create/create-controller.js'
-import { isPageBuilt } from './manage-pages.js'
+import { sections } from './manage-sections.js'
 import { overviewController } from './overview/overview-controller.js'
 import { previewController } from './preview/preview-controller.js'
 import { sectionController } from './sections/section-controller.js'
-import { sectionPages } from './sections/section-pages.js'
 import { yourDataAssetsController } from './your-data-assets/list-controller.js'
 
 /**
- * The section summaries that are built: the sections whose page the registry
- * says exists (manage-pages.js). A section that isn't built has no route, so
- * it is "Page not found" and no page links to it.
+ * The section summaries that are built: the sections of the table that say
+ * so (manage-sections.js). A section that isn't built has no route, so it is
+ * "Page not found" and no page links to it.
  */
-const sectionRoutes = [...sectionPages.keys()]
-  .filter((path) => isPageBuilt(path))
+const sectionRoutes = sections
+  .filter(({ isBuilt }) => isBuilt)
   .map(sectionController)
 
 /**

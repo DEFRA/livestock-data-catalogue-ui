@@ -50,24 +50,18 @@ export function warningFor(state, rows) {
 
 /**
  * @param {object} options
- * @param {import('../manage-sections.js').Section} options.section
- * @param {import('./section-pages.js').SectionPage} options.spec
+ * @param {import('../manage-sections.js').Section} options.section - a
+ * section whose summary is built
  * @param {{ data: object, included?: object[] }} options.document - the data
  * asset the API sent
  * @param {Record<string, Map<string, string>>} options.names - the lists the
- * spec named
+ * section's summary named
  * @param {(path: string) => string|null} options.links - from `linksFor`
  * @param {string|null} options.message - the success banner for this page
  */
-export function buildSectionPage({
-  section,
-  spec,
-  document,
-  names,
-  links,
-  message
-}) {
+export function buildSectionPage({ section, document, names, links, message }) {
   const { data } = document
+  const spec = section.summary
   const state = relatedId(data, 'publicationState')
   // A retired data asset can't change, and the API says who may change one
   const canChange =

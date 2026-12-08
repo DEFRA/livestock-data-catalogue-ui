@@ -1,13 +1,37 @@
+import { datesRows, reviewRows } from './sections/dates-review-rows.js'
+import {
+  aboutRows,
+  accessRows,
+  classificationRows,
+  statusRows
+} from './sections/describe-rows.js'
+
 /**
- * The sections of a data asset that the overview's task list shows (UI-PAGES.md
- * section 5.3), each a page about one part of it, in the order of the task
- * list. The overview, the section summaries and (from U19) the check before
- * publishing use the same list, so a section is named and grouped in one
- * place.
+ * The sections of a data asset (UI-PAGES.md sections 5.3 and 5.4): the one
+ * table that the overview's task list, the section summaries and (from U19)
+ * the check before publishing use. A section is named, grouped, built and
+ * described here and nowhere else, so building the summary of a new section is
+ * one edit to its entry: give it a `summary` and set `isBuilt`.
  *
  * A required section is complete when none of the publication checks for it is
  * outstanding (UD20, section 3.3). An optional one is complete when it has
  * anything in it.
+ *
+ * `isBuilt` says the section's summary page exists. A link to a section that
+ * isn't built is left out (see manage-pages.js), it has no route, and a test
+ * fails if `isBuilt` and `summary` disagree, or if a built section has no route
+ * or an unbuilt one has.
+ * @typedef {object} SectionSummary
+ * @property {string} [include] - what `GET /v1/data-assets/{identifier}` is
+ * asked to include
+ * @property {string[]} listNames - the reference lists the rows name codes
+ * from
+ * @property {boolean} [isManagerOnly] - `include` asks for something the API
+ * gives only to those who manage the data asset, so it refuses anyone else with
+ * `INVALID_QUERY_PARAMETER`, which the page shows as "Page not found"
+ * @property {boolean} [hasRecordReview] - the summary has the "Record a
+ * review" button
+ * @property {(context: object) => object[]} rows - builds the rows
  * @typedef {object} Section
  * @property {string} path - the section summary's address after the manage
  * address
@@ -20,6 +44,10 @@
  * started
  * @property {string[]} relationships - relationships that show it has been
  * started
+ * @property {boolean} isBuilt - whether the summary page exists
+ * @property {string} pullRequest - the plan item that builds the summary
+ * @property {SectionSummary} [summary] - what the summary page needs, for a
+ * section that is built
  */
 
 const describeGroup = 'Describe the data asset'
@@ -37,7 +65,14 @@ export const sections = [
     isOptional: false,
     members: ['dataAssetType', 'domain', 'metadataDate'],
     attributes: ['titleName', 'description', 'versionNumber'],
-    relationships: ['dataAssetType', 'domain']
+    relationships: ['dataAssetType', 'domain'],
+    isBuilt: true,
+    pullRequest: 'U14',
+    summary: {
+      include: 'organisation',
+      listNames: ['dataAssetTypes', 'domains'],
+      rows: aboutRows
+    }
   },
   {
     path: 'classification',
@@ -46,7 +81,14 @@ export const sections = [
     isOptional: false,
     members: ['categories', 'keywords', 'jurisdictions'],
     attributes: [],
-    relationships: ['categories', 'keywords', 'jurisdictions']
+    relationships: ['categories', 'keywords', 'jurisdictions'],
+    isBuilt: true,
+    pullRequest: 'U14',
+    summary: {
+      include: 'keywords',
+      listNames: ['categories', 'jurisdictions'],
+      rows: classificationRows
+    }
   },
   {
     path: 'status',
@@ -55,7 +97,13 @@ export const sections = [
     isOptional: false,
     members: ['lifecycleState', 'updateFrequency'],
     attributes: [],
-    relationships: ['lifecycleState', 'updateFrequency']
+    relationships: ['lifecycleState', 'updateFrequency'],
+    isBuilt: true,
+    pullRequest: 'U14',
+    summary: {
+      listNames: ['dataAssetLifecycleStates', 'updateFrequencies'],
+      rows: statusRows
+    }
   },
   {
     path: 'access-and-provenance',
@@ -64,7 +112,10 @@ export const sections = [
     isOptional: false,
     members: ['accessRightsDescription', 'provenanceDescription', 'creator'],
     attributes: ['accessRightsDescription', 'provenanceDescription'],
-    relationships: ['creator']
+    relationships: ['creator'],
+    isBuilt: true,
+    pullRequest: 'U14',
+    summary: { include: 'creator', listNames: [], rows: accessRows }
   },
   {
     path: 'dates',
@@ -88,7 +139,10 @@ export const sections = [
       'coverageEndDate',
       'spatialCoverageDescription'
     ],
-    relationships: []
+    relationships: [],
+    isBuilt: true,
+    pullRequest: 'U14',
+    summary: { listNames: [], rows: datesRows }
   },
   {
     path: 'responsibility',
@@ -97,7 +151,9 @@ export const sections = [
     isOptional: false,
     members: ['governanceAssignments'],
     attributes: [],
-    relationships: ['governanceAssignments', 'custodians', 'deliveryGroup']
+    relationships: ['governanceAssignments', 'custodians', 'deliveryGroup'],
+    isBuilt: false,
+    pullRequest: 'U16'
   },
   {
     path: distributionsName,
@@ -106,7 +162,9 @@ export const sections = [
     isOptional: false,
     members: [distributionsName],
     attributes: [],
-    relationships: [distributionsName]
+    relationships: [distributionsName],
+    isBuilt: false,
+    pullRequest: 'U17'
   },
   {
     path: 'information-asset',
@@ -115,7 +173,9 @@ export const sections = [
     isOptional: false,
     members: ['informationAsset'],
     attributes: [],
-    relationships: ['informationAsset']
+    relationships: ['informationAsset'],
+    isBuilt: false,
+    pullRequest: 'U18'
   },
   {
     path: 'related-resources',
@@ -124,7 +184,9 @@ export const sections = [
     isOptional: true,
     members: [],
     attributes: [],
-    relationships: ['dataAssetRelationships']
+    relationships: ['dataAssetRelationships'],
+    isBuilt: false,
+    pullRequest: 'U18'
   },
   {
     path: 'review',
@@ -134,16 +196,26 @@ export const sections = [
     // A next review date before the last review is a publication check
     members: ['nextReviewDate'],
     attributes: ['lastReviewedDate', 'nextReviewDate'],
-    relationships: []
+    relationships: [],
+    isBuilt: true,
+    pullRequest: 'U14',
+    summary: {
+      include: 'lastReviewedBy,approvedBy',
+      isManagerOnly: true,
+      hasRecordReview: true,
+      listNames: [],
+      rows: reviewRows
+    }
   }
 ]
 
 /**
  * @param {string} path - a section's address after the manage address
+ * @param {Section[]} [table] - for tests
  * @returns {Section|undefined}
  */
-export function sectionForPath(path) {
-  return sections.find((section) => section.path === path)
+export function sectionForPath(path, table = sections) {
+  return table.find((section) => section.path === path)
 }
 
 /**
