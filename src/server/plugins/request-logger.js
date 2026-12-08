@@ -1,6 +1,9 @@
 import hapiPino from 'hapi-pino'
 
+import { errorCode } from '#/server/common/helpers/auth/error-code.js'
 import { loggerOptions } from './logger-options.js'
+
+const describeCode = (error) => `code: ${errorCode(error)}`
 
 const pathToIgnore = (_, request) =>
   request.path.startsWith('/public') ||
@@ -22,8 +25,12 @@ const requestLogger = {
   plugin: hapiPino,
   options: {
     ignoreFunc: pathToIgnore,
-    serializers: { req: withoutQuery },
-    ...loggerOptions
+    ...loggerOptions,
+    serializers: { ...loggerOptions.serializers, req: withoutQuery },
+    // hapi-pino's default message for a request that failed is the error's
+    // own message, which can hold tokens, names and Entra ID details
+    customRequestErrorMessage: (_request, error) =>
+      `The request failed (${describeCode(error)})`
   }
 }
 

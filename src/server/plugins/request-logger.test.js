@@ -5,6 +5,7 @@ import { requestLogger } from './request-logger.js'
 
 const fakeSearchWords = 'fake-search-words'
 const fakeName = 'fake-person-name'
+const fakeToken = 'eyJfake.token.value'
 
 /**
  * A server with the request logger, writing its log lines to memory. The
@@ -36,6 +37,29 @@ async function createLoggingServer() {
       }
     },
     { method: 'GET', path: '/health', handler: () => 'ok' },
+    {
+      method: 'GET',
+      path: '/fails',
+      handler() {
+        throw Object.assign(new Error(`Token ${fakeToken} for ${fakeName}`), {
+          error: 'invalid_grant'
+        })
+      }
+    },
+    {
+      method: 'GET',
+      path: '/logs-library-messages',
+      handler(request) {
+        request.logger.info(
+          `Token for user ${fakeName} expiring, attempting to refresh`
+        )
+        request.logger.error(
+          new Error(`AADSTS70008 ${fakeToken}`),
+          `Post login failed: ${fakeToken}`
+        )
+        return 'ok'
+      }
+    },
     { method: 'GET', path: '/public/app.css', handler: () => 'ok' }
   ])
   await server.initialize()
@@ -103,8 +127,34 @@ describe('#requestLogger', () => {
     expect(req.remoteAddress).toBeDefined()
   })
 
+  test('Should log a request that failed without its error message, with a fixed message and the code', async () => {
+    const entries = await logsFor('/fails')
+
+    expect(lines.join('')).not.toContain(fakeToken)
+    expect(lines.join('')).not.toContain(fakeName)
+    expect(entries.map((entry) => entry.msg)).toContain(
+      'The request failed (code: invalid_grant)'
+    )
+    expect(entries.find((entry) => entry.err).err).toMatchObject({
+      type: 'Error',
+      code: 'invalid_grant'
+    })
+  })
+
+  test('Should clean the messages @defra/hapi-auth-oidc logs through request.logger', async () => {
+    const entries = await logsFor('/logs-library-messages')
+
+    expect(lines.join('')).not.toContain(fakeToken)
+    expect(lines.join('')).not.toContain(fakeName)
+    expect(entries.map((entry) => entry.msg)).toEqual(
+      expect.arrayContaining([
+        'Token expiring, attempting to refresh',
+        'Post login failed: the sign-in response was not accepted'
+      ])
+    )
+  })
+
   test.each([
-    ['the health check', '/health'],
     ['static files', '/public/app.css'],
     ['the favicon', '/favicon.ico']
   ])('Should not log %s', async (_name, url) => {

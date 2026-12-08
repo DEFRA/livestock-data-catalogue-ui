@@ -246,6 +246,10 @@ access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the sessi
 the user signs out. Logs never contain tokens, names, email addresses or object IDs. The request log records each
 request's path, never its query string, because search words are kept in the address. Sign-in and session failures log a
 fixed reason and a short code (such as `invalid_grant`), never the error message, which can hold details from Entra ID.
+The logger as a whole keeps this promise (`src/server/plugins/logger-options.js`): errors are logged with their type, a
+safe code and their stack frames, never their message, and the messages `@defra/hapi-auth-oidc` writes to the shared
+`request.logger` are cleaned, so the token refresh message loses the user's name and the sign-in failure messages lose
+Entra ID's error text. A test reads the installed library and fails if its wording changes.
 CDP's own proxy logs still hold the full address, query string included (UD10 in the UI plan).
 
 The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
