@@ -15,8 +15,8 @@ const maxSearchWordsLength = 100
 // A page number: a whole number from 1, of at most 6 digits and no leading 0
 const pagePattern = /^[1-9]\d{0,5}$/
 const whitespace = /\s+/g
-// A filter's values are repeated parameters (the checkboxes), and 100 is more
-// than any list has
+// A filter's values are repeated parameters (the checkboxes). 100 is more than
+// any list has, and the values after the first 100 are dropped, not refused
 const maxRepeatedValues = 100
 // A code is at most 50 characters, and an ID (36) is shorter
 const maxFilterValueLength = maxReferenceCodeLength
@@ -25,10 +25,7 @@ export const searchTermsTooLongMessage =
   errorTable.SEARCH_TERMS_TOO_LONG.message
 
 const text = Joi.string().allow('')
-const textOrRepeatedText = Joi.alternatives().try(
-  text,
-  Joi.array().items(text).max(maxRepeatedValues)
-)
+const textOrRepeatedText = Joi.alternatives().try(text, Joi.array().items(text))
 
 /**
  * For the route's `validate.query`. It checks only the shape (text, or text
@@ -57,6 +54,7 @@ function readSearchWords(value) {
 function readFilterValues(value, pattern) {
   const values = [value]
     .flat()
+    .slice(0, maxRepeatedValues)
     .filter(
       (entry) =>
         typeof entry === 'string' &&

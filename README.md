@@ -632,7 +632,8 @@ The page reads only these parameters, and ignores the rest: `q`, `type`, `domain
   pattern with status 400, keeps the words, asks the API for no results, and shows every filter's options without counts.
 - Filter values: a code (at most 50 characters of capital letters, numbers, `_` and `-`) or, for organisations and
   delivery groups, a UUID. Anything else is dropped before it is sent, and a value that no list names is never ticked or
-  listed. The API ignores unknown values too.
+  listed. The API ignores unknown values too. Only the first 100 values of a filter are read, and the rest are dropped,
+  not refused.
 - `page`: a whole number from 1 (at most 6 digits). Anything else, or a page past the last, goes back to page 1 with the
   same search, with a 303.
 

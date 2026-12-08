@@ -120,6 +120,28 @@ describe('#readSearchQuery', () => {
       expect(Object.values(selected).flat()).toEqual([])
     })
 
+    test('Should drop the values after the first 100 of a filter, which no list has, rather than refuse the request', () => {
+      const codes = Array.from(
+        { length: 150 },
+        (_value, index) => `CODE_${index}`
+      )
+
+      const { selected } = readSearchQuery({ domain: codes })
+
+      expect(selected.domain).toHaveLength(100)
+      expect(selected.domain[0]).toBe('CODE_0')
+      expect(selected.domain[99]).toBe('CODE_99')
+    })
+
+    test('Should count the 100 values before dropping repeats and values that are not allowed', () => {
+      const values = [
+        ...Array.from({ length: 100 }, () => 'bad value'),
+        'ANIMAL'
+      ]
+
+      expect(readSearchQuery({ domain: values }).selected.domain).toEqual([])
+    })
+
     test('Should read only the 5 filters, and never another parameter', () => {
       const { selected } = readSearchQuery({
         'filter[domain]': 'ANIMAL',
@@ -190,6 +212,14 @@ describe('#searchQuerySchema', () => {
     expect(error).toBeUndefined()
   })
 
+  test('Should accept a parameter repeated more than 100 times, because the extra values are dropped by readSearchQuery, not refused', () => {
+    expect(
+      searchQuerySchema.validate({
+        domain: Array.from({ length: 150 }, () => 'A')
+      }).error
+    ).toBeUndefined()
+  })
+
   test('Should let other parameters through, because the page reads only its own', () => {
     expect(searchQuerySchema.validate({ utm: 'x' }).error).toBeUndefined()
   })
@@ -197,7 +227,6 @@ describe('#searchQuerySchema', () => {
   test.each([
     ['an object', { q: { a: 'b' } }],
     ['a number', { page: 2 }],
-    ['101 repeated values', { domain: Array.from({ length: 101 }, () => 'A') }],
     ['a list that holds a list', { type: [['A']] }]
   ])('Should refuse %s', (_scenario, query) => {
     expect(searchQuerySchema.validate(query).error).toBeDefined()

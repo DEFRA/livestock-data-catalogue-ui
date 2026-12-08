@@ -729,6 +729,18 @@ describe('#searchController', () => {
       expect(query.has('filter[deliveryGroup]')).toBe(false)
     })
 
+    test('Should show the results, not an error, when a filter is repeated more than 100 times', async () => {
+      const repeated = Array.from({ length: 150 }, () => 'domain=ANIMAL').join(
+        '&'
+      )
+
+      const { response, $ } = await search(`?${repeated}`)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(queryOf(searchRequests()[0]).get('filter[domain]')).toBe('ANIMAL')
+      expect(selectedFilters($).map(({ text }) => text)).toEqual(['Animal'])
+    })
+
     test('Should ignore the parameters the page does not take, and never send them to the API', async () => {
       await search(
         '?filter[managed]=true&sort=titleName&include=approvedBy&page[size]=100'
