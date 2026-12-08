@@ -1,0 +1,267 @@
+import { vi } from 'vitest'
+
+import { config } from '#/config/config.js'
+import { exampleResponse, hasOperation } from '#/test-helpers/openapi.js'
+import {
+  backendRequests,
+  fetchMock,
+  stubBackend
+} from '#/test-helpers/catalogue-api.js'
+import { createCatalogueApiClient } from './client.js'
+import { errorKinds } from './errors.js'
+import {
+  clearReferenceDataCache,
+  dropReferenceList,
+  getReferenceList,
+  referenceLists
+} from './reference-data.js'
+
+function clientFor(accessToken = 'fake-access-token') {
+  return createCatalogueApiClient({ auth: { credentials: { accessToken } } })
+}
+
+function domainsAnswer(cacheControl = 'public, max-age=300') {
+  const { body } = exampleResponse('/v1/domains', 'get', 200)
+  return [
+    JSON.stringify(body),
+    { status: 200, headers: { 'cache-control': cacheControl } }
+  ]
+}
+
+function stubDomains(cacheControl) {
+  stubBackend({ 'GET /v1/domains': () => domainsAnswer(cacheControl) })
+}
+
+function setCacheSeconds(seconds) {
+  const realGet = config.get.bind(config)
+  vi.spyOn(config, 'get').mockImplementation((key) =>
+    key === 'referenceData.cacheSeconds' ? seconds : realGet(key)
+  )
+}
+
+describe('#getReferenceList', () => {
+  beforeEach(() => {
+    clearReferenceDataCache()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-08T12:00:00Z'))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  test("Should read a list's values with their code as the ID, and the other attributes", async () => {
+    stubDomains()
+
+    const domains = await getReferenceList(clientFor(), 'domains')
+
+    expect(domains).toEqual([
+      expect.objectContaining({
+        id: 'ANIMAL',
+        type: 'domains',
+        code: 'ANIMAL',
+        name: 'Animal'
+      }),
+      expect.objectContaining({ id: 'HOLDING', name: 'Holding' })
+    ])
+  })
+
+  test('Should keep a list for 5 minutes, for every user, so the second call makes no request', async () => {
+    stubDomains()
+
+    const first = await getReferenceList(clientFor('fake-token-one'), 'domains')
+    vi.setSystemTime(new Date('2026-12-08T12:04:59Z'))
+    const second = await getReferenceList(
+      clientFor('fake-token-two'),
+      'domains'
+    )
+
+    expect(backendRequests()).toHaveLength(1)
+    expect(second).toBe(first)
+  })
+
+  test('Should read the list again after 5 minutes', async () => {
+    stubDomains()
+
+    await getReferenceList(clientFor(), 'domains')
+    vi.setSystemTime(new Date('2026-12-08T12:05:00Z'))
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(2)
+  })
+
+  test('Should keep each list on its own', async () => {
+    stubBackend({
+      'GET /v1/domains': () => domainsAnswer(),
+      'GET /v1/licences': () => {
+        const { body } = exampleResponse('/v1/licences', 'get', 200)
+        return [
+          JSON.stringify(body),
+          { status: 200, headers: { 'cache-control': 'public, max-age=300' } }
+        ]
+      }
+    })
+
+    await getReferenceList(clientFor(), 'domains')
+    const licences = await getReferenceList(clientFor(), 'licences')
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(licences[0]).toMatchObject({ id: 'OGL', versionNumber: '3.0' })
+    expect(backendRequests().map(({ url }) => new URL(url).pathname)).toEqual([
+      '/v1/domains',
+      '/v1/licences'
+    ])
+  })
+
+  test('Should keep a list for the shorter of the setting and what the API allows', async () => {
+    stubDomains('public, max-age=300')
+    setCacheSeconds(60)
+
+    await getReferenceList(clientFor(), 'domains')
+    vi.setSystemTime(new Date('2026-12-08T12:00:59Z'))
+    await getReferenceList(clientFor(), 'domains')
+    vi.setSystemTime(new Date('2026-12-08T12:01:00Z'))
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(2)
+  })
+
+  test('Should keep a list no longer than the API allows', async () => {
+    stubDomains('public, max-age=10')
+
+    await getReferenceList(clientFor(), 'domains')
+    vi.setSystemTime(new Date('2026-12-08T12:00:10Z'))
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(2)
+  })
+
+  test.each([
+    ['no Cache-Control header', ''],
+    ['no-store', 'no-store'],
+    ['private', 'private, max-age=300'],
+    ['public with no max-age', 'public'],
+    ['a max-age of 0', 'public, max-age=0'],
+    ['a max-age that is not a number', 'public, max-age=soon'],
+    ['a negative max-age', 'public, max-age=-5']
+  ])('Should not keep a list sent with %s', async (_scenario, cacheControl) => {
+    stubDomains(cacheControl)
+
+    await getReferenceList(clientFor(), 'domains')
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(2)
+  })
+
+  test('Should not keep a list sent with no Cache-Control header at all', async () => {
+    const { body } = exampleResponse('/v1/domains', 'get', 200)
+    stubBackend({
+      'GET /v1/domains': () => [JSON.stringify(body), { status: 200 }]
+    })
+
+    await getReferenceList(clientFor(), 'domains')
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(2)
+  })
+
+  test('Should read the Cache-Control header whatever its letter case or spacing', async () => {
+    stubDomains(' Public ,  Max-Age=300 ')
+
+    await getReferenceList(clientFor(), 'domains')
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(1)
+  })
+
+  test("Should drop a list when asked, so an administrator's new value shows (U23)", async () => {
+    stubDomains()
+
+    await getReferenceList(clientFor(), 'domains')
+    dropReferenceList('domains')
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(2)
+  })
+
+  test('Should not keep a failure', async () => {
+    stubBackend({
+      'GET /v1/domains': () => [
+        JSON.stringify({ errors: [{ status: '500', code: 'UNEXPECTED' }] }),
+        { status: 500 }
+      ]
+    })
+
+    await expect(
+      getReferenceList(clientFor(), 'domains')
+    ).rejects.toMatchObject({ kind: errorKinds.unavailable })
+    stubDomains()
+    await getReferenceList(clientFor(), 'domains')
+
+    expect(backendRequests()).toHaveLength(1)
+  })
+
+  test('Should refuse a list that has a value with no name', async () => {
+    stubBackend({
+      'GET /v1/domains': () => [
+        JSON.stringify({
+          data: [{ type: 'domains', id: 'ANIMAL', attributes: {} }]
+        }),
+        { status: 200 }
+      ]
+    })
+
+    await expect(
+      getReferenceList(clientFor(), 'domains')
+    ).rejects.toMatchObject({ kind: errorKinds.invalidResponse })
+  })
+
+  test('Should give a list that nobody can change, because every user shares it', async () => {
+    stubDomains()
+
+    const domains = await getReferenceList(clientFor(), 'domains')
+
+    expect(Object.isFrozen(domains)).toBe(true)
+    expect(Object.isFrozen(domains[0])).toBe(true)
+  })
+
+  test.each([
+    'users',
+    'toString',
+    'constructor',
+    '__proto__',
+    '/v1/domains',
+    undefined
+  ])(
+    'Should refuse %s, which is not one of the 16 lists, without calling the API',
+    async (name) => {
+      stubBackend()
+
+      await expect(getReferenceList(clientFor(), name)).rejects.toThrow(
+        TypeError
+      )
+      expect(fetchMock).not.toHaveBeenCalled()
+    }
+  )
+})
+
+describe('#referenceLists', () => {
+  test('Should be the 16 lists', () => {
+    expect(Object.keys(referenceLists)).toHaveLength(16)
+  })
+
+  test.each(Object.entries(referenceLists))(
+    'Should have %s at %s in the pinned contract, sent as a public list the UI may keep',
+    (_name, path) => {
+      expect(hasOperation(path, 'get')).toBe(true)
+      expect(exampleResponse(path, 'get', 200).init.headers).toMatchObject({
+        'cache-control': 'public, max-age=300'
+      })
+    }
+  )
+
+  test('Should be read-only', () => {
+    expect(Object.isFrozen(referenceLists)).toBe(true)
+  })
+})

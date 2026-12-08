@@ -117,3 +117,29 @@ export function asFetchResponse({ body, init }, headers = {}) {
     { ...init, headers: { ...init.headers, ...headers } }
   ]
 }
+
+function collectErrorCodes(node, codes) {
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      collectErrorCodes(item, codes)
+    }
+  } else if (node && typeof node === 'object') {
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'x-error-codes') {
+        value.forEach((code) => codes.add(code))
+      } else {
+        collectErrorCodes(value, codes)
+      }
+    }
+  }
+  return codes
+}
+
+/**
+ * Every error code the pinned contract says an operation can send, so a test
+ * fails when the backend adds a code the UI has no meaning for (UD7).
+ * @returns {Set<string>}
+ */
+export function errorCodesInContract() {
+  return collectErrorCodes(openApi, new Set())
+}

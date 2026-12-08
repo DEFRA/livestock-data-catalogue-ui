@@ -1,0 +1,146 @@
+import Joi from 'joi'
+
+/**
+ * Joi checks on the parts of each API response the UI uses (UD5). A schema
+ * checks only what the UI reads and lets other members through, so the backend
+ * can add members without breaking the UI, and refuses anything the UI would
+ * otherwise have to guess at.
+ */
+
+const maxCodeLength = 64
+const maxListLength = 1000
+const maxRoles = 10
+const errorCodePattern = /^[A-Z][A-Z0-9_]*$/
+const dataAssetIdentifierPattern = /^DA[1-9A-HJKM-Z]{5}$/
+const referenceCodePattern = /^[A-Za-z0-9_-]{1,64}$/
+const resourceTypePattern = /^[A-Za-z]{1,64}$/
+
+const uuid = Joi.string().guid()
+const resourceType = Joi.string().pattern(resourceTypePattern)
+
+// A resource the UI reads: its type and ID, and members it may use
+const resource = Joi.object({
+  type: resourceType.required(),
+  id: Joi.string().min(1).max(maxCodeLength).required(),
+  attributes: Joi.object().unknown(true),
+  relationships: Joi.object().unknown(true),
+  meta: Joi.object().unknown(true),
+  links: Joi.object().unknown(true)
+}).unknown(true)
+
+const nextLink = Joi.string().max(2048).allow(null)
+
+/**
+ * GET /v1/me. The roles are checked against the catalogue's roles when they
+ * are used, so a role added later never breaks the UI.
+ */
+export const signedInUserDocument = Joi.object({
+  data: Joi.object({
+    type: Joi.string().valid('signedInUsers').required(),
+    id: uuid.required(),
+    attributes: Joi.object({
+      roles: Joi.array()
+        .items(Joi.string().pattern(referenceCodePattern))
+        .min(1)
+        .max(maxRoles)
+        .required()
+    })
+      .unknown(true)
+      .required(),
+    relationships: Joi.object({
+      person: Joi.object({
+        data: Joi.object({
+          type: Joi.string().valid('people').required(),
+          id: uuid.required()
+        })
+          .unknown(true)
+          .allow(null)
+          .required()
+      })
+        .unknown(true)
+        .required()
+    })
+      .unknown(true)
+      .required()
+  })
+    .unknown(true)
+    .required()
+}).unknown(true)
+
+/**
+ * A list of resources, with the links the UI follows (UD24).
+ */
+export const listDocument = Joi.object({
+  data: Joi.array().items(resource).max(maxListLength).required(),
+  included: Joi.array().items(resource).max(maxListLength),
+  links: Joi.object({ next: nextLink }).unknown(true),
+  meta: Joi.object().unknown(true)
+}).unknown(true)
+
+/**
+ * A reference list: each value has a code and a name.
+ */
+export const referenceListDocument = Joi.object({
+  data: Joi.array()
+    .items(
+      resource.keys({
+        id: Joi.string().pattern(referenceCodePattern).required(),
+        attributes: Joi.object({
+          name: Joi.string().min(1).max(maxListLength).required()
+        })
+          .unknown(true)
+          .required()
+      })
+    )
+    .max(maxListLength)
+    .required()
+}).unknown(true)
+
+/**
+ * The errors of a failed response. An error whose code isn't made of capital
+ * letters, numbers and underscores is refused, so a code is always safe to log.
+ */
+export const errorDocument = Joi.object({
+  errors: Joi.array()
+    .items(
+      Joi.object({
+        status: Joi.string().pattern(/^[45]\d{2}$/),
+        code: Joi.string().pattern(errorCodePattern).max(maxCodeLength),
+        source: Joi.object({
+          pointer: Joi.string().max(maxListLength),
+          parameter: Joi.string().max(maxCodeLength)
+        }).unknown(true),
+        meta: Joi.object({
+          member: Joi.string().max(maxListLength),
+          dataAssetIdentifiers: Joi.array()
+            .items(Joi.string().pattern(dataAssetIdentifierPattern))
+            .max(maxListLength),
+          otherDataAssetCount: Joi.number().integer().min(0)
+        }).unknown(true)
+      }).unknown(true)
+    )
+    .min(1)
+    .max(maxListLength)
+    .required()
+}).unknown(true)
+
+/**
+ * Checks a body against a schema, and says which members failed, never their
+ * values, because values can hold personal data.
+ * @param {import('joi').Schema} schema
+ * @param {unknown} body
+ * @returns {{ isValid: boolean, problems: string[] }}
+ */
+export function checkAgainst(schema, body) {
+  const { error } = schema.validate(body, { abortEarly: false, convert: false })
+  if (!error) {
+    return { isValid: true, problems: [] }
+  }
+
+  return {
+    isValid: false,
+    problems: error.details.map(
+      ({ path, type }) => `${path.join('.') || 'body'}: ${type}`
+    )
+  }
+}
