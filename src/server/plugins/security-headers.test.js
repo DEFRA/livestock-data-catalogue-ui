@@ -6,6 +6,7 @@ import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { securityHeaders } from './security-headers.js'
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
+import { catalogueHandlers } from '#/test-helpers/catalogue-stubs.js'
 
 const signedIn = {
   strategy: 'session',
@@ -42,7 +43,7 @@ const expectedPermissionsPolicy = [
 
 describe('Security headers', () => {
   beforeEach(() => {
-    stubBackend()
+    stubBackend(catalogueHandlers())
   })
 
   let server

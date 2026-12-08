@@ -1,9 +1,138 @@
+{#
+  The home page (UI-PAGES.md section 4.1): a search form, the catalogue by
+  domain and owning organisation, and the most recently updated data assets.
+#}
 {% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/input/macro.njk" import govukInput %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "partials/data-asset-link.njk" import appDataAssetLink %}
 
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       <h1 class="govuk-heading-xl">{{ serviceDisplayName }}</h1>
+
+      <p class="govuk-body-l">Find livestock data, who is responsible for it and how to get it.</p>
+
+      <form method="get" action="/data-assets" novalidate>
+        {{ govukInput({
+          id: "q",
+          name: "q",
+          type: "search",
+          label: {
+            text: "Search data assets",
+            classes: "govuk-label--m"
+          },
+          hint: {
+            text: "For example, animal movement or breed"
+          }
+        }) }}
+
+        {{ govukButton({
+          text: "Search"
+        }) }}
+      </form>
+    </div>
+  </div>
+
+  {% if hasDataAssets %}
+    {% set domainRows = [] %}
+    {% for domain in domains %}
+      {% set domainLink %}<a class="govuk-link" href="{{ domain.href }}">{{ domain.name }}</a>{% endset %}
+      {% set domainRows = domainRows.concat([[
+        { html: domainLink },
+        { text: domain.count, format: "numeric" }
+      ]]) %}
+    {% endfor %}
+
+    {% set organisationRows = [] %}
+    {% for organisation in organisations %}
+      {% set organisationLink %}<a class="govuk-link" href="{{ organisation.href }}">{{ organisation.name }}</a>{% endset %}
+      {% set organisationRows = organisationRows.concat([[
+        { html: organisationLink },
+        { text: organisation.count, format: "numeric" }
+      ]]) %}
+    {% endfor %}
+
+    {% set recentRows = [] %}
+    {% for dataAsset in recentlyUpdated %}
+      {% set recentRows = recentRows.concat([[
+        { html: appDataAssetLink(dataAsset) },
+        { text: dataAsset.typeName },
+        { text: dataAsset.lastUpdated }
+      ]]) %}
+    {% endfor %}
+
+    <div class="govuk-grid-row">
+      {# A table with no rows tells users nothing, so it is left out #}
+      {% if domains | length %}
+        <div class="govuk-grid-column-one-half">
+          {{ govukTable({
+            caption: "Browse by domain",
+            captionClasses: "govuk-table__caption--m",
+            firstCellIsHeader: true,
+            head: [
+              { text: "Domain" },
+              { text: "Data assets", format: "numeric" }
+            ],
+            rows: domainRows
+          }) }}
+        </div>
+      {% endif %}
+
+      {% if organisations | length %}
+        <div class="govuk-grid-column-one-half">
+          {{ govukTable({
+            caption: "Browse by organisation",
+            captionClasses: "govuk-table__caption--m",
+            firstCellIsHeader: true,
+            head: [
+              { text: "Owning organisation" },
+              { text: "Data assets", format: "numeric" }
+            ],
+            rows: organisationRows
+          }) }}
+        </div>
+      {% endif %}
+    </div>
+
+    <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible">
+
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-full">
+        {{ govukTable({
+          caption: "Recently updated",
+          captionClasses: "govuk-table__caption--m",
+          classes: "govuk-table--small-text-until-tablet",
+          firstCellIsHeader: true,
+          head: [
+            { text: "Data asset" },
+            { text: "Type" },
+            { text: "Last updated" }
+          ],
+          rows: recentRows
+        }) }}
+      </div>
+    </div>
+  {% else %}
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        <p class="govuk-body">There are no published data assets yet.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  <hr class="govuk-section-break govuk-section-break--l govuk-section-break--visible">
+
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h2 class="govuk-heading-m">About the catalogue</h2>
+
+      <p class="govuk-body">A data asset is a set of livestock data that an organisation looks after, such as animal movements or the register of holdings.</p>
+
+      <p class="govuk-body">Each data asset shows who is responsible for it and its distributions: the ways you can get the data, such as an API or a download.</p>
     </div>
   </div>
 {% endblock %}

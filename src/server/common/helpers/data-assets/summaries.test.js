@@ -96,6 +96,15 @@ describe('#readDataAssetSummaries', () => {
     expect(summary.domainName).toBeUndefined()
   })
 
+  test('Should read data assets with no name maps, for a page that shows no names', () => {
+    const [summary] = readDataAssetSummaries(searchBody())
+
+    expect(summary.title).toBe('Example Animal Movements')
+    expect(summary.typeName).toBeUndefined()
+    expect(summary.domainName).toBeUndefined()
+    expect(summary.organisationName).toBeUndefined()
+  })
+
   test('Should read no data assets from an empty page', () => {
     expect(readDataAssetSummaries({ data: [] }, names)).toEqual([])
   })

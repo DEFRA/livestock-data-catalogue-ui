@@ -28,7 +28,7 @@ Core delivery platform Node.js Frontend Template.
   - [The pinned contract and testing](#the-pinned-contract-and-testing)
   - [Running against a local backend](#running-against-a-local-backend)
 - [Support pages](#support-pages)
-- [Local Development](#local-development)
+- [Catalogue pages](#catalogue-pages)
   - [Setup](#setup)
   - [Development](#development)
   - [Production](#production)
@@ -574,6 +574,30 @@ ends (WCAG 2.2.1). Update it after an accessibility test, and when a warning is 
 
 Keep both accurate. Whoever adds a page, a cookie, or something the service holds or shows about people updates them in
 the same pull request.
+
+## Catalogue pages
+
+The pages catalogue users start from. They need sign-in, and each reads what it shows from the catalogue API through
+`request.catalogueApi` (see [The catalogue API](#the-catalogue-api)). The UI decides no permission: the API's catalogue
+view returns only published and deprecated data assets, and the pages show what it returns.
+
+| Page | Address | Plan item | What it shows                                                                                                                    |
+| ---- | ------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Home | `/`     | U8        | A search form, the catalogue by domain and by owning organisation, and the 5 most recently updated data assets (UI-PAGES.md 4.1) |
+
+Code: `src/server/routes/home/` (the controller, the view model in `home-view.js` and `index.njk`). Shared by the
+catalogue pages, in `src/server/common/helpers/`: `format-values.js` (dates as "25 November 2026", sizes, `https`
+addresses and text cut for results), `pagination.js`, and `data-assets/` (name maps for codes and IDs, the search
+filters and addresses, and the reader that turns a list of data assets into results).
+
+The home page asks the API for `GET /v1/data-assets?sort=-modificationDate&page[size]=5`, whose `meta.facets` give the
+browse tables, and for the data asset types' names. With no published data assets it says "There are no published data
+assets yet." in place of the tables. An API failure shows the problem page (see
+[When an API call fails](#when-an-api-call-fails)).
+
+To test a catalogue page, stub the backend with `stubBackend(catalogueHandlers({ ... }))` from
+`test-helpers/catalogue-stubs.js`: it answers every list a catalogue page reads from the pinned contract's examples, and
+a test changes only what it cares about. `expectNoAccessibilityViolations` (axe) checks every page state.
 
 ## Local Development
 

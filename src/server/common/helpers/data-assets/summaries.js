@@ -28,13 +28,20 @@ export function dataAssetHref(identifier) {
 
 /**
  * @param {{ data: object[] }} body - checked against dataAssetListDocument
- * @param {object} names - name maps for the data asset types, domains and
- * organisations, from #/server/common/helpers/data-assets/names.js
- * @param {Map<string, string>} names.dataAssetTypes
- * @param {Map<string, string>} names.domains
- * @param {Map<string, string>} names.organisations
+ * @param {object} [names] - name maps for what a page shows, from
+ * #/server/common/helpers/data-assets/names.js. A page that doesn't show a
+ * name leaves its map out
+ * @param {Map<string, string>} [names.dataAssetTypes]
+ * @param {Map<string, string>} [names.domains]
+ * @param {Map<string, string>} [names.organisations]
  */
-export function readDataAssetSummaries(body, names) {
+export function readDataAssetSummaries(body, names = {}) {
+  const {
+    dataAssetTypes = new Map(),
+    domains = new Map(),
+    organisations = new Map()
+  } = names
+
   return body.data.map((dataAsset) => ({
     identifier: dataAsset.id,
     href: dataAssetHref(dataAsset.id),
@@ -44,11 +51,9 @@ export function readDataAssetSummaries(body, names) {
       descriptionLength
     ),
     isDeprecated: relatedId(dataAsset, 'publicationState') === deprecatedState,
-    typeName: names.dataAssetTypes.get(relatedId(dataAsset, 'dataAssetType')),
-    domainName: names.domains.get(relatedId(dataAsset, 'domain')),
-    organisationName: names.organisations.get(
-      relatedId(dataAsset, 'organisation')
-    ),
+    typeName: dataAssetTypes.get(relatedId(dataAsset, 'dataAssetType')),
+    domainName: domains.get(relatedId(dataAsset, 'domain')),
+    organisationName: organisations.get(relatedId(dataAsset, 'organisation')),
     lastUpdated: formatCalendarDate(dataAsset.attributes.modificationDate)
   }))
 }

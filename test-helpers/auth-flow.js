@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 
 import { config } from '#/config/config.js'
 import { backendAddress, meResponse } from './catalogue-api.js'
+import { catalogueHandlers } from './catalogue-stubs.js'
 
 /**
  * Helpers for tests that sign a user in through the service's own routes, with
@@ -129,14 +130,21 @@ export function stubEntraId(oidc) {
     token,
     refreshed: false
   }))
-  // Pages ask the backend who the user is, for the navigation
-  vi.spyOn(globalThis, 'fetch').mockImplementation((input) =>
-    Promise.resolve(
-      String(input).startsWith(backendAddress)
-        ? new Response(...meResponse(['DataSteward']))
-        : Response.json({ end_session_endpoint: endSessionEndpoint })
+  // Pages ask the backend who the user is, for the navigation, and the
+  // catalogue pages read the lists the contract's examples answer
+  const handlers = catalogueHandlers()
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+    if (!String(input).startsWith(backendAddress)) {
+      return Promise.resolve(
+        Response.json({ end_session_endpoint: endSessionEndpoint })
+      )
+    }
+
+    const handler = handlers[`GET ${new URL(String(input)).pathname}`]
+    return Promise.resolve(
+      new Response(...(handler ? handler() : meResponse(['DataSteward'])))
     )
-  )
+  })
 }
 
 /**

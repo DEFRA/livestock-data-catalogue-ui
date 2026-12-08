@@ -7,6 +7,7 @@ import { themeColour } from '#/config/nunjucks/context/theme-colour.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { createServer } from '#/server/server.js'
 import { stubBackend } from '#/test-helpers/catalogue-api.js'
+import { catalogueHandlers } from '#/test-helpers/catalogue-stubs.js'
 
 const serviceDisplayName = 'Livestock Data Catalogue'
 const root = config.get('root')
@@ -49,7 +50,7 @@ function sameBytes(firstPath, secondPath) {
 
 describe('The Defra page layout', () => {
   beforeEach(() => {
-    stubBackend()
+    stubBackend(catalogueHandlers())
   })
 
   let server

@@ -1,4 +1,5 @@
 import { referenceLists } from '#/server/common/helpers/catalogue-api/reference-data.js'
+import { jsonApiMediaType } from './catalogue-api.js'
 import { asFetchResponse, exampleResponse } from './openapi.js'
 
 /**
@@ -57,6 +58,22 @@ export function recordListAnswer(path, change = () => {}) {
  */
 export function errorAnswer(path, status, exampleName) {
   return asFetchResponse(exampleResponse(path, 'get', status, exampleName))
+}
+
+/**
+ * An error answer in the contract's format, for a status the contract has no
+ * example for on that path (the contract documents each code, and the shared
+ * answers for 429 and 500 have no example body).
+ * @param {number} status
+ * @param {string} code - an error code such as UNEXPECTED
+ * @param {object} [headers] - such as Retry-After
+ * @returns {[string, object]}
+ */
+export function apiError(status, code, headers = {}) {
+  return [
+    JSON.stringify({ errors: [{ status: String(status), code }] }),
+    { status, headers: { 'content-type': jsonApiMediaType, ...headers } }
+  ]
 }
 
 /**
