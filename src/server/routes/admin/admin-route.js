@@ -17,6 +17,7 @@ import { restrictedRouteOptions } from '#/server/common/helpers/route-options.js
  * only keeps the UI from showing a page it would have to fail on.
  */
 export const requireAdministrator = {
+  capability: 'canAdministerCatalogue',
   method(request, h) {
     if (request.app.userCapabilities?.canAdministerCatalogue === true) {
       return h.continue

@@ -24,6 +24,7 @@ function refuse(request, message) {
  * `meta.permissions` (see `assertCanManage`).
  */
 export const requireManager = {
+  capability: 'canManageDataAssets',
   method(request, h) {
     if (request.app.userCapabilities?.canManageDataAssets === true) {
       return h.continue
@@ -42,6 +43,7 @@ export const requireManager = {
  * sees "Page not found".
  */
 export const requireDataSteward = {
+  capability: 'canCreateDataAssets',
   method(request, h) {
     if (request.app.userCapabilities?.canCreateDataAssets === true) {
       return h.continue

@@ -899,8 +899,11 @@ the data asset's managers in every state, with a notification banner: "This is a
 or retired data assets." and "Return to [title]". Related data assets are filtered as there. The catalogue page itself is
 still "Page not found" for a draft or retired data asset.
 
-**The `/manage/data-assets` token check.** A user who may not use a manage page sees "Page not found" for a post with no
-CSRF token too, not a 403 that would say the page exists (`plugins/csrf.js`), as for the administration pages.
+**The CSRF token check on restricted pages.** A user who may not use a restricted page (an administration page, or a
+manage page) sees "Page not found" for a post with no CSRF token too, not a 403 that would say the page exists. It fails
+closed (`plugins/csrf.js`): `restrictedRouteOptions` marks a route as restricted, with the capability it needs
+(`plugins.restricted.capability`), and only a marked route skips the token check, and only for a user who lacks that
+capability. Every other route asks for the token, whatever its address.
 
 ## Local Development
 

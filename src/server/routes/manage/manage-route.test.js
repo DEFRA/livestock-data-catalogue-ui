@@ -85,11 +85,17 @@ describe('#requireDataSteward', () => {
 
 describe('The options of a route', () => {
   test('Should give a manager route the manager check', () => {
-    expect(managerOptions().ext.onPostAuth).toBe(requireManager)
+    const options = managerOptions()
+
+    expect(options.ext.onPostAuth.method).toBe(requireManager.method)
+    expect(options.plugins.restricted.capability).toBe('canManageDataAssets')
   })
 
   test('Should give the create route the data steward check', () => {
-    expect(createOptions().ext.onPostAuth).toBe(requireDataSteward)
+    const options = createOptions()
+
+    expect(options.ext.onPostAuth.method).toBe(requireDataSteward.method)
+    expect(options.plugins.restricted.capability).toBe('canCreateDataAssets')
   })
 
   test('Should check the identifier of a route about one data asset, and any other parameters', () => {

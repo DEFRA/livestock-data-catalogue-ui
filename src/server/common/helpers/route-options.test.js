@@ -1,9 +1,13 @@
 import Joi from 'joi'
 
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { restrictedRouteOptions } from './route-options.js'
+import {
+  capabilityNeededBy,
+  restrictedPlugin,
+  restrictedRouteOptions
+} from './route-options.js'
 
-const requirement = { method: () => {} }
+const requirement = { method: () => {}, capability: 'canDoIt' }
 const maxFormBytes = 16 * 1024
 
 function failAction(options) {
@@ -23,8 +27,18 @@ function failWith(options, source) {
 }
 
 describe('#restrictedRouteOptions', () => {
+  test('Should mark the route as restricted, with the capability it needs, for the CSRF plugin', () => {
+    const options = restrictedRouteOptions(requirement)
+
+    expect(options.plugins).toEqual({
+      [restrictedPlugin]: { capability: 'canDoIt' }
+    })
+  })
+
   test('Should run the requirement after sign-in, before anything in the request is checked', () => {
-    expect(restrictedRouteOptions(requirement).ext.onPostAuth).toBe(requirement)
+    expect(restrictedRouteOptions(requirement).ext.onPostAuth.method).toBe(
+      requirement.method
+    )
   })
 
   test('Should read no form for a route that has none', () => {
@@ -106,5 +120,22 @@ describe('#restrictedRouteOptions', () => {
         'A form was sent with fields the page does not have, or in the wrong shape'
       )
     })
+  })
+})
+
+describe('#capabilityNeededBy', () => {
+  test('Should give the capability a restricted route needs', () => {
+    const { plugins } = restrictedRouteOptions(requirement)
+
+    expect(capabilityNeededBy({ route: { settings: { plugins } } })).toBe(
+      'canDoIt'
+    )
+  })
+
+  test('Should give nothing for a route that is not restricted', () => {
+    expect(capabilityNeededBy({ route: { settings: {} } })).toBeUndefined()
+    expect(
+      capabilityNeededBy({ route: { settings: { plugins: {} } } })
+    ).toBeUndefined()
   })
 })
