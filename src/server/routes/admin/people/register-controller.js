@@ -15,6 +15,7 @@ import {
 import {
   organisationFieldId,
   organisationRule,
+  personFieldId,
   registerApiFields
 } from './people-fields.js'
 import {
@@ -44,6 +45,12 @@ function showRegister(h, { person, organisations, formErrors }) {
     errorSummary: formErrors?.errorSummary ?? [],
     formAction: registerAddress,
     backHref: findAddress,
+    // The person this page was made for. The save registers them only if the
+    // form still names the person the session holds, so a form from another
+    // tab or an earlier choice can never register someone else. The Object ID
+    // sent to the API is always the session's
+    personFieldId,
+    chosenId: person.id,
     hasOrganisations: organisations.length > 0,
     addOrganisationHref: addOrganisationAddress,
     radios: {
@@ -142,11 +149,18 @@ function refusedPage({ error, request, h, person, organisations }) {
 export const registerController = {
   method: 'POST',
   path: registerAddress,
-  options: adminOptions({ form: { [organisationFieldId]: formField } }),
+  options: adminOptions({
+    form: { [personFieldId]: formField, [organisationFieldId]: formField }
+  }),
   async handler(request, h) {
     const person = readChosen(request)
     if (person === null) {
       return redirectTo(h, readSearch(request) ? resultsAddress : findAddress)
+    }
+    if (request.payload[personFieldId] !== person.id) {
+      // The form was made for someone else, such as in another tab, before the
+      // user chose again. Nobody is registered: the page shows who is chosen now
+      return redirectTo(h, registerAddress)
     }
 
     const client = request.catalogueApi

@@ -119,11 +119,28 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
     return { browser, ...result }
   }
 
-  /** A browser that has searched for a person and chosen the first match */
+  /**
+   * A browser that has searched for a person and chosen one. Its forms to
+   * register carry the hidden field the register page carries, with the person
+   * the page was made for (a test can send another in `fields`).
+   */
   async function chosen(choice = objectId) {
     const { browser } = await searched()
     await browser.get(resultsAddress)
     await browser.post(resultsAddress, { entraObjectId: choice })
+    const post = browser.post
+    browser.post = (url, fields = {}, options) => {
+      if (url !== registerAddress) {
+        return post(url, fields, options)
+      }
+      // `entraObjectId: null` sends a form with no hidden field
+      const { entraObjectId, ...rest } = { entraObjectId: choice, ...fields }
+      return post(
+        url,
+        entraObjectId === null ? rest : { entraObjectId, ...rest },
+        options
+      )
+    }
     return browser
   }
 
@@ -657,17 +674,19 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       expect($('.govuk-back-link').attr('href')).toBe(findAddress)
     })
 
-    test('Should never put the Object ID in the form, so a form cannot change who is registered', async () => {
-      const browser = await chosen()
+    test('Should carry the chosen person in a hidden field, which names who the page was made for', async () => {
+      const browser = await chosen(otherObjectId)
 
-      const { response, $ } = await browser.get(registerAddress)
+      const { $ } = await browser.get(registerAddress)
 
-      expect(response.payload).not.toContain(objectId)
       expect(
         $('input[type="hidden"]')
           .toArray()
-          .map((input) => $(input).attr('name'))
-      ).toEqual(['crumb'])
+          .map((input) => [$(input).attr('name'), $(input).attr('value')])
+      ).toEqual([
+        ['crumb', browser.jar.crumb],
+        ['entraObjectId', otherObjectId]
+      ])
     })
 
     test('Should list every organisation, reading every page of the list', async () => {
@@ -775,13 +794,58 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       }
     )
 
-    test('Should refuse an Object ID in the form, log a security event, and register nobody', async () => {
+    test.each([
+      ['another person from an earlier choice', otherObjectId],
+      ['someone who was never found', 'aaaaaaaa-0000-4000-8000-0000000009ff'],
+      ['no person at all', null]
+    ])(
+      'Should register nobody, and show the register page again, when the form names %s',
+      async (_name, formId) => {
+        const browser = await chosen()
+        await browser.get(registerAddress)
+
+        const { response } = await browser.post(registerAddress, {
+          organisation: ids.agency,
+          entraObjectId: formId
+        })
+
+        expect(response.statusCode).toBe(statusCodes.seeOther)
+        expect(response.headers.location).toBe(registerAddress)
+        expect(registrations()).toHaveLength(0)
+        expect(registered).toBeUndefined()
+      }
+    )
+
+    test('Should send the Object ID from the session to the API, whatever the form held when it matched', async () => {
+      const browser = await chosen(otherObjectId)
+      await browser.get(registerAddress)
+
+      await browser.post(registerAddress, { organisation: ids.agency })
+
+      expect(registered.data.attributes.entraObjectId).toBe(otherObjectId)
+    })
+
+    test('Should refuse a person sent twice, log a security event, and register nobody', async () => {
       const browser = await chosen()
       await browser.get(registerAddress)
 
       const { response } = await browser.post(registerAddress, {
         organisation: ids.agency,
-        entraObjectId: otherObjectId
+        entraObjectId: [objectId, objectId]
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(registrations()).toHaveLength(0)
+      expect(logs.text()).toContain('form-refused')
+    })
+
+    test('Should refuse a field the page does not have, log a security event, and register nobody', async () => {
+      const browser = await chosen()
+      await browser.get(registerAddress)
+
+      const { response } = await browser.post(registerAddress, {
+        organisation: ids.agency,
+        owner: 'someone'
       })
 
       expect(response.statusCode).toBe(statusCodes.badRequest)

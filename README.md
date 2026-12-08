@@ -750,7 +750,9 @@ questions, their words and their checks are in `organisation-fields.js`.
   NFC, of the characters the API accepts (a test compares the pattern with the pinned contract). The people found are
   kept in the user's session (`registration-state.js`, see [Personal data](#personal-data)) only until one is chosen,
   which has to be one of them; then only that person's Object ID and name are kept. Opening the page to find someone, or a
-  new search, forgets both. Registering sends `POST /v1/people`. `DIRECTORY_UNAVAILABLE` (on the search
+  new search, forgets both. The register form carries the chosen person's Object ID in a hidden field, and the save
+  registers only if it equals the session's chosen person (otherwise nobody is registered and the user goes back to the
+  register page); the Object ID sent to the API is always the session's. Registering sends `POST /v1/people`. `DIRECTORY_UNAVAILABLE` (on the search
   or on registering) is the problem page with "We could not reach Microsoft Entra ID. Nobody has been registered. Try
   again later." and status 503; `PERSON_NOT_IN_DIRECTORY` and `PERSON_ALREADY_REGISTERED` are pages that explain them
   (status 422 and 409, no error summary, because nothing on the form is wrong) and forget the person. The outcome page
