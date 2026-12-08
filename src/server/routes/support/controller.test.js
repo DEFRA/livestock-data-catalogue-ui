@@ -290,16 +290,40 @@ describe('Support pages', () => {
   })
 
   describe('Privacy notice', () => {
-    test('Should answer who, what, who sees it, how long, rights and contacts', async () => {
+    test('Should say it is a draft, in warning text, on this page only', async () => {
+      const { $ } = await load('/privacy')
+      const warning = $('main .govuk-warning-text')
+
+      expect(warning).toHaveLength(1)
+      expect(normalise(warning.find('.govuk-warning-text__text').text())).toBe(
+        'Warning This privacy notice is a draft. It will be agreed with Defra’s data protection team before the service holds real data.'
+      )
+      expect(
+        warning.find('.govuk-warning-text__text .govuk-visually-hidden').text()
+      ).toBe('Warning')
+      for (const url of [
+        '/report-a-problem',
+        '/accessibility-statement',
+        '/cookies',
+        '/auth/signed-out'
+      ]) {
+        const other = await load(url)
+
+        expect(other.$('.govuk-warning-text'), url).toHaveLength(0)
+      }
+    })
+
+    test('Should answer who, what, why, who sees it, how long, rights and contacts', async () => {
       const { $ } = await load('/privacy')
 
       expect(headingsOf($, 2)).toEqual([
         'Who is responsible for your information',
         'What information we collect and why',
+        'Why we can use your information',
         'Who can see your information',
         'How long we keep your information',
-        'Your rights',
-        'Contact us and complain'
+        'Your rights and how to complain',
+        'Contact us'
       ])
     })
 
@@ -311,7 +335,7 @@ describe('Support pages', () => {
       )
     })
 
-    test('Should say what the service holds about the people who sign in', async () => {
+    test('Should say what the service holds about the people who sign in, and nothing it does not hold', async () => {
       const { $ } = await load('/privacy')
       const content = normalise($('main').text())
 
@@ -320,14 +344,31 @@ describe('Support pages', () => {
       expect(content).toContain('Microsoft Entra ID')
       expect(content).toContain('object ID')
       expect(content).toContain('access token')
+      expect(content).not.toMatch(
+        /data asset|data owner|data steward|organisation[s]? and email|catalogue managers|approved|search/i
+      )
     })
 
-    test('Should say what other staff can see, and that there are no analytics or other organisations', async () => {
+    test('Should give the lawful basis: public task, UK GDPR Article 6(1)(e)', async () => {
+      const { $ } = await load('/privacy')
+      const section = $('main h2')
+        .filter(
+          (_index, heading) =>
+            normalise($(heading).text()) === 'Why we can use your information'
+        )
+        .nextUntil('h2')
+
+      expect(normalise(section.text())).toContain(
+        'public task, which is Article 6(1)(e) of the UK GDPR'
+      )
+    })
+
+    test('Should say who can see it, that there are no analytics, and that it is not shared', async () => {
       const { $ } = await load('/privacy')
       const content = normalise($('main').text())
 
       expect(content).toContain(
-        'names, organisations and email addresses of the people who are responsible for data assets'
+        'No page of this service shows your name or email address to anyone else'
       )
       expect(content).toContain('We do not use analytics')
       expect(content).toContain(
@@ -353,15 +394,27 @@ describe('Support pages', () => {
       )
     })
 
-    test('Should link to the cookies page, Defra’s charter and the Information Commissioner', async () => {
+    test('Should send people to Defra’s charter for the data protection officer and their rights, including complaining to the Information Commissioner', async () => {
       const { $ } = await load('/privacy')
+      const charter =
+        'https://www.gov.uk/government/organisations/department-for-environment-food-rural-affairs/about/personal-information-charter'
+      const rights = $('main h2')
+        .filter(
+          (_index, heading) =>
+            normalise($(heading).text()) === 'Your rights and how to complain'
+        )
+        .nextUntil('h2')
       const hrefs = $('main a')
         .map((_index, link) => $(link).attr('href'))
         .get()
 
       expect(hrefs).toContain('/cookies')
-      expect(hrefs).toContain(
-        'https://www.gov.uk/government/organisations/department-for-environment-food-rural-affairs/about/personal-information-charter'
+      expect(rights.find(`a[href="${charter}"]`)).toHaveLength(1)
+      expect(normalise(rights.text())).toContain(
+        'contact details of Defra’s data protection officer'
+      )
+      expect(normalise(rights.text())).toContain(
+        'the right to complain to the Information Commissioner’s Office'
       )
       expect(hrefs).toContain('https://ico.org.uk/make-a-complaint/')
     })

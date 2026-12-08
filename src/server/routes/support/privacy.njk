@@ -1,20 +1,28 @@
 {#
-  Privacy notice for the staff who use the service. It follows what the
-  service holds and shows (README, "Personal data", and the UI plan, section
-  10). Update it whenever the service starts holding or showing something new.
+  Privacy notice for the staff who use the service. It describes only what the
+  service holds and shows today (README, "Personal data"). A pull request that
+  makes the service hold or show something new about people updates it in the
+  same pull request.
 #}
 {% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 
 {% block content %}
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
       <h1 class="govuk-heading-xl">{{ pageTitle }}</h1>
 
+      {{ govukWarningText({
+        text: "This privacy notice is a draft. It will be agreed with Defra’s data protection team before the service holds real data.",
+        iconFallbackText: "Warning"
+      }) }}
+
       <p class="govuk-body">This notice explains how the Livestock Data Catalogue website uses information about the Defra staff who sign in to it. It does not cover other Defra services.</p>
 
       <h2 class="govuk-heading-m">Who is responsible for your information</h2>
 
-      <p class="govuk-body">The Department for Environment, Food and Rural Affairs (Defra) is the controller for the information this service holds about you. Defra’s <a class="govuk-link" href="https://www.gov.uk/government/organisations/department-for-environment-food-rural-affairs/about/personal-information-charter">personal information charter</a> explains how Defra looks after personal information.</p>
+      <p class="govuk-body">The Department for Environment, Food and Rural Affairs (Defra) is the controller for the information this service holds about you.</p>
 
       <h2 class="govuk-heading-m">What information we collect and why</h2>
 
@@ -26,17 +34,21 @@
         <li>your object ID, a number that identifies your account in Microsoft Entra ID</li>
       </ul>
 
-      <p class="govuk-body">Microsoft Entra ID also gives this service an access token, which lets the service ask the catalogue for information for you, and a token to renew it so you do not have to sign in again straight away.</p>
+      <p class="govuk-body">Microsoft Entra ID also gives this service an access token, which proves who you are, and a token to renew it, so you do not have to sign in again straight away.</p>
 
-      <p class="govuk-body">We use this information to sign you in and out, to show you the pages you are allowed to use, and to ask the catalogue for information for you. We do not use it for anything else.</p>
+      <p class="govuk-body">We use this information to sign you in, keep you signed in and sign you out. We do not use it for anything else.</p>
 
       <p class="govuk-body">This service uses essential cookies to keep you signed in and to protect forms. See the <a class="govuk-link" href="/cookies">cookies page</a>. We do not use analytics.</p>
 
-      <p class="govuk-body">The platform that hosts this service keeps logs of the addresses of the pages that are requested, which can include words you search for. It keeps them under its own retention rules. Our own logs do not hold your name, email address, object ID or tokens.</p>
+      <p class="govuk-body">The platform that hosts this service keeps logs of the addresses of the pages that are requested, under its own retention rules. Our own logs do not hold your name, email address, object ID or tokens.</p>
+
+      <h2 class="govuk-heading-m">Why we can use your information</h2>
+
+      <p class="govuk-body">The lawful basis is public task, which is Article 6(1)(e) of the UK GDPR. We need your information to run this service, which Defra provides for its staff as part of its work as a government department.</p>
 
       <h2 class="govuk-heading-m">Who can see your information</h2>
 
-      <p class="govuk-body">Other staff who use the catalogue can see the names, organisations and email addresses of the people who are responsible for data assets, such as data owners and data stewards. A data asset’s creator and last reviewer show by name only. Catalogue managers can also see who approved a data asset.</p>
+      <p class="govuk-body">No page of this service shows your name or email address to anyone else. We keep your sign-in details on our servers. Your browser only gets a cookie with a random reference to them.</p>
 
       <p class="govuk-body">We do not share your information with other organisations. Microsoft Entra ID, which runs Defra’s staff sign-in, and the platform that hosts this service handle it for Defra. We do not use it to make automated decisions about you.</p>
 
@@ -44,15 +56,15 @@
 
       <p class="govuk-body">We keep your sign-in details for up to {{ sessionKeptFor }} after you last use the service, and delete them when you sign out.</p>
 
-      <h2 class="govuk-heading-m">Your rights</h2>
+      <h2 class="govuk-heading-m">Your rights and how to complain</h2>
 
-      <p class="govuk-body">You can ask Defra for a copy of the personal information it holds about you, ask it to correct information that is wrong, and in some cases ask it to delete the information or to stop using it. Defra’s personal information charter explains how.</p>
+      <p class="govuk-body">Defra’s <a class="govuk-link" href="https://www.gov.uk/government/organisations/department-for-environment-food-rural-affairs/about/personal-information-charter">personal information charter</a> has the contact details of Defra’s data protection officer. It also explains your rights, including how to ask for a copy of your information, ask for it to be corrected or deleted, and object to how it is used.</p>
 
-      <h2 class="govuk-heading-m">Contact us and complain</h2>
+      <p class="govuk-body">You also have the right to complain to the Information Commissioner’s Office. <a class="govuk-link" href="https://ico.org.uk/make-a-complaint/">Find out how to make a complaint</a>.</p>
+
+      <h2 class="govuk-heading-m">Contact us</h2>
 
       <p class="govuk-body">If you have a question about this notice or about how this service uses your information, email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>.</p>
-
-      <p class="govuk-body">If you are not happy with how Defra has used your information, you can <a class="govuk-link" href="https://ico.org.uk/make-a-complaint/">complain to the Information Commissioner’s Office</a>.</p>
     </div>
   </div>
 {% endblock %}
