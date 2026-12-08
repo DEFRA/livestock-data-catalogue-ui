@@ -1,3 +1,5 @@
+import { recordNames } from '#/server/common/helpers/data-assets/names.js'
+import { organisationsPath } from '#/server/common/helpers/forms/api-paths.js'
 import { datesRows, reviewRows } from './sections/dates-review-rows.js'
 import {
   aboutRows,
@@ -5,6 +7,7 @@ import {
   classificationRows,
   statusRows
 } from './sections/describe-rows.js'
+import { buildResponsibilityPage } from './responsibility/responsibility-view.js'
 
 /**
  * The sections of a data asset (UI-PAGES.md sections 5.3 and 5.4): the one
@@ -31,7 +34,15 @@ import {
  * `INVALID_QUERY_PARAMETER`, which the page shows as "Page not found"
  * @property {boolean} [hasRecordReview] - the summary has the "Record a
  * review" button
- * @property {(context: object) => object[]} rows - builds the rows
+ * @property {(context: object) => object[]} [rows] - builds the rows of the
+ * standard summary
+ * @property {string} [template] - the page's own template, when the summary
+ * isn't a list of rows (the default is the standard summary's)
+ * @property {(context: object) => object} [buildPage] - builds what that
+ * template shows, from the data asset, the names, `extra`, the links and the
+ * messages. It must be set with `template`
+ * @property {(client: object) => Promise<unknown>} [loadMore] - reads more
+ * that `buildPage` needs, which it is given as `extra`
  * @typedef {object} Section
  * @property {string} path - the section summary's address after the manage
  * address
@@ -152,8 +163,19 @@ export const sections = [
     members: ['governanceAssignments'],
     attributes: [],
     relationships: ['governanceAssignments', 'custodians', 'deliveryGroup'],
-    isBuilt: false,
-    pullRequest: 'U16'
+    isBuilt: true,
+    pullRequest: 'U16',
+    summary: {
+      // Its own page, with cards, a table and the actions of the people who
+      // may assign roles (UI-PAGES.md section 5.6)
+      include:
+        'deliveryGroup,governanceAssignments,governanceAssignments.person,custodians,custodians.organisation',
+      listNames: [],
+      template: 'manage/responsibility/summary',
+      buildPage: buildResponsibilityPage,
+      // The organisation of each person is named from the organisations
+      loadMore: (client) => recordNames(client, organisationsPath)
+    }
   },
   {
     path: distributionsName,

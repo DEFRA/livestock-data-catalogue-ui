@@ -1,0 +1,126 @@
+{#
+  The summary of who is responsible (UI-PAGES.md section 5.6): the delivery
+  group, then a summary card each for the data owner, the data stewards and the
+  data custodians, with "End" and "Withdraw" on each row and "Add" on the card
+  for a user who can assign roles. Each link has hidden text naming the person
+  or organisation, so no 2 links have the same purpose (WCAG 2.4.4). The people
+  and organisations that ended, haven't started or were withdrawn are in a table
+  in a details component. Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/details/macro.njk" import govukDetails %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+{% from "partials/success-message.njk" import appDraftAgainMessage, appSuccessMessage %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{# A person's organisation and email address, then when they are responsible #}
+{% macro appResponsibleValue(row) -%}
+  {%- if row.contact and row.contact.organisationName -%}
+    {{ row.contact.organisationName }}<br>
+  {%- endif -%}
+  {%- if row.contact and row.contact.emailAddress -%}
+    <a class="govuk-link" href="{{ row.contact.emailHref }}">{{ row.contact.emailAddress }}</a><br>
+  {%- endif -%}
+  {{ row.period }}
+{%- endmacro %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ appSuccessMessage(message) }}
+      {{ appDraftAgainMessage(draftAgain) }}
+
+      <span class="govuk-caption-l">{{ caption }}</span>
+      <h1 class="govuk-heading-l">{{ heading }}</h1>
+
+      {% if warning %}
+        {{ govukWarningText({
+          text: warning,
+          iconFallbackText: "Warning"
+        }) }}
+      {% endif %}
+
+      {{ govukSummaryList({
+        rows: [{
+          key: { text: "Delivery group" },
+          value: { text: deliveryGroup.value },
+          actions: {
+            items: [{
+              href: deliveryGroup.changeHref,
+              text: "Change",
+              visuallyHiddenText: "delivery group"
+            }]
+          } if deliveryGroup.changeHref else undefined
+        }]
+      }) }}
+
+      {% for card in cards %}
+        {% set cardRows = [] %}
+        {% for row in card.rows %}
+          {% set cardRows = cardRows.concat([{
+            key: { text: row.name },
+            value: { html: appResponsibleValue(row) },
+            actions: { items: row.actions } if row.actions | length else undefined
+          }]) %}
+        {% endfor %}
+        {% if not cardRows | length %}
+          {% set cardRows = [{
+            key: { text: card.title },
+            value: { text: card.empty }
+          }] %}
+        {% endif %}
+
+        {{ govukSummaryList({
+          card: {
+            title: { text: card.title },
+            actions: { items: card.actions } if card.actions | length else undefined
+          },
+          rows: cardRows
+        }) }}
+      {% endfor %}
+
+      {% for text in insets %}
+        {{ govukInsetText({ text: text }) }}
+      {% endfor %}
+
+      {% if previousRows | length %}
+        {% set tableRows = [] %}
+        {# A table keeps each column as wide as its longest word, so every cell
+           may break a word where it must, to fit a narrow screen (WCAG 1.4.10) #}
+        {% for row in previousRows %}
+          {% set tableRows = tableRows.concat([[
+            { text: row.who, classes: "app-break-anywhere" },
+            { text: row.role, classes: "app-break-anywhere" },
+            { text: row.when, classes: "app-break-anywhere" }
+          ]]) %}
+        {% endfor %}
+        {% set previousTable %}
+          {{ govukTable({
+            caption: "Assignments that have ended or not started yet",
+            captionClasses: "govuk-visually-hidden",
+            head: [{ text: "Who" }, { text: "Role" }, { text: "When" }],
+            rows: tableRows
+          }) }}
+        {% endset %}
+        {{ govukDetails({
+          summaryText: "Previous and future assignments",
+          html: previousTable
+        }) }}
+      {% endif %}
+
+      <p class="govuk-body"><a class="govuk-link" href="{{ returnHref }}">{{ returnText }}</a></p>
+    </div>
+  </div>
+{% endblock %}

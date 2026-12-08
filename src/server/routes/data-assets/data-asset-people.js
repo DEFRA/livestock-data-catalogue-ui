@@ -56,7 +56,15 @@ export function describePerson(person) {
     : nameNotAvailable
 }
 
-function describeContact(person, organisations) {
+/**
+ * What the page shows of a person who is responsible: their name, organisation
+ * and email address (a link), the email address only when the directory gave
+ * the name too.
+ * @param {object} person - an included `people` resource
+ * @param {string|undefined} organisationName
+ * @returns {{ name: string, organisationName?: string, emailAddress?: string, emailHref?: string }}
+ */
+export function describeContact(person, organisationName) {
   const email = person.attributes?.emailAddressReference
   const hasEmail =
     nameFromDirectory(person) !== null &&
@@ -65,7 +73,7 @@ function describeContact(person, organisations) {
 
   return {
     name: describePerson(person),
-    organisationName: nameIn(organisations, relatedId(person, 'organisation')),
+    organisationName,
     ...(hasEmail
       ? { emailAddress: email, emailHref: buildMailtoLink(email) }
       : {})
@@ -81,7 +89,12 @@ function currentPeopleInRole({ data, included, lists, today }, roleCode) {
     )
     .map((assignment) => relatedResource(assignment, 'person', included))
     .filter((person) => person !== null)
-    .map((person) => describeContact(person, lists.organisations))
+    .map((person) =>
+      describeContact(
+        person,
+        nameIn(lists.organisations, relatedId(person, 'organisation'))
+      )
+    )
 }
 
 /**

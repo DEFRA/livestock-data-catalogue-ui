@@ -716,7 +716,7 @@ describe('A data asset overview (UI-PAGES.md section 5.3, journeys 2 and 3 crite
       )
       expect(links['Dates and coverage']).toBe(`${base}/dates`)
       expect(links.Review).toBe(`${base}/review`)
-      expect(links['Who is responsible']).toBeNull()
+      expect(links['Who is responsible']).toBe(`${base}/responsibility`)
       expect(links.Distributions).toBeNull()
       expect(links['Information asset']).toBeNull()
       expect(links['Related resources']).toBeNull()
@@ -724,7 +724,7 @@ describe('A data asset overview (UI-PAGES.md section 5.3, journeys 2 and 3 crite
     })
 
     test('Should link a task to its summary as soon as the page is built, and Check and publish only when it can start', async () => {
-      restore = markBuilt('responsibility', 'publish')
+      restore = markBuilt('publish')
       stubApi({
         document: completeDocument({ state: 'DRAFT' }),
         checks: checksAnswer()

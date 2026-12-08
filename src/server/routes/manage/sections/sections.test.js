@@ -147,7 +147,6 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
       stubApi()
 
       for (const path of [
-        'responsibility',
         'distributions',
         'information-asset',
         'related-resources',

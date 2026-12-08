@@ -90,15 +90,22 @@ export const managePages = [
     'dates/area',
     'review/frequency'
   ),
-  // Responsibility, distributions, the information asset and related
-  // resources (sections 5.6 to 5.9)
+  // Who is responsible (section 5.6). The summary is in the table of sections
   ...page(
     'U16',
     false,
     'responsibility/delivery-group',
     'responsibility/data-owner/add',
-    'responsibility/data-steward/add'
+    'responsibility/data-steward/add',
+    'responsibility/data-custodian/add',
+    'responsibility/change-data-owner',
+    'responsibility/assignments/{assignmentId}/end',
+    'responsibility/assignments/{assignmentId}/withdraw',
+    'responsibility/custodians/{custodianId}/end',
+    'responsibility/custodians/{custodianId}/withdraw'
   ),
+  // Distributions, the information asset and related resources (sections 5.7
+  // to 5.9)
   ...page('U17', false, 'distributions/add'),
   ...page('U18', false, 'information-asset/choose', 'related-resources/add'),
   // Check and publish (sections 5.10 and 5.11)
