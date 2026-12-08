@@ -34,6 +34,9 @@ function removeWords(name) {
         member: 'confirm',
         changes: relationshipsMember,
         question: heading,
+        // The question names the related resource, which can be an address
+        // with no break in it
+        hasUserText: true,
         messages: { REQUIRED: removeMessage }
       }
     ]

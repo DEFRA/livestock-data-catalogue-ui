@@ -834,8 +834,11 @@ px`): too wide. With `govuk-!-text-break-word` on the search result, the filter 
   the page's heading, in a legend that is as wide as its longest word), and `related-search-none.html` measured `content
 698 px` (the message holds the words searched for). The GOV.UK utility `govuk-!-text-break-word` on the legend did not
   change the 1,066 px (a legend is a table, which `overflow-wrap: break-word` doesn't narrow, as for a table's cell), so
-  every legend has the service's own `app-break-anywhere` (measured `content 320 px`), and the message has the GOV.UK
-  utility (a block of text, `content 320 px`).
+  a legend that holds text someone supplied has the service's own `app-break-anywhere` (measured `content 320 px`). A
+  field opts in with `hasUserText`, which the questions that remove or withdraw something (a distribution, a related
+  resource, an assignment or a custodian) set, because they name it; every other legend is words the service wrote and
+  is unchanged (the 80 pages were measured again: all `content 320 px`). The message that holds the words searched for has
+  the GOV.UK utility (a block of text, `content 320 px`).
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at

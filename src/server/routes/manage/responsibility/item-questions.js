@@ -133,6 +133,8 @@ function withdrawQuestion(kind) {
     member: 'withdrawnFlag',
     changes: kind.changes,
     question: heading,
+    // The question names a person or an organisation
+    hasUserText: true,
     hint: withdrawHint,
     messages: { REQUIRED: message }
   })

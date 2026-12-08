@@ -85,6 +85,14 @@ describe('Remove a related resource (UI-PAGES.md section 5.9)', () => {
       await expectNoAccessibilityViolations(response.payload)
     })
 
+    test('Should break a long word in the question, which names the related resource', async () => {
+      stubRelatedApi()
+
+      const { $ } = await createBrowser(server).get(address)
+
+      expect($('legend').hasClass('app-break-anywhere')).toBe(true)
+    })
+
     test.each([
       ['a data asset the user cannot see', ids.unseen, 'DA11115'],
       [

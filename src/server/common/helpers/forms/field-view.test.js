@@ -135,11 +135,31 @@ describe('#radiosFieldView and #checkboxesFieldView', () => {
         fieldset: {
           legend: {
             text: 'Which?',
-            classes: 'govuk-fieldset__legend--l app-break-anywhere',
+            classes: 'govuk-fieldset__legend--l',
             isPageHeading: true
           }
         }
       })
+    }
+  )
+
+  test.each([
+    ['radios', radiosFieldView],
+    ['checkboxes', checkboxesFieldView]
+  ])(
+    'Should break a long word in the legend of %s only when the field says it holds text someone supplied',
+    (_macro, view) => {
+      const context = { fieldErrors: noErrors, isPageHeading: true }
+
+      const supplied = view({ ...field, hasUserText: true }, items, context)
+      const written = view(field, items, context)
+
+      expect(supplied.params.fieldset.legend.classes).toBe(
+        'govuk-fieldset__legend--l app-break-anywhere'
+      )
+      expect(written.params.fieldset.legend.classes).toBe(
+        'govuk-fieldset__legend--l'
+      )
     }
   )
 
@@ -151,7 +171,7 @@ describe('#radiosFieldView and #checkboxesFieldView', () => {
 
     expect(params.fieldset.legend).toMatchObject({
       text: 'Choice',
-      classes: 'govuk-fieldset__legend--m app-break-anywhere'
+      classes: 'govuk-fieldset__legend--m'
     })
     expect(params.errorMessage).toEqual({
       text: 'Select one',

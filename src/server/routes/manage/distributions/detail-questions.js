@@ -254,6 +254,8 @@ function removeField(question, message) {
     member: 'confirm',
     changes: distributionsMember,
     question,
+    // The question names the distribution, which can be one long word
+    hasUserText: true,
     messages: { REQUIRED: message }
   }
 }
