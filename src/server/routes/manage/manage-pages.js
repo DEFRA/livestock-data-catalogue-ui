@@ -133,7 +133,7 @@ export const managePages = [
     'related-resources/{relationshipId}/remove'
   ),
   // Check and publish (sections 5.10 and 5.11)
-  ...page('U19', false, 'publish', 'published'),
+  ...page('U19', true, 'publish', 'published'),
   // Record a review, and the actions that change the publication state
   // (sections 5.13 to 5.16)
   ...page('U20', false, 'review/record', 'deprecate', 'retire', 'delete'),

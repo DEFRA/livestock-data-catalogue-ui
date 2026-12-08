@@ -165,6 +165,53 @@ export function checksAnswer(outstanding = [], recommendations = []) {
 }
 
 /**
+ * What the API answers when publishing is refused because checks are
+ * outstanding: one error for each, with its member in `meta.member`.
+ * @param {[string, string][]} outstanding - the code and member of each
+ * @returns {[string, object]}
+ */
+export function checksRefusedAnswer(outstanding) {
+  return [
+    JSON.stringify({
+      errors: outstanding.map(([code, member]) => ({
+        status: '409',
+        code,
+        detail: `A made-up detail for ${member}`,
+        meta: { member }
+      }))
+    }),
+    { status: 409, headers: { 'content-type': jsonApiMediaType } }
+  ]
+}
+
+/**
+ * The API's answer to publishing: the change history entry, with a revision.
+ * @param {object} [options]
+ * @param {number} [options.revision]
+ * @param {{ code: string, detail: string, member: string }[]} [options.recommendations]
+ * @returns {[string, object]}
+ */
+export function publishedAnswer({ revision = 4, recommendations = [] } = {}) {
+  return [
+    JSON.stringify({
+      data: {
+        type: 'dataAssetChanges',
+        id: '00000000-0000-4000-8000-000000001001',
+        attributes: { changeTypeCode: 'PUBLISHED' }
+      },
+      meta: { returnedToDraft: false, recommendations }
+    }),
+    {
+      status: 201,
+      headers: {
+        'content-type': jsonApiMediaType,
+        etag: `"${revision}"`
+      }
+    }
+  ]
+}
+
+/**
  * What the API gives a manager of a data asset, with the permissions given.
  * @param {object} body - a data asset document
  * @param {Partial<typeof noPermissions>} [permissions]

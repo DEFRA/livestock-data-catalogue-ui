@@ -1,0 +1,37 @@
+{#
+  Data asset published (UI-PAGES.md section 5.11, UD23): the page that
+  publishing ends on, following the GOV.UK confirmation page pattern. It has no
+  form. Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/panel/macro.njk" import govukPanel %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {% set panelHtml %}Its identifier is <strong>{{ identifier }}</strong>{% endset %}
+      {{ govukPanel({
+        titleText: "Data asset published",
+        html: panelHtml
+      }) }}
+
+      <h2 class="govuk-heading-m">What happens next</h2>
+
+      <p class="govuk-body">Catalogue users can now find {{ title }} by searching and browsing. It stays published until you deprecate or retire it.</p>
+      <p class="govuk-body">Some changes send it back to draft, and catalogue users cannot see it until you publish it again. Each question tells you if it will.</p>
+
+      <ul class="govuk-list">
+        <li><a class="govuk-link" href="{{ catalogueHref }}">View {{ title }} in the catalogue</a></li>
+        <li><a class="govuk-link" href="{{ yourDataAssetsHref }}">Go to your data assets</a></li>
+        {% if createHref %}
+          <li><a class="govuk-link" href="{{ createHref }}">Create another data asset</a></li>
+        {% endif %}
+      </ul>
+
+      <p class="govuk-body">If you need help, contact the catalogue team at <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>.</p>
+
+      <p class="govuk-body"><a class="govuk-link" href="{{ feedbackHref }}">What did you think of this service?</a></p>
+    </div>
+  </div>
+{% endblock %}

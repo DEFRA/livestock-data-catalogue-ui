@@ -6,6 +6,11 @@ import { sections } from './manage-sections.js'
 import { isPageBuilt } from './manage-pages.js'
 import { overviewController } from './overview/overview-controller.js'
 import { previewController } from './preview/preview-controller.js'
+import {
+  publishController,
+  publishPageController
+} from './publish/publish-controller.js'
+import { publishedController } from './publish/published-controller.js'
 import { distributionQuestions } from './distributions/distribution-questions.js'
 import { informationAssetQuestions } from './information-asset/information-asset-questions.js'
 import { questions } from './questions/definitions/index.js'
@@ -53,6 +58,9 @@ export const manage = {
         createController,
         overviewController,
         previewController,
+        publishPageController,
+        publishController,
+        publishedController,
         ...sectionRoutes,
         ...questionPageRoutes
       ])
