@@ -1248,7 +1248,8 @@ say "Catalogue users will see this change as soon as you save it."
   server-side session (`related-state.js`: strings, for that data asset only) and leads to `add/data-asset` for Yes or
   `add/web-address` for No. Coming back to it shows the answers. A user with nothing kept (their session ended, or they typed
   the address) is sent back to it with a 303, once the user is known to manage the data asset
-  ([ADR 0011](docs/adr/0011-a-question-page-can-search-and-keep-its-answers.md)). A save forgets the answers.
+  ([ADR 0011](docs/adr/0011-a-question-page-can-search-and-keep-its-answers.md)). A save forgets the answers, and so do 30 minutes (`keptForMilliseconds`, from a time kept with them): after that the
+  user starts again at the first page.
 - **Search** (`add/data-asset`, `related-search.js`, UD14) follows the GOV.UK search pattern. **Nothing searched yet: only
   the search box** (a secondary "Search" button, a `GET` form on the same address, label "Search for a data asset", hint
   "Enter words from its title or description, or its identifier"). No words, words given more than once or more than 100

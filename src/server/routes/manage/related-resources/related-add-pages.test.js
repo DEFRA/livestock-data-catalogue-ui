@@ -293,6 +293,31 @@ describe('Adding a related resource (UI-PAGES.md section 5.9)', () => {
       }
     )
 
+    test.each([dataAssetAddress, webAddressAddress])(
+      'Should send the user to the first page from %s when their answers were kept more than 30 minutes ago',
+      async (url) => {
+        vi.useFakeTimers({
+          toFake: ['Date'],
+          now: new Date('2026-12-08T10:00:00Z')
+        })
+        try {
+          stubRelatedApi()
+          const browser = createBrowser(server)
+          await startWith(browser)
+
+          const fresh = await browser.get(url)
+          vi.setSystemTime(new Date('2026-12-08T10:31:00Z'))
+          const stale = await browser.get(url)
+
+          expect(fresh.response.statusCode).toBe(statusCodes.ok)
+          expect(stale.response.statusCode).toBe(statusCodes.seeOther)
+          expect(stale.response.headers.location).toBe(addAddress)
+        } finally {
+          vi.useRealTimers()
+        }
+      }
+    )
+
     test('Should not use the answers kept for another data asset', async () => {
       stubRelatedApi()
       const browser = createBrowser(server)
