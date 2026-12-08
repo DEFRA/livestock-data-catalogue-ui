@@ -96,7 +96,6 @@ describe('The text kind', () => {
     expect(textField.canonical(field, { titleName: ' a\r\nb ' })).toBe('a\nb')
     expect(textField.canonical(field, {})).toBe('')
     expect(textField.describe(field, {})).toEqual({})
-    expect(textField.inputs(field)).toEqual(['titleName'])
     expect(textField.pointers(field)).toEqual(['/data/attributes/titleName'])
   })
 })
@@ -374,14 +373,11 @@ describe('The date kind (UI-PAGES.md section 1)', () => {
   })
 
   test('Should have 3 boxes named after the field, which the form accepts as text', () => {
-    expect(dateField.inputs(field)).toEqual([
+    expect(Object.keys(dateField.formRule(field))).toEqual([
       'creationDate-day',
       'creationDate-month',
       'creationDate-year'
     ])
-    expect(Object.keys(dateField.formRule(field))).toEqual(
-      dateField.inputs(field)
-    )
   })
 
   test('Should show the saved date in its boxes, and nothing when there is none', () => {
@@ -522,6 +518,13 @@ describe('The review frequency kind (UI-PAGES.md sections 1 and 5.5, MNT-AC-045,
     expect(check(frequencyField, field, { [field.id]: '' }).values).toEqual({
       [field.id]: null
     })
+    // A form with no such field, which a browser never sends, is no answer
+    expect(check(frequencyField, field, {}).values).toEqual({
+      [field.id]: null
+    })
+    expect(frequencyField.describe(field, { values: {} })).toEqual({
+      label: undefined
+    })
     expect(frequencyField.document(field, null)).toEqual({
       attributes: { reviewFrequencyMonthQuantity: null }
     })
@@ -586,6 +589,9 @@ describe('The keywords kind (UI-PAGES.md section 5.5, S14, REG-AC-046)', () => {
       keywords: ['a', 'b']
     })
     expect(messageOf('')).toBe('Enter at least one keyword')
+    expect(
+      check(keywordsField, field, {}).formErrors.fieldErrors.keywords.text
+    ).toBe('Enter at least one keyword')
     expect(messageOf(' \r\n ')).toBe('Enter at least one keyword')
     expect(messageOf('x'.repeat(maxKeywordLength + 1))).toBe(
       'Each keyword must be 200 characters or fewer'

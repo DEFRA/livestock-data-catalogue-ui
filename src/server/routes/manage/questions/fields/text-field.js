@@ -17,8 +17,6 @@ import {
 const lineBreaks = /\r\n?/g
 
 export const textField = {
-  inputs: (field) => [field.id],
-
   formRule: (field) => ({ [field.id]: formField }),
 
   values: (field, { data }) => ({

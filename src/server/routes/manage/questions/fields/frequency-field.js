@@ -37,8 +37,6 @@ export function monthsText(months) {
 }
 
 export const frequencyField = {
-  inputs: (field) => [field.id],
-
   formRule: (field) => ({ [field.id]: formField }),
 
   values: (field, { data }) => {

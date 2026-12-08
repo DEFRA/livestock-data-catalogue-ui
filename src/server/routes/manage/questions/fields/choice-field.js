@@ -123,8 +123,6 @@ function linkage(field, id) {
 }
 
 export const choiceField = {
-  inputs: (field) => [field.id],
-
   formRule: (field) => ({
     [field.id]: isMany(field)
       ? Joi.array()

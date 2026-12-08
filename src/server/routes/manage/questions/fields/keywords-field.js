@@ -74,8 +74,6 @@ function htmlOf(items) {
 }
 
 export const keywordsField = {
-  inputs: (field) => [field.id],
-
   formRule: (field) => ({ [field.id]: formField }),
 
   values: (field, { data, included }) => ({

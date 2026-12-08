@@ -8,8 +8,7 @@ import { textField } from './text-field.js'
  * The kinds of question a page can ask (UI-PAGES.md section 5.5), by the
  * `type` a question's field gives. Each has the same functions:
  *
- * - `inputs(field)`: the names of the form's fields
- * - `formRule(field)`: how the route checks those fields' shape
+ * - `formRule(field)`: how the route checks the shape of the form's fields
  * - `values(field, { data, included })`: the saved answer, as the form holds it
  * - `read(field, values)`: the answer from the form's fields, which `rule`
  *   checks

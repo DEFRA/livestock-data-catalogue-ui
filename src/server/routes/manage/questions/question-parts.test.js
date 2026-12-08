@@ -16,6 +16,7 @@ import {
   mustStayCompleteErrors
 } from './question-failures.js'
 import { noticeFor } from './question-notice.js'
+import { questionRoutes } from './question-routes.js'
 
 /**
  * The parts every question page is made of (UI-PAGES.md sections 1 and 5.5),
@@ -421,5 +422,38 @@ describe('#buildQuestionView', () => {
       { text: 'Register a person', href: '/admin/people/find' }
     )
     expect(build().afterFields).toEqual({ paragraphs: [], link: null })
+  })
+})
+
+describe('A save that fails in the UI itself, not in the API', () => {
+  const dataAsset = {
+    data: {
+      type: 'dataAssets',
+      id: 'DA11111',
+      attributes: { titleName: 'Example Animal Movements' },
+      relationships: {
+        publicationState: { data: { type: 'publicationStates', id: 'DRAFT' } }
+      },
+      meta: { permissions: { canManage: true } }
+    }
+  }
+
+  test("Should not hide a defect: an error that is not the API's is thrown, for the problem page and the log", async () => {
+    const [, save] = questionRoutes(titleQuestion)
+    const defect = new TypeError('a defect in the UI')
+    const request = {
+      params: { identifier: 'DA11111' },
+      payload: { revision: '3', titleName: 'Another' },
+      query: {},
+      app: { userCapabilities: {} },
+      catalogueApi: {
+        get: async () => ({ body: dataAsset, revision: 3 }),
+        patch: async () => {
+          throw defect
+        }
+      }
+    }
+
+    await expect(save.handler(request, {})).rejects.toBe(defect)
   })
 })

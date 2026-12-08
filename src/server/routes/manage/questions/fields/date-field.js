@@ -22,8 +22,6 @@ function boxesIn(field, values) {
 }
 
 export const dateField = {
-  inputs: (field) => dateParts.map((part) => boxName(field, part)),
-
   formRule: (field) =>
     Object.fromEntries(
       dateParts.map((part) => [boxName(field, part), formField])
