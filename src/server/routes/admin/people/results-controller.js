@@ -7,6 +7,7 @@ import { findAddress, registerAddress, resultsAddress } from './people-paths.js'
 import { readSearch, rememberChoice } from './registration-state.js'
 
 const resultsTitle = 'Choose the person'
+const noMatchesTitle = 'No matches'
 // The most the API returns from one search. At the limit there may be more
 export const maxDirectoryMatches = 25
 
@@ -34,7 +35,7 @@ function radiosFor(search, { fieldErrors }) {
  * The page to choose the person (UI-PAGES.md section 6.4), from the people the
  * search found: each with their name as the label and their email address as
  * the hint, so people with the same name can be told apart (S03). With nobody,
- * the page says so and links to search again.
+ * the page is "No matches": it says so and links to search again.
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @param {object} page
  * @param {NonNullable<ReturnType<typeof readSearch>>} page.search
@@ -43,7 +44,7 @@ function radiosFor(search, { fieldErrors }) {
 function showResults(h, { search, formErrors }) {
   const hasResults = search.results.length > 0
   const view = h.view('admin/people/results', {
-    pageTitle: resultsTitle,
+    pageTitle: hasResults ? resultsTitle : noMatchesTitle,
     hasErrors: formErrors !== null,
     errorSummary: formErrors?.errorSummary ?? [],
     searchText: search.searchText,

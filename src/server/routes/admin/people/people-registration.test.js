@@ -481,7 +481,11 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       const { response, $ } = await browser.get(resultsAddress)
 
       expect(response.statusCode).toBe(statusCodes.ok)
-      expect(normalise($('h1').text())).toBe('Choose the person')
+      expect($('title').text()).toContain(
+        'No matches – Livestock Data Catalogue'
+      )
+      expect($('h1')).toHaveLength(1)
+      expect(normalise($('h1').text())).toBe('No matches')
       expect(normalise($('main p').first().text())).toBe(
         'Nobody in Microsoft Entra ID matches Nobody Here.'
       )
