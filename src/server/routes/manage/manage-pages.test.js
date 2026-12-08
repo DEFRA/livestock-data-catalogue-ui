@@ -94,7 +94,7 @@ describe('The registry of manage pages and the table of sections', () => {
       .filter(({ isBuilt }) => isBuilt)
       .map(({ pullRequest }) => pullRequest)
 
-    expect(new Set(built)).toEqual(new Set(['U14', 'U15', 'U16']))
+    expect(new Set(built)).toEqual(new Set(['U14', 'U15', 'U16', 'U17']))
   })
 })
 
@@ -218,6 +218,9 @@ describe('#isPageBuilt, #linkToPage and #linksFor', () => {
     expect(linksFor('DA11111')('responsibility')).toBe(
       '/manage/data-assets/DA11111/responsibility'
     )
-    expect(linksFor('DA11111')('distributions')).toBeNull()
+    expect(linksFor('DA11111')('distributions')).toBe(
+      '/manage/data-assets/DA11111/distributions'
+    )
+    expect(linksFor('DA11111')('information-asset')).toBeNull()
   })
 })

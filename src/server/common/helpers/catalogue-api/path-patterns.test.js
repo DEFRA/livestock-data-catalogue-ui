@@ -7,6 +7,7 @@ import { errorKinds } from './errors.js'
 import {
   dataAssetIdentifierPattern,
   dataAssetIdentifierSchema,
+  dataAssetItemPath,
   dataAssetPath,
   recordPath,
   referenceCodePattern,
@@ -197,6 +198,30 @@ describe('#dataAssetPath', () => {
     await expect(client.get(dataAssetPath('DA11111'))).rejects.toMatchObject({
       kind: errorKinds.noAccessToken
     })
+  })
+})
+
+describe('#dataAssetItemPath', () => {
+  test('Should build the path of a record inside a data asset', () => {
+    expect(dataAssetItemPath('DA11111', 'distributions', fakeUuid)).toBe(
+      `/v1/data-assets/DA11111/distributions/${fakeUuid}`
+    )
+  })
+
+  test.each(attacks)('Should refuse the ID %j', (attack) => {
+    expect(
+      failureOf(() => dataAssetItemPath('DA11111', 'distributions', attack))
+        .code
+    ).toBe('CATALOGUE_API_INVALID_PATH')
+  })
+
+  test('Should refuse an identifier or a collection that is not a fixed name or pattern', () => {
+    expect(
+      failureOf(() => dataAssetItemPath('../x', 'distributions', fakeUuid)).code
+    ).toBe('CATALOGUE_API_INVALID_PATH')
+    expect(
+      failureOf(() => dataAssetItemPath('DA11111', '../x', fakeUuid)).code
+    ).toBe('CATALOGUE_API_INVALID_PATH')
   })
 })
 

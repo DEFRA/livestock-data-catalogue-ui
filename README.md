@@ -770,8 +770,11 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   node scripts/check-reflow.mjs
   ```
 
-  It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js` and
-  `src/server/routes/manage/reflow-pages.test.js`, which do nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
+  It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`,
+  `src/server/routes/manage/reflow-pages.test.js`, `src/server/routes/home/reflow-pages.test.js`,
+  `src/server/routes/data-assets/reflow-pages.test.js` and `src/server/routes/cookies/reflow-pages.test.js`, which do
+  nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the
+  frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
   Result on 8 December 2026: `organisations.html`, `delivery-groups.html`, `delivery-group.html`,
   `delivery-group-form.html`, `people.html`, `reference-lists.html`, `reference-list.html`,
   `reference-code-list.html`, `reference-value-form.html`, `your-data-assets.html`, `create-a-data-asset.html`,
@@ -799,7 +802,24 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   `content 320 px` (fits), so the table keeps `app-break-anywhere`, and so does a radio's hint. The cookies page (its
   table of 3 columns, `cookies.html`, added to the check) measured `content 332 px` with its name cells breaking with
   `govuk-!-text-break-word` only: too wide; with `app-break-anywhere` on every cell it measures `content 320 px`.
-  The home page's 2 tables (domains and organisations) were not measured in this change.
+  Measured on 8 December 2026 for U17 (the home and search pages, which no earlier pull request had measured, and the
+  pages about distributions; the data is in `src/server/routes/home/reflow-pages.test.js`,
+  `src/server/routes/data-assets/reflow-pages.test.js` and the manage reflow test): the pages with names that break at a
+  hyphen or a space (`home.html`, `search.html`, `search-filtered.html`) measured `content 320 px`: fits. With a name that
+  is one word of 70 letters with no break, `home-unbroken.html` measured `content 834 px` (the browse and recently
+  updated tables) and `search-unbroken.html` and `search-unbroken-filtered.html` `content 755 px` (a result's heading, the
+  filters' labels, the selected filters and the details), and the pages with errors that hold an example address
+  (`distributions-addresses-error.html`, `content 415 px`, and `distributions-add-data-service-error.html`, `content 362
+px`): too wide. With `govuk-!-text-break-word` on the search result, the filter labels, the selected filters and every
+  error summary and message they measured `content 320 px`, but the home tables still measured `content 834 px`, so their
+  first cells have `app-break-anywhere` (`content 320 px`). The pages about distributions (`distributions-summary.html`,
+  `distributions-add.html`, `distributions-name.html`, `distributions-type.html`, `distributions-access-method.html`,
+  `distributions-format.html`, `distributions-authentication.html`, `distributions-licence.html`,
+  `distributions-addresses.html`, `distributions-data-service.html`, `distributions-add-data-service.html`,
+  `distributions-version-and-size.html`, `distributions-remove.html`, and the pages with errors
+  `distributions-addresses-error.html`, `distributions-add-data-service-error.html`,
+  `distributions-version-and-size-error.html` and `distributions-remove-error.html`), with long names, addresses of 70
+  characters with no break and a published data asset's warning, all measured `content 320 px`: fits.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at
@@ -839,8 +859,10 @@ to say: a page that reads a data asset checks `meta.permissions.canManage` and s
 | Questions            | `/manage/data-assets/{identifier}/{section}/{question}` | U15       | The 19 pages that ask what describes a data asset (`about/title` to `review/frequency`), each saved by `PATCH` with the revision check                                                     |
 | Who is responsible   | `/manage/data-assets/{identifier}/responsibility`       | U16       | The delivery group, a card each for the data owner, data stewards and data custodians, and the assignments that ended or were withdrawn; the actions for a catalogue administrator (below) |
 | Responsibility pages | `/manage/data-assets/{identifier}/responsibility/…`     | U16       | The delivery group question, add a data owner, data steward or data custodian, change the data owner, and end or withdraw an assignment or custodian (below)                               |
+| Distributions        | `/manage/data-assets/{identifier}/distributions`        | U17       | A card for each distribution, with Change on each row and Remove on the card, a yellow "Incomplete" tag, and "Add a distribution" (not on a deprecated data asset, UQ13) (below)           |
+| Distribution pages   | `/manage/data-assets/{identifier}/distributions/…`      | U17       | Add a distribution, and its name, type, access method, format, authentication, licence, addresses, data service (and adding one), version and size, and removing it (below)                |
 
-Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U17 to U21) add to it:
+Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U18 to U21) add to it:
 
 - `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
   only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
@@ -884,6 +906,13 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   (`responsibility-items.js`), and the summary (`responsibility-records.js`, `responsibility-cards.js`,
   `responsibility-view.js` and `summary.njk`). [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
   says what U16 added to the question pages.
+- `distributions/`: the pages about distributions (U17, below), built on the question pages. `distribution-page.js` makes
+  a page about one distribution from a slug (its address, its caption, its saved answers and its `PATCH`);
+  `name-and-choice-questions.js` and `detail-questions.js` have the definitions, listed by `distribution-questions.js`;
+  `distribution-steps.js` says which page comes before and after each while adding; `distribution-items.js` finds the
+  distribution an address names; `distribution-words.js` has the codes, the limit and the addresses; and the summary is
+  `distribution-cards.js`, `distribution-view.js` and `summary.njk`.
+  [ADR 0010](docs/adr/0010-a-question-page-can-be-a-step-of-several.md) says what U17 added to the question pages.
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
   a warning. A test compares them with the `x-material` members in the pinned contract.
 - `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier), `assignRolesOptions` and
@@ -1069,6 +1098,79 @@ A person's name and email address in a radio's hint can be one word with nowhere
 (the creator question had the same fault, hidden because the test's long word had hyphens). The hint has the class
 `app-break-anywhere` (`components/_break-anywhere.scss`), and the table's cells have it too, so the pages fit (see the
 reflow check above).
+
+**Distributions (U17, UI-PAGES.md section 5.7).** The summary at `…/distributions` reads the data asset with
+`include=distributions,distributions.dataService`, the names in the reference lists, and the publication checks. A
+`govukSummaryList` card for each distribution, in the API's order, is titled with its name, with a yellow "Incomplete"
+`govukTag` when a publication check is outstanding for it (its `meta.member` is `distributions/<id>/…`, UD20). A row for
+each answer (name, description, type, access method, format with its media type, authentication, licence with its
+version, access and download address, the broker address and topic **only for an event stream**, data service, version
+and size in bytes) has a "Change" link to its question and "Not provided" for an optional answer left out; a required
+answer not given yet is a link to its question in the value column, with no Change link (UI-PAGES.md section 5.4).
+**Deviation from the plan:** the plan says "Change" and "Remove" card actions; the card has "Remove" and each row has its
+own Change link, as the prototype did (the card's "Change" would have to be one of 5 pages). The summary card adds its
+title in brackets to every link's hidden text, so a row's hidden text is the answer ("Change type (Example Movements
+API)") and the card's is "Remove distribution (Example Movements API)". An address is a link only when it is `https`
+(UD19); an `http` address and every broker address are shown as text. "Add a distribution" is a button for anyone who
+may change the data asset, **not on a deprecated data asset** (UQ13: "You cannot add a distribution to a deprecated data
+asset."), and a deprecated data asset with only 1 distribution has no Remove, with "…or remove its only distribution."
+A retired data asset has no Change, Remove or Add. A published data asset warns (every change is material, UD15). With
+none: "There are no distributions for this data asset. You need at least 1 to publish it." (a retired one leaves the
+second sentence out).
+
+**Adding takes several pages.** `distributions/add` asks for the name and an optional description and saves them with
+`POST …/distributions` (a blank description is left out, because the API takes `null` only to change a record). Then each
+page updates the distribution with `PATCH …/distributions/{distributionId}` and goes on to the next: `type`,
+`access-method`, `format`, `authentication`, `licence`, `addresses`, `data-service`, `version-and-size`, and back to the
+distributions. While adding, each page's **back link goes to the page before** (the name page's goes to the
+distributions). The steps are kept in `?adding=yes` and a hidden `adding` field, accepted only on a page that is a step
+(`distribution-steps.js`, [ADR 0010](docs/adr/0010-a-question-page-can-be-a-step-of-several.md)); a user who comes from
+"Check before you publish" (`?return=publish`) is kept there through all of them and goes back at the end. A user who
+changes one answer from the summary goes back to the summary. Each page is about the distribution its address names by
+its ID (a UUID, checked before anything else): it is "Page not found", on GET and POST, when that distribution isn't in
+this data asset.
+
+- **Type, access method, format, authentication and licence** are radios from the reference lists (the question is the
+  heading). A format has its media type as the hint, a licence its version, and "Not applicable" the hint "Use this only
+  where normal licensing does not apply"; "None" for authentication is after an "or" divider. Only the one relationship is
+  sent. **Broker and topic are only for an event stream, and are cleared when the type stops being one:** the API does
+  that (REG-BR-019), so the type page sends only the type, and the addresses page asks for them only when the saved type
+  is an event stream, so after the type changes they are gone.
+- **Addresses** (`address-field.js`): access and download address, not spell-checked, `https` or `http`; the broker
+  address also `amqps`, `amqp`, `mqtts`, `mqtt` or `kafka`. The UI's rules are the API's own (a test compares the broker
+  pattern with the contract's), so the UI never refuses what the API accepts. A broker reference with `amqps` is saved and
+  shown as text. A blank address removes the old one (`null`).
+- **Data service** (`data-service`): radios of every data service (100 to a page, following `links.next`, UD24) with its
+  endpoint address as the hint, then "or", "None" (removes it) and "Add a new data service", which saves nothing and
+  leads to `add-data-service`. That page adds the data service with `POST /v1/data-services` (it has no revision: it is in
+  a list of its own) and then links the distribution to it with `PATCH` and the revision the page was opened at. **If the
+  second call is refused (for example 412) the data service stays in the shared list**, as a keyword does, and is offered
+  next time.
+- **Version and size** (`bytes-field.js`): the size is a whole number of bytes, and spaces, commas and a typed "bytes"
+  are ignored ("2,500 000 bytes" is 2500000); a negative one is "Size cannot be negative", and one over 9,007,199,254,740,991
+  (the largest whole number a JSON number holds) gets "Size must be 9,007,199,254,740,991 bytes or fewer" without being
+  sent. The label says "Size in bytes (optional)", because screen readers don't read the suffix.
+- **Remove** asks "Are you sure you want to remove [name]?" with inline Yes and No and a button that names the action,
+  "Remove distribution". "No" sends nothing. "Yes" sends `DELETE …/distributions/{distributionId}` with the revision (200,
+  with `meta.returnedToDraft`, not 204). A deprecated data asset that would lose its only distribution
+  (`DEPRECATED_MUST_STAY_COMPLETE`) gets the page "You cannot remove [name]", and `DEPRECATED_CANNOT_ADD_DISTRIBUTION`
+  "You cannot add a distribution to [title]", each a page that explains the refusal (UI-PAGES.md section 5.18), not an
+  error on the form. Other codes are as on every question page: `DISTRIBUTION_NAME_IN_USE` and `LIST_FULL` ("A data asset
+  can have up to 50 distributions", the contract's limit) on the name, `UNKNOWN_CODE` and `UNKNOWN_DATA_SERVICE` on the
+  question, `INVALID_URI`, `TOO_LONG` and `NEGATIVE_BYTE_SIZE` on their fields, 412 as above.
+- **Logging.** A save is logged with `logRecordSaved` (`distribution-added`, `distribution-changed`,
+  `distribution-removed` or `data-service-added`) with identifiers only: the distribution's type and ID and the data
+  asset's identifier, never a name or an address. After a removal, or any save that sends a published data asset back to
+  Draft, the summary shows the "draft again" banner once.
+
+**Long words at 320 px.** The home page's 2 browse tables, its table of recently updated data assets and the search page
+were measured at 320 px with a name that is one long word (an earlier pull request had not). With names that break at a
+hyphen or a space they fit. With a word of 70 letters and no break they did not (home 834 px, search 755 px, and a form's
+error summary and message that hold an example address, 415 px). Fixed with GOV.UK means first:
+`govuk-!-text-break-word` on a search result's heading, description and details, on each filter's label (a GOV.UK
+`label.classes`), on a selected filter and on every error summary and error message of the forms. **A table is the
+exception:** the utility doesn't narrow a table's column (the home table was still 834 px), so the first cell of each of
+the home page's tables has the service's own `app-break-anywhere`, as the lists on the manage pages do.
 
 **The CSRF token check on restricted pages.** A user who may not use a restricted page (an administration page, or a
 manage page) sees "Page not found" for a post with no CSRF token too, not a 403 that would say the page exists. It fails

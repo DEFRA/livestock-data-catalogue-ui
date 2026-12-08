@@ -104,9 +104,24 @@ export const managePages = [
     'responsibility/custodians/{custodianId}/end',
     'responsibility/custodians/{custodianId}/withdraw'
   ),
-  // Distributions, the information asset and related resources (sections 5.7
-  // to 5.9)
-  ...page('U17', false, 'distributions/add'),
+  // Distributions (section 5.7). The summary is in the table of sections
+  ...page(
+    'U17',
+    true,
+    'distributions/add',
+    'distributions/{distributionId}/name',
+    'distributions/{distributionId}/type',
+    'distributions/{distributionId}/access-method',
+    'distributions/{distributionId}/format',
+    'distributions/{distributionId}/authentication',
+    'distributions/{distributionId}/licence',
+    'distributions/{distributionId}/addresses',
+    'distributions/{distributionId}/data-service',
+    'distributions/{distributionId}/add-data-service',
+    'distributions/{distributionId}/version-and-size',
+    'distributions/{distributionId}/remove'
+  ),
+  // The information asset and related resources (sections 5.8 and 5.9)
   ...page('U18', false, 'information-asset/choose', 'related-resources/add'),
   // Check and publish (sections 5.10 and 5.11)
   ...page('U19', false, 'publish', 'published'),

@@ -1,0 +1,92 @@
+{#
+  The summary of a data asset's distributions (UI-PAGES.md section 5.7): a
+  summary card for each distribution, titled with its name and a yellow
+  "Incomplete" tag when something is missing, with a Change link on each row and
+  "Remove" on the card, each with hidden text that names the distribution, so no
+  2 links have the same purpose (WCAG 2.4.4). A required answer not given yet is
+  a link to its question. Every value is autoescaped.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "govuk/components/summary-list/macro.njk" import govukSummaryList %}
+{% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
+{% from "partials/success-message.njk" import appDraftAgainMessage, appSuccessMessage %}
+{% from "partials/summary-value.njk" import appSummaryValue %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      {{ appSuccessMessage(message) }}
+      {{ appDraftAgainMessage(draftAgain) }}
+
+      <span class="govuk-caption-l">{{ caption }}</span>
+      <h1 class="govuk-heading-l">{{ heading }}</h1>
+
+      {% if warning %}
+        {{ govukWarningText({
+          text: warning,
+          iconFallbackText: "Warning"
+        }) }}
+      {% endif %}
+
+      {% if inset %}
+        {{ govukInsetText({ text: inset }) }}
+      {% endif %}
+
+      {% if emptyText %}
+        <p class="govuk-body">{{ emptyText }}</p>
+      {% endif %}
+
+      {% for card in cards %}
+        {% set cardRows = [] %}
+        {% for row in card.rows %}
+          {% set cardRows = cardRows.concat([{
+            key: { text: row.key },
+            value: { html: appSummaryValue(row) },
+            actions: {
+              items: [{
+                href: row.changeHref,
+                text: "Change",
+                visuallyHiddenText: row.hiddenText
+              }]
+            } if row.changeHref else undefined
+          }]) %}
+        {% endfor %}
+        {#- The title has no space around it, because the summary card puts it in
+            brackets in each link's hidden text #}
+        {%- set cardTitle -%}
+          {{- card.title -}}
+          {%- if card.isIncomplete %} <strong class="govuk-tag govuk-tag--yellow">Incomplete</strong>{% endif -%}
+        {%- endset -%}
+
+        {{ govukSummaryList({
+          card: {
+            title: { html: cardTitle },
+            actions: { items: card.actions } if card.actions | length else undefined
+          },
+          rows: cardRows
+        }) }}
+      {% endfor %}
+
+      {% if addHref %}
+        {{ govukButton({
+          text: "Add a distribution",
+          href: addHref
+        }) }}
+      {% endif %}
+
+      <p class="govuk-body"><a class="govuk-link" href="{{ returnHref }}">{{ returnText }}</a></p>
+    </div>
+  </div>
+{% endblock %}

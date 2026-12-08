@@ -74,7 +74,7 @@ export function sectionController(section) {
       const [{ body }, names, extra] = await Promise.all([
         readDataAsset(request, spec, identifier),
         loadNames(request.catalogueApi, spec.listNames),
-        spec.loadMore?.(request.catalogueApi)
+        spec.loadMore?.(request.catalogueApi, identifier)
       ])
       assertCanManage(request, body)
 

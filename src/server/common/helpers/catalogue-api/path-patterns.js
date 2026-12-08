@@ -75,6 +75,22 @@ export function dataAssetPath(identifier, ...segments) {
 }
 
 /**
+ * The path of a record inside a data asset that is addressed by its ID, such as
+ * one of its distributions.
+ * @param {string} identifier - a data asset identifier
+ * @param {string} collection - a fixed collection name the code writes, such as
+ * 'distributions'
+ * @param {string} id - the record's UUID, from a validated address
+ * @returns {string} for example
+ * /v1/data-assets/DA11111/distributions/00000000-0000-4000-8000-000000000601
+ */
+export function dataAssetItemPath(identifier, collection, id) {
+  return [dataAssetPath(identifier, collection), checked(id, uuidPattern)].join(
+    '/'
+  )
+}
+
+/**
  * The path of a record in a collection, such as an organisation, a person or a
  * delivery group, or of a part of it.
  * @param {string} collection - a fixed collection name the code writes, such

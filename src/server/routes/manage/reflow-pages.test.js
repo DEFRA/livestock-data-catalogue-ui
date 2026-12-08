@@ -32,6 +32,16 @@ import {
   writeReflowPage
 } from '#/test-helpers/reflow.js'
 import {
+  bareDistribution,
+  dataService,
+  distribution,
+  distributionsAddress,
+  distributionsDocument,
+  ids as distributionIds,
+  relationshipsOf,
+  stubDistributionApi
+} from '#/test-helpers/distributions.js'
+import {
   people,
   records,
   responsibilityDocument,
@@ -178,6 +188,114 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
     }
 
     expect(builtStylesheet()).toBeDefined()
+  })
+
+  test('Should write the pages about distributions', async () => {
+    // Long names, descriptions and addresses in every place they can be shown
+    // (the cards, the radios and the boxes), with words that have no hyphen to
+    // break at: a name, an address and a broker address are each one word
+    const unbroken = 'x'.repeat(unbrokenLength)
+    const longName = `${longTitle} ${longWord}`
+    const document = distributionsDocument({
+      state: 'PUBLISHED',
+      distributions: [
+        distribution({
+          id: distributionIds.api,
+          attributes: {
+            name: longName,
+            description: `${longWord} ${longWord}`,
+            accessReference: `https://${unbroken}.example.gov.uk/${unbroken}`,
+            downloadReference: `https://${unbroken}.example.gov.uk/${unbroken}.csv`,
+            versionNumber: unbroken,
+            byteSizeQuantity: 2500000
+          },
+          relationships: relationshipsOf({ service: distributionIds.service })
+        }),
+        distribution({
+          id: distributionIds.stream,
+          attributes: {
+            name: longName,
+            brokerReference: `amqps://${unbroken}.example.gov.uk:5671`,
+            topicName: unbroken
+          },
+          relationships: relationshipsOf({ type: 'EVENT_STREAM' })
+        }),
+        bareDistribution()
+      ]
+    })
+    document.data.attributes.titleName = longName
+    stubDistributionApi({
+      document,
+      checks: [
+        [
+          'DISTRIBUTION_LICENCE_REQUIRED',
+          `distributions/${distributionIds.bare}/licence`
+        ]
+      ],
+      services: [
+        dataService({
+          id: distributionIds.service,
+          title: longName,
+          endpoint: `https://${unbroken}.example.gov.uk/${unbroken}`
+        })
+      ]
+    })
+    const browser = createBrowser(server)
+    mkdirSync(reflowOutDir, { recursive: true })
+    const stream = `${distributionsAddress}/${distributionIds.stream}`
+    const api = `${distributionsAddress}/${distributionIds.api}`
+
+    for (const [file, url] of [
+      ['distributions-summary.html', distributionsAddress],
+      ['distributions-add.html', `${distributionsAddress}/add`],
+      ['distributions-name.html', `${api}/name`],
+      ['distributions-type.html', `${api}/type`],
+      ['distributions-access-method.html', `${api}/access-method`],
+      ['distributions-format.html', `${api}/format`],
+      ['distributions-authentication.html', `${api}/authentication`],
+      ['distributions-licence.html', `${api}/licence`],
+      ['distributions-addresses.html', `${stream}/addresses`],
+      ['distributions-data-service.html', `${api}/data-service`],
+      ['distributions-add-data-service.html', `${api}/add-data-service`],
+      ['distributions-version-and-size.html', `${api}/version-and-size`],
+      ['distributions-remove.html', `${api}/remove`]
+    ]) {
+      const { response } = await browser.get(url)
+      expect(response.statusCode, url).toBe(statusCodes.ok)
+      writeReflowPage(file, response)
+    }
+
+    // The pages with errors, with what was typed kept in the boxes
+    for (const [file, path, fields] of [
+      [
+        'distributions-addresses-error.html',
+        `${stream}/addresses`,
+        {
+          accessReference: `ftp://${unbroken}`,
+          downloadReference: unbroken,
+          brokerReference: `ws://${unbroken}`,
+          topicName: ''
+        }
+      ],
+      [
+        'distributions-add-data-service-error.html',
+        `${api}/add-data-service`,
+        { titleName: '', endpointReference: unbroken }
+      ],
+      [
+        'distributions-version-and-size-error.html',
+        `${api}/version-and-size`,
+        { versionNumber: '', byteSizeQuantity: unbroken }
+      ],
+      ['distributions-remove-error.html', `${api}/remove`, {}]
+    ]) {
+      const { response } = await browser.submit(path, path, {
+        revision: '3',
+        ...fields
+      })
+      expect(response.statusCode, file).toBe(statusCodes.badRequest)
+      writeReflowPage(file, response)
+    }
   })
 
   test('Should write the pages about who is responsible', async () => {

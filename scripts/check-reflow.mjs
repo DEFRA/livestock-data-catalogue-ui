@@ -1,6 +1,7 @@
 /**
  * A manual check, not part of `npm test` (jsdom has no layout): renders the
- * administration lists with the built stylesheet and measures them in a
+ * administration lists, the manage pages, the home and search pages and the
+ * cookies page with the built stylesheet and measures them in a
  * headless Chromium browser at a 320 px wide viewport, as WCAG 1.4.10 (reflow)
  * asks. A page fails if it is wider than the viewport, which would make it
  * scroll sideways.
@@ -60,6 +61,29 @@ const pages = [
   'responsibility-add-owner-error.html',
   'responsibility-change-owner-error.html',
   'responsibility-withdraw-error.html',
+  'distributions-summary.html',
+  'distributions-add.html',
+  'distributions-name.html',
+  'distributions-type.html',
+  'distributions-access-method.html',
+  'distributions-format.html',
+  'distributions-authentication.html',
+  'distributions-licence.html',
+  'distributions-addresses.html',
+  'distributions-data-service.html',
+  'distributions-add-data-service.html',
+  'distributions-version-and-size.html',
+  'distributions-remove.html',
+  'distributions-addresses-error.html',
+  'distributions-add-data-service-error.html',
+  'distributions-version-and-size-error.html',
+  'distributions-remove-error.html',
+  'home.html',
+  'home-unbroken.html',
+  'search.html',
+  'search-filtered.html',
+  'search-unbroken.html',
+  'search-unbroken-filtered.html',
   'cookies.html'
 ]
 const browsers = [
@@ -97,6 +121,8 @@ execFileSync(
     'run',
     'src/server/routes/admin/reflow-pages.test.js',
     'src/server/routes/manage/reflow-pages.test.js',
+    'src/server/routes/home/reflow-pages.test.js',
+    'src/server/routes/data-assets/reflow-pages.test.js',
     'src/server/routes/cookies/reflow-pages.test.js'
   ],
   {
