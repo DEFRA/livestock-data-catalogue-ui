@@ -54,7 +54,9 @@
 
       <h2 class="govuk-heading-m">How long we keep your information</h2>
 
-      <p class="govuk-body">We keep your sign-in details for up to {{ sessionKeptFor }} after you last use the service, and delete them when you sign out.</p>
+      <p class="govuk-body">We keep your sign-in details for up to {{ sessionKeptFor }} after you last use the service, and for {{ absoluteTime }} at most after you sign in, however much you use it. We delete them when you sign out.</p>
+
+      <p class="govuk-body">While you sign in, we keep the address of the page you asked for for {{ signInStateTime }}, so we can return you to it.</p>
 
       <h2 class="govuk-heading-m">Your rights and how to complain</h2>
 

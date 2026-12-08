@@ -7,12 +7,25 @@ import { authPaths } from '#/server/common/constants/auth-paths.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { entraDiscoveryUri } from '#/server/common/helpers/auth/entra.js'
 import { safeReturnPath } from '#/server/common/helpers/auth/return-path.js'
+import { formatDuration } from '#/server/common/helpers/format-duration.js'
+import {
+  keepReturnPath,
+  takeReturnPath
+} from '#/server/common/helpers/auth/sign-in-state.js'
 import { signOutRedirectUrl } from '#/server/common/helpers/auth/sign-out-redirect.js'
-import { createUserSession } from '#/server/common/helpers/auth/user-session.js'
+import {
+  createUserSession,
+  dropUserSession
+} from '#/server/common/helpers/auth/user-session.js'
+import {
+  absoluteTimeLeftMs,
+  sessionCacheTtlMs
+} from '#/server/common/helpers/auth/session-limits.js'
 
 const authConfig = config.get('auth')
-const returnPathKey = 'authReturnPath'
 const maxReturnPathLength = 2000
+// The sign-out form has only the CSRF token
+const maxSignOutBytes = 1024
 
 // Entra ID sends back a few short parameters: code, state and session_state,
 // or error details. Allow only that shape, so nothing large or nested reaches
@@ -36,9 +49,11 @@ async function completeSignIn(request, h) {
   }
 
   const sessionId = randomUUID()
+  const userSession = createUserSession(credentials)
   await request.server.userSessionCache.set(
     sessionId,
-    createUserSession(credentials)
+    userSession,
+    sessionCacheTtlMs(absoluteTimeLeftMs(userSession.signedInAt))
   )
   request.sessionCookie.set({ sessionId })
   request.logger.info('User signed in')
@@ -48,18 +63,6 @@ async function completeSignIn(request, h) {
   // session store (yar) holding the return path can't be read here. A 303
   // turns it into a GET navigation to this service, which does carry them.
   return h.redirect(authPaths.signedIn).code(statusCodes.seeOther)
-}
-
-async function dropUserSession(request, sessionId) {
-  try {
-    await request.server.userSessionCache.drop(sessionId)
-  } catch (error) {
-    // The cookie is already cleared, so the browser no longer uses this
-    // session; the server copy expires on its own after its TTL
-    request.logger.error(
-      `Could not delete an ended server session: ${error.message}`
-    )
-  }
 }
 
 export const signInController = {
@@ -82,7 +85,7 @@ export const signInController = {
     // A cookie for a session that no longer works has already been cleared by
     // the session strategy (clearInvalid); any server copy has been dropped
     // by validation or expires after its TTL
-    request.yar.set(returnPathKey, returnPath)
+    await keepReturnPath(request, returnPath)
     return request.login(h)
   }
 }
@@ -121,8 +124,8 @@ export const callbackFormPostController = {
 
 export const signedInController = {
   // Needs sign-in (the server default): the session cookie set by the callback
-  handler(request, h) {
-    const returnPath = safeReturnPath(request.yar.get(returnPathKey))
+  async handler(request, h) {
+    const returnPath = safeReturnPath(await takeReturnPath(request))
 
     // Start a new session store after sign in, so a session ID set before it
     // (for example by an attacker) can't be carried into the signed-in session
@@ -132,11 +135,37 @@ export const signedInController = {
   }
 }
 
-export const signOutController = {
-  // 'try', not false: reads the signed-in session so it can be ended, and
-  // never sends someone to sign in just so they can sign out
+// Signing out changes state, so it is a POST with a CSRF token (the crumb plugin
+// checks it) and a GET only shows the page that has the button. Another site
+// can't sign a user out with a link or an image.
+export const signOutPageController = {
+  // 'try', not false: someone whose session has already ended can still open
+  // the page and sign out of Entra ID, and nobody is sent to sign in just so
+  // they can sign out
   options: {
     auth: { mode: 'try' }
+  },
+  handler(_request, h) {
+    return h.view('auth/sign-out', {
+      pageTitle: 'Sign out',
+      signOutPath: authPaths.signOut
+    })
+  }
+}
+
+export const signOutController = {
+  options: {
+    auth: { mode: 'try' },
+    payload: {
+      parse: true,
+      allow: 'application/x-www-form-urlencoded',
+      maxBytes: maxSignOutBytes
+    },
+    validate: {
+      // The crumb plugin removes the CSRF token once it has checked it, so
+      // the form has no other field
+      payload: Joi.object({})
+    }
   },
   async handler(request, h) {
     const sessionId = request.auth.artifacts?.sessionId
@@ -159,7 +188,8 @@ export const signOutController = {
       loginHint,
       logger: request.logger
     })
-    return h.redirect(redirectUrl)
+    // A 303 turns this POST into a GET of Entra ID's sign-out page
+    return h.redirect(redirectUrl).code(statusCodes.seeOther)
   }
 }
 
@@ -171,6 +201,22 @@ export const signedOutController = {
     return h.view('auth/signed-out', {
       pageTitle: 'You have signed out',
       signInPath: authPaths.signIn
+    })
+  }
+}
+
+// Where a user lands when their session has ended without them signing out,
+// because they were idle for too long or reached the absolute limit
+export const timedOutController = {
+  options: {
+    auth: false
+  },
+  handler(_request, h) {
+    return h.view('auth/timed-out', {
+      pageTitle: 'For your security, we signed you out',
+      signInPath: authPaths.signIn,
+      idleTime: formatDuration(config.get('session.cookie.ttl')),
+      absoluteTime: formatDuration(config.get('session.absoluteTtl'))
     })
   }
 }

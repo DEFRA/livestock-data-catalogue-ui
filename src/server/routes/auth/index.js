@@ -5,7 +5,9 @@ import {
   signedInController,
   signedOutController,
   signInController,
-  signOutController
+  signOutController,
+  signOutPageController,
+  timedOutController
 } from './controller.js'
 
 /**
@@ -40,12 +42,22 @@ export const auth = {
         {
           method: 'GET',
           path: authPaths.signOut,
+          ...signOutPageController
+        },
+        {
+          method: 'POST',
+          path: authPaths.signOut,
           ...signOutController
         },
         {
           method: 'GET',
           path: authPaths.signedOut,
           ...signedOutController
+        },
+        {
+          method: 'GET',
+          path: authPaths.timedOut,
+          ...timedOutController
         }
       ])
     }

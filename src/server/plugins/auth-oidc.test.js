@@ -48,11 +48,12 @@ describe('#authOidc', () => {
     })
   })
 
-  test('protects the sign-in state cookie', () => {
+  test('protects the sign-in state cookie, and keeps it for 10 minutes', () => {
     expect(authOidc.options.cookieOptions).toMatchObject({
       isHttpOnly: true,
       isSecure: false,
-      isSameSite: 'Lax'
+      isSameSite: 'Lax',
+      ttl: 10 * 60 * 1000
     })
   })
 

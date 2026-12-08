@@ -1,13 +1,20 @@
 import { authPaths } from '#/server/common/constants/auth-paths.js'
+import { errorCode } from './error-code.js'
 
 const discoveryTimeoutMs = 5000
+
+// Fixed codes for the failures this file finds itself, so a log line never
+// holds anything Entra ID sent back
+function discoveryError(code) {
+  return Object.assign(new Error(code), { code })
+}
 
 async function fetchEndSessionEndpoint(discoveryUri) {
   const response = await fetch(discoveryUri, {
     signal: AbortSignal.timeout(discoveryTimeoutMs)
   })
   if (!response.ok) {
-    throw new Error(`discovery request failed with status ${response.status}`)
+    throw discoveryError('discovery_failed')
   }
 
   const { end_session_endpoint: endSessionEndpoint } = await response.json()
@@ -15,7 +22,7 @@ async function fetchEndSessionEndpoint(discoveryUri) {
 
   // Only ever send users to Entra ID's own sign-out page
   if (endSessionUrl?.origin !== new URL(discoveryUri).origin) {
-    throw new Error('discovery returned no sign-out address on the same site')
+    throw discoveryError('no_sign_out_address')
   }
   return endSessionUrl
 }
@@ -49,7 +56,7 @@ export async function signOutRedirectUrl({
     return endSessionUrl.href
   } catch (error) {
     logger.warn(
-      `Could not reach Entra ID to sign the user out there, so they were signed out of this service only: ${error.message}`
+      `Could not reach Entra ID to sign the user out there, so they were signed out of this service only (code: ${errorCode(error)})`
     )
     return authPaths.signedOut
   }

@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { config } from '#/config/config.js'
 import { createServer } from '#/server/server.js'
+import { authOidc } from './auth-oidc.js'
 
 // The script GOV.UK Frontend's template runs inline, before the page loads,
 // to add the "js-enabled" class. The policy allows it by its hash.
@@ -57,10 +58,10 @@ describe('#contentSecurityPolicy', () => {
 
     expect(policy.split(';')).toEqual([
       "base-uri 'self'",
-      "connect-src 'self' wss data:",
+      "connect-src 'self'",
       "default-src 'self'",
       "font-src 'self' data:",
-      "form-action 'self'",
+      "form-action 'self' https://login.microsoftonline.com",
       "frame-ancestors 'none'",
       "img-src 'self' data:",
       "manifest-src 'self'",
@@ -70,6 +71,28 @@ describe('#contentSecurityPolicy', () => {
       "style-src 'self' 'nonce-RANDOM'",
       "worker-src 'self'"
     ])
+  })
+
+  test('Should only let the page connect back to the service: no wss and no data: connections', async () => {
+    const resp = await server.inject({ method: 'GET', url: '/' })
+    const connectSources = resp.headers['content-security-policy']
+      .split(';')
+      .find((directive) => directive.startsWith('connect-src'))
+
+    expect(connectSources).toBe("connect-src 'self'")
+    expect(connectSources).not.toMatch(/wss|data:|\*/)
+  })
+
+  test('Should let a form send the user on to Entra ID only, because the sign-out form is answered with a redirect to its sign-out page', async () => {
+    const resp = await server.inject({ method: 'GET', url: '/' })
+    const formAction = resp.headers['content-security-policy']
+      .split(';')
+      .find((directive) => directive.startsWith('form-action'))
+    const entraOrigin = new URL(authOidc.options.oidc.discoveryUri).origin
+
+    expect(entraOrigin).toBe('https://login.microsoftonline.com')
+    expect(formAction).toBe(`form-action 'self' ${entraOrigin}`)
+    expect(formAction).not.toMatch(/\*|https:(\s|$)|http:/)
   })
 
   test('Should only let a page set its base address to the service itself', async () => {

@@ -5,7 +5,8 @@ import Scooter from '@hapi/scooter'
 import { router } from './plugins/router.js'
 import { config } from '#/config/config.js'
 import { pulse } from './plugins/pulse.js'
-import { catchAll } from './common/helpers/errors.js'
+import { errorPages } from './plugins/error-pages.js'
+import { securityHeaders } from './plugins/security-headers.js'
 import { nunjucksConfig } from '#/config/nunjucks/nunjucks.js'
 import { requestTracing } from './plugins/request-tracing.js'
 import { requestLogger } from './plugins/request-logger.js'
@@ -38,9 +39,10 @@ export async function createServer() {
           includeSubDomains: true,
           preload: false
         },
-        xss: 'enabled',
+        xss: false,
         noSniff: true,
-        xframe: true
+        xframe: true,
+        referrer: 'no-referrer'
       }
     },
     router: {
@@ -72,9 +74,10 @@ export async function createServer() {
     router // Register all the controllers/routes defined in src/server/router.js
   ])
 
-  server.ext('onPreResponse', catchAll)
-  // After catchAll, so error pages get no-store too
+  // Error pages, before cache-control so error pages get no-store too
+  await server.register(errorPages)
   await server.register(cacheControl)
+  await server.register(securityHeaders)
 
   return server
 }

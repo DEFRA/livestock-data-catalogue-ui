@@ -15,22 +15,24 @@ const textBreak = 'govuk-!-text-break-word'
  */
 function buildCookieRows() {
   const sessionTime = formatDuration(config.get('session.cookie.ttl'))
+  const absoluteTime = formatDuration(config.get('session.absoluteTtl'))
+  const signInStateTime = formatDuration(config.get('auth.stateTtl'))
 
   return [
     [
       config.get('auth.sessionCookieName'),
       'Keeps you signed in to the service',
-      `${sessionTime} after you last use the service`
+      `${sessionTime} after you last use the service, or ${absoluteTime} after you sign in, whichever comes first`
     ],
     [
       config.get('session.cache.name'),
-      'Holds a random reference to a short-lived record on our servers, which remembers the page you asked for while you sign in',
+      `Holds a random reference to a record on our servers, which remembers the page you asked for while you sign in. We delete the record after ${signInStateTime}, or when you have signed in`,
       sessionTime
     ],
     [
       signInStateCookieName,
       'Checks that your sign-in request came from this service',
-      'When you have signed in, or when you close your browser'
+      `${signInStateTime}, or when you have signed in`
     ],
     [
       crumbCookieName,

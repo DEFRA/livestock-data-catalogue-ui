@@ -4,9 +4,17 @@ import { fileURLToPath } from 'node:url'
 
 import convictFormatWithValidator from 'convict-format-with-validator'
 
+import {
+  findEnvironmentProblems,
+  findTimeLimitProblems,
+  maxSessionAbsoluteTtlMs
+} from './start-up-checks.js'
+
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const fourHoursMs = 14400000
+const oneSecondMs = 1000
+const tenMinutesMs = 600000
 const oneWeekMs = 604800000
 const minimumCookiePasswordLength = 32
 
@@ -36,6 +44,14 @@ function scopeNameFormat(value) {
   if (!scopeNamePattern.test(value)) {
     throw new Error(
       'must be a single scope name of letters, numbers, dots, dashes or underscores'
+    )
+  }
+}
+
+function wholeSecondsFormat(value) {
+  if (!Number.isInteger(value) || value <= 0 || value % oneSecondMs !== 0) {
+    throw new Error(
+      'must be a whole number of seconds above 0, written in milliseconds'
     )
   }
 }
@@ -75,6 +91,13 @@ export const config = convict({
     format: Number,
     default: oneWeekMs,
     env: 'STATIC_CACHE_TIMEOUT'
+  },
+  environment: {
+    doc: 'The environment the service runs in: local, or a CDP environment such as dev or prod. CDP sets it. It has no default, and the service refuses to start without it, so a CDP environment can never run with the relaxed local settings by accident',
+    format: String,
+    nullable: true,
+    default: null,
+    env: 'ENVIRONMENT'
   },
   serviceName: {
     doc: 'Applications Service Name',
@@ -142,7 +165,12 @@ export const config = convict({
       doc: 'Log paths to redact',
       format: Array,
       default: isProduction
-        ? ['req.headers.authorization', 'req.headers.cookie', 'res.headers']
+        ? [
+            'req.headers.authorization',
+            'req.headers.cookie',
+            'req.headers.referer',
+            'res.headers'
+          ]
         : [],
       env: 'LOG_REDACT'
     }
@@ -161,6 +189,12 @@ export const config = convict({
     env: 'ENABLE_SECURE_CONTEXT'
   },
   session: {
+    absoluteTtl: {
+      doc: 'How long a session lasts after sign-in, in milliseconds, however active the user is. Then the user must sign in again. 21 hours by default, and at most 21 hours. Redis never keeps a session past it',
+      format: wholeSecondsFormat,
+      default: maxSessionAbsoluteTtlMs,
+      env: 'SESSION_ABSOLUTE_TTL'
+    },
     cache: {
       engine: {
         doc: 'backend cache is written to',
@@ -318,6 +352,12 @@ export const config = convict({
       default: 'api://AzureADTokenExchange',
       env: 'ENTRA_FEDERATED_CREDENTIAL_AUDIENCE'
     },
+    stateTtl: {
+      doc: 'How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. Anyone can create it without signing in, so it is short. 10 minutes by default, and at most 1 hour',
+      format: wholeSecondsFormat,
+      default: tenMinutesMs,
+      env: 'SIGN_IN_STATE_TTL'
+    },
     stateCookie: {
       isSecure: {
         doc: 'Only send the sign-in state cookie over HTTPS',
@@ -394,11 +434,14 @@ function findProductionProblems(appConfig) {
   return problems
 }
 
-if (config.get('isProduction')) {
-  const problems = findProductionProblems(config)
-  if (problems.length > 0) {
-    throw new Error(
-      `Configuration is not valid for production: ${problems.join('; ')}`
-    )
-  }
+const startUpProblems = [
+  ...findEnvironmentProblems(config),
+  ...findTimeLimitProblems(config),
+  ...(config.get('isProduction') ? findProductionProblems(config) : [])
+]
+if (startUpProblems.length > 0) {
+  const scope = config.get('isProduction') ? ' for production' : ''
+  throw new Error(
+    `Configuration is not valid${scope}: ${startUpProblems.join('; ')}`
+  )
 }

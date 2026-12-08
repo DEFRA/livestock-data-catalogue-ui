@@ -56,10 +56,8 @@ describe('The Defra page layout', () => {
       path: '/test-page-with-errors',
       options: { auth: false },
       handler: (_request, h) =>
-        h.view('error/index', {
+        h.view('error/problem', {
           pageTitle: 'Enter a title',
-          heading: 'Enter a title',
-          message: 'Page with errors',
           hasErrors: true
         })
     })

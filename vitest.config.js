@@ -5,6 +5,8 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     clearMocks: true,
+    // The service refuses to start without ENVIRONMENT, so tests run as local
+    env: { ENVIRONMENT: 'local' },
     coverage: {
       provider: 'v8',
       reportsDirectory: './coverage',

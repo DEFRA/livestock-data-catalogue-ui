@@ -7,10 +7,10 @@
 //
 // The header goes on every page, including error pages and pages with a 403
 // status, and on redirects (3xx), which carry no page but can be kept and
-// replayed by a browser. Error pages are built by `catchAll`, which runs as a
-// server extension, so register this plugin after `server.ext('onPreResponse',
-// catchAll)`: extensions run in the order they were added, and this must see
-// the page `catchAll` has made.
+// replayed by a browser. Error pages are built by the error-pages plugin, which
+// runs as a server extension, so register this plugin after it: extensions run
+// in the order they were added, and this must see the page the error-pages
+// plugin has made.
 //
 // Not covered: files (`/public/...` assets and the favicon), which have their
 // own caching, and the JSON health check.

@@ -1,0 +1,23 @@
+{#
+  Shown after a session has ended: the user was idle for too long, or reached
+  the absolute limit. It says why and offers "Sign in". The page needs no
+  sign-in, because the user has been signed out.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+      <h1 class="govuk-heading-xl">For your security, we signed you out</h1>
+
+      <p class="govuk-body">We sign you out if you do not use the service for {{ idleTime }}, and {{ absoluteTime }} after you sign in, however much you use it.</p>
+
+      {{ govukButton({
+        text: "Sign in",
+        href: signInPath
+      }) }}
+    </div>
+  </div>
+{% endblock %}

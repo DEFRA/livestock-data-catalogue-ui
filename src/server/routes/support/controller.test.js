@@ -270,6 +270,24 @@ describe('Support pages', () => {
       )
     })
 
+    test('Should say you are also signed out a fixed time after you sign in, from the configured limit', async () => {
+      const { $ } = await load('/accessibility-statement')
+
+      expect(normalise($('main').text())).toContain(
+        'You are also signed out 21 hours after you sign in, however much you use the service. The service does not warn you before this happens.'
+      )
+    })
+
+    test('Should follow the absolute session limit when it is changed', async () => {
+      stubConfig({ 'session.absoluteTtl': 8 * hour })
+
+      const { $ } = await load('/accessibility-statement')
+
+      expect(normalise($('main').text())).toContain(
+        'You are also signed out 8 hours after you sign in'
+      )
+    })
+
     test('Should give the feedback address, and the enforcement procedure', async () => {
       const { $ } = await load('/accessibility-statement')
 
@@ -399,6 +417,32 @@ describe('Support pages', () => {
 
       expect(normalise($('main').text())).toContain(
         'for up to 3 hours after you last use the service'
+      )
+    })
+
+    test('Should say sign-in details are kept for 21 hours at most after you sign in, from the configured limit', async () => {
+      const { $ } = await load('/privacy')
+
+      expect(normalise($('main').text())).toContain(
+        'We keep your sign-in details for up to 4 hours after you last use the service, and for 21 hours at most after you sign in, however much you use it. We delete them when you sign out.'
+      )
+    })
+
+    test('Should follow the absolute session limit when it is changed', async () => {
+      stubConfig({ 'session.absoluteTtl': 8 * hour })
+
+      const { $ } = await load('/privacy')
+
+      expect(normalise($('main').text())).toContain(
+        'and for 8 hours at most after you sign in'
+      )
+    })
+
+    test('Should say how long the page you asked for is kept while you sign in', async () => {
+      const { $ } = await load('/privacy')
+
+      expect(normalise($('main').text())).toContain(
+        'While you sign in, we keep the address of the page you asked for for 10 minutes, so we can return you to it.'
       )
     })
 

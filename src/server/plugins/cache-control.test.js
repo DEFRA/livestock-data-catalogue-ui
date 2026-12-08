@@ -24,10 +24,8 @@ describe('#cacheControl', () => {
       options: { auth: false },
       handler: (_request, h) =>
         h
-          .view('error/index', {
-            pageTitle: 'Forbidden',
-            heading: statusCodes.forbidden,
-            message: 'Forbidden'
+          .view('error/problem', {
+            pageTitle: 'Forbidden'
           })
           .code(statusCodes.forbidden)
     })

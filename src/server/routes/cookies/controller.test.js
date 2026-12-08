@@ -151,16 +151,28 @@ describe('Cookies page', () => {
     expect(cookieTtl).toBe(4 * hour)
     expect(authCookie.ttl).toBe(cookieTtl)
     expect(storeCookie.ttl).toBe(cookieTtl)
-    expect(server.states.cookies[signInStateCookieName].ttl).toBeNull()
+    expect(server.states.cookies[signInStateCookieName].ttl).toBe(
+      10 * 60 * 1000
+    )
     expect(server.states.cookies[crumbCookieName].ttl).toBeNull()
     expect(expiries).toEqual({
       [config.get('auth.sessionCookieName')]:
-        '4 hours after you last use the service',
+        '4 hours after you last use the service, or 21 hours after you sign in, whichever comes first',
       [config.get('session.cache.name')]: '4 hours',
-      [signInStateCookieName]:
-        'When you have signed in, or when you close your browser',
+      [signInStateCookieName]: '10 minutes, or when you have signed in',
       [crumbCookieName]: 'When you close your browser'
     })
+  })
+
+  test('Should say how long the page you asked for is kept while you sign in', async () => {
+    const { $ } = await loadCookiesPage()
+    const storeRow = readCookieTable($).find(
+      ([name]) => name === config.get('session.cache.name')
+    )
+
+    expect(storeRow[1]).toContain(
+      'remembers the page you asked for while you sign in. We delete the record after 10 minutes, or when you have signed in'
+    )
   })
 
   test('Should follow the session cookie time when it is changed, so the page cannot go out of date', async () => {
@@ -172,8 +184,27 @@ describe('Cookies page', () => {
     const { $ } = await loadCookiesPage()
     const expiries = readCookieTable($).map(([, , expires]) => expires)
 
-    expect(expiries[0]).toBe('90 minutes after you last use the service')
+    expect(expiries[0]).toBe(
+      '90 minutes after you last use the service, or 21 hours after you sign in, whichever comes first'
+    )
     expect(expiries[1]).toBe('90 minutes')
+  })
+
+  test('Should follow the absolute session limit and the sign-in state time when they are changed', async () => {
+    const realGet = config.get.bind(config)
+    vi.spyOn(config, 'get').mockImplementation((key) => {
+      const overrides = {
+        'session.absoluteTtl': 8 * hour,
+        'auth.stateTtl': 5 * 60 * 1000
+      }
+      return key in overrides ? overrides[key] : realGet(key)
+    })
+
+    const { $ } = await loadCookiesPage()
+    const expiries = readCookieTable($).map(([, , expires]) => expires)
+
+    expect(expiries[0]).toContain('or 8 hours after you sign in')
+    expect(expiries[2]).toBe('5 minutes, or when you have signed in')
   })
 
   test('Should describe the crumb cookie as the service sets it: a session cookie', async () => {
