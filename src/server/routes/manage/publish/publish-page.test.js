@@ -931,7 +931,7 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
       }
     })
 
-    test('Should leave out the Change link and the link to the section when their pages are not built', async () => {
+    test('Should leave out the Change link of a question that is not built, and the card of a section that is not built', async () => {
       const restore = markNotBuilt('about/title', 'responsibility')
       try {
         stubApi({ document: readyDraft(), checks: checksAnswer() })
@@ -943,11 +943,10 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
           cards['About the data asset'].find(({ key }) => key === 'Title')
             .change
         ).toBeUndefined()
-        expect(
-          $(
-            '.govuk-summary-card:contains("Who is responsible") .govuk-summary-card__actions a'
-          )
-        ).toHaveLength(0)
+        expect(Object.keys(cards)).not.toContain('Who is responsible')
+        expect(Object.keys(cards)).toContain(
+          'Distribution: Example Movements API'
+        )
       } finally {
         restore()
       }

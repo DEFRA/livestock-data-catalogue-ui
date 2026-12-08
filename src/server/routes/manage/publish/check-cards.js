@@ -43,10 +43,12 @@ function withReturn(href) {
   return href === null ? null : `${href}?${returnQuery}`
 }
 
-/** The card's link to the section's own page, where more can be changed */
+/**
+ * The card's link to the section's own page, where more can be changed. Only a
+ * section that is built has a card, so its page is built too.
+ */
 function sectionAction(section, links) {
-  const href = links(section.path)
-  return href === null ? [] : [{ text: 'Change', href }]
+  return [{ text: 'Change', href: links(section.path) }]
 }
 
 function peopleRow(key, people) {
