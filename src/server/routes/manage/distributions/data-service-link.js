@@ -1,49 +1,36 @@
-import {
-  CatalogueApiError,
-  errorKinds
-} from '#/server/common/helpers/catalogue-api/errors.js'
 import { dataAssetItemPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { distributionChangedDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
 import { withFlow } from '../questions/question-address.js'
+import {
+  AddedNotLinkedError,
+  linkAfterAdding
+} from '../questions/link-after-adding.js'
 import { manageDataAssetAddress } from '../manage-paths.js'
 import { section } from './distribution-words.js'
 
 /**
  * Adding a data service for a distribution takes 2 calls (UI-PAGES.md section
- * 5.7): the data service is added in a list of its own, which has no revision,
- * then the distribution is linked to it, which is a change to the data asset
- * and needs the revision the page was opened at.
- *
- * The first call can't be undone. If the data asset was changed by someone else
- * meanwhile, the second is refused (412) and the data service exists, so the user
- * is told it was added and sent to choose it: adding it again would only be
- * refused as a title already in use. Any other failure of the second call is for
- * the page's usual errors.
+ * 5.7): the data service is added in a list of its own, then the distribution is
+ * linked to it (`linkAfterAdding`). If the data asset was changed by someone
+ * else meanwhile, the user is told the data service was added and is sent to
+ * choose it, not to add it again.
  */
 
 export const dataServiceNotLinked = 'DATA_SERVICE_NOT_LINKED'
+const dataServiceType = 'dataServices'
 
 /**
  * What the second call could not do because the data asset changed: the data
  * service was added, and has not been linked.
  */
-export class DataServiceNotLinkedError extends CatalogueApiError {
+export class DataServiceNotLinkedError extends AddedNotLinkedError {
   /**
    * @param {object} added
    * @param {string} added.title - the data service's title, as the API saved it
    * @param {string} added.id - its ID
    */
   constructor({ title, id }) {
-    super({
-      kind: errorKinds.refusal,
-      code: dataServiceNotLinked,
-      status: 412,
-      method: 'PATCH',
-      errors: [{ code: dataServiceNotLinked, status: '412' }]
-    })
-    this.title = title
-    // What was saved, for the log: the data service is in the catalogue
-    this.savedRecord = { type: 'dataServices', id }
+    super({ code: dataServiceNotLinked, type: dataServiceType, id, title })
   }
 }
 
@@ -69,36 +56,25 @@ export async function addDataServiceAndLink({
   revision,
   saved
 }) {
-  const { id, attributes } = saved.body.data
-
-  try {
-    const linked = await client.patch(
-      dataAssetItemPath(identifier, section, distributionId),
-      {
-        body: {
-          data: {
-            type: 'distributions',
-            id: distributionId,
-            relationships: {
-              dataService: { data: { type: 'dataServices', id } }
-            }
-          }
-        },
-        revision,
-        schema: distributionChangedDocument
+  return linkAfterAdding({
+    client,
+    saved,
+    type: dataServiceType,
+    titleMember: 'titleName',
+    revision,
+    path: dataAssetItemPath(identifier, section, distributionId),
+    documentFor: (id) => ({
+      data: {
+        type: 'distributions',
+        id: distributionId,
+        relationships: {
+          dataService: { data: { type: dataServiceType, id } }
+        }
       }
-    )
-
-    return { ...linked, savedRecord: { type: 'dataServices', id } }
-  } catch (error) {
-    if (
-      error instanceof CatalogueApiError &&
-      error.kind === errorKinds.revision
-    ) {
-      throw new DataServiceNotLinkedError({ title: attributes.titleName, id })
-    }
-    throw error
-  }
+    }),
+    schema: distributionChangedDocument,
+    NotLinkedError: DataServiceNotLinkedError
+  })
 }
 
 /**
