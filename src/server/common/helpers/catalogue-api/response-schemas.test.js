@@ -9,9 +9,11 @@ import {
   dataAssetChangedDocument,
   dataAssetDocument,
   dataAssetListDocument,
+  dataServiceDocument,
   deliveryGroupDocument,
   deliveryGroupListDocument,
   directoryUserListDocument,
+  distributionChangedDocument,
   errorDocument,
   governanceChangedDocument,
   keywordDocument,
@@ -23,6 +25,7 @@ import {
   publicationChecksDocument,
   referenceListDocument,
   referenceValueDocument,
+  removedFromDataAssetDocument,
   signedInUserDocument
 } from './response-schemas.js'
 
@@ -906,6 +909,64 @@ describe('#governanceChangedDocument', () => {
     change(body)
 
     expect(checkAgainst(governanceChangedDocument, body).isValid).toBe(false)
+  })
+})
+
+describe('#distributionChangedDocument and #removedFromDataAssetDocument', () => {
+  const path = '/v1/data-assets/{dataAssetIdentifier}/distributions'
+  const item = `${path}/{distributionId}`
+
+  test.each([
+    ['an added distribution', path, 'post', 201, 'added'],
+    ['a changed distribution', item, 'patch', 200, 'changed']
+  ])("Should accept the contract's example of %s", (_name, ...request) => {
+    const [requestPath, method, status, name] = request
+    const { body } = exampleResponse(requestPath, method, status, name)
+
+    expect(checkAgainst(distributionChangedDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['no meta', (body) => delete body.meta],
+    ['no returnedToDraft', (body) => (body.meta = {})],
+    ['another type', (body) => (body.data.type = 'dataAssets')],
+    ['an ID that is not a GUID', (body) => (body.data.id = 'd1')],
+    ['no data', (body) => delete body.data]
+  ])('Should refuse a distribution answer with %s', (_name, change) => {
+    const { body } = exampleResponse(path, 'post', 201, 'added')
+    change(body)
+
+    expect(checkAgainst(distributionChangedDocument, body).isValid).toBe(false)
+  })
+
+  test("Should accept the contract's example of a removal, which has no data, and refuse one with no meta", () => {
+    const { body } = exampleResponse(item, 'delete', 200)
+
+    expect(checkAgainst(removedFromDataAssetDocument, body).isValid).toBe(true)
+    expect(checkAgainst(removedFromDataAssetDocument, {}).isValid).toBe(false)
+    expect(
+      checkAgainst(removedFromDataAssetDocument, { meta: {} }).isValid
+    ).toBe(false)
+  })
+})
+
+describe('#dataServiceDocument', () => {
+  test("Should accept the contract's example of an added data service", () => {
+    const { body } = exampleResponse('/v1/data-services', 'post', 201)
+
+    expect(checkAgainst(dataServiceDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['another type', (body) => (body.data.type = 'people')],
+    ['an ID that is not a GUID', (body) => (body.data.id = 's1')],
+    ['no title', (body) => delete body.data.attributes.titleName],
+    ['no attributes', (body) => delete body.data.attributes]
+  ])('Should refuse a data service with %s', (_name, change) => {
+    const { body } = exampleResponse('/v1/data-services', 'post', 201)
+    change(body)
+
+    expect(checkAgainst(dataServiceDocument, body).isValid).toBe(false)
   })
 })
 

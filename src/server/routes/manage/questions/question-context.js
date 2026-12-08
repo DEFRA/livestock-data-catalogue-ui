@@ -76,7 +76,9 @@ export function contextFrom({ identifier, document, revision, choices }) {
  * definition, or says the page doesn't exist for this data asset: "Page not
  * found".
  * @param {object} definition - from the definitions
- * @param {{ data: object, included: Map<string, object>, params: object }} details
+ * @param {{ data: object, included: Map<string, object>, params: object, request: import('@hapi/hapi').Request }} details
+ * - `request` is for a page that says something about the request, such as that
+ * it asked for a record that isn't there
  * @returns {object} the question, with its fields completed
  */
 export function resolveQuestion(definition, details) {
@@ -127,7 +129,8 @@ export async function readQuestionContext(request, definition) {
   const question = resolveQuestion(definition, {
     data: document.data,
     included: indexIncluded(document),
-    params: request.params
+    params: request.params,
+    request
   })
   const choices = await loadChoicesFor(client, question.fields)
 

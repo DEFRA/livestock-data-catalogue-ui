@@ -23,7 +23,7 @@ import {
 
 const fallbackName = 'Distribution'
 
-function formatText(format) {
+export function formatText(format) {
   if (!format) {
     return undefined
   }

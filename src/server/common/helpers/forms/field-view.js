@@ -39,10 +39,26 @@ function sizeOf(sizes, isPageHeading) {
   return isPageHeading ? sizes.page : sizes.form
 }
 
+/**
+ * A message can have an address or a name in it that is one long word, which the
+ * GOV.UK utility breaks at the edge of a narrow screen (WCAG 1.4.10).
+ */
+const breakLongWords = 'govuk-!-text-break-word'
+
 function commonParams(field, fieldErrors) {
+  const error = fieldErrors[field.id]
+
   return {
     ...(field.hint ? { hint: { text: field.hint } } : {}),
-    ...(fieldErrors[field.id] ? { errorMessage: fieldErrors[field.id] } : {})
+    ...(error
+      ? {
+          errorMessage: {
+            ...error,
+            // Keep any classes the message already has
+            classes: [error.classes, breakLongWords].filter(Boolean).join(' ')
+          }
+        }
+      : {})
   }
 }
 

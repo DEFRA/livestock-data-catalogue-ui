@@ -18,6 +18,7 @@ import {
   markNoQuestionPageBuilt
 } from '#/test-helpers/manage-data-asset.js'
 import { manageHandlers } from '#/test-helpers/manage.js'
+import { sections } from '../manage-sections.js'
 
 const base = `/manage/data-assets/${identifier}`
 const serviceName = 'Livestock Data Catalogue'
@@ -859,6 +860,30 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
         expect(response.statusCode, path).toBe(statusCodes.notFound)
         expect($('main').text()).not.toContain('Example Animal Movements')
       }
+    })
+
+    test('Should read only the data asset for a user who does not manage it, on every section that is built, so the lists, the organisations and the publication checks are never read for them', async () => {
+      stubApi({
+        document: completeDocument({ permissions: { canManage: false } })
+      })
+      const browser = createBrowser(server)
+      const builtPaths = sections
+        .filter(({ isBuilt }) => isBuilt)
+        .map(({ path }) => path)
+
+      for (const path of builtPaths) {
+        const { response } = await browser.get(`${base}/${path}`)
+
+        expect(response.statusCode, path).toBe(statusCodes.notFound)
+      }
+
+      expect(builtPaths).toContain('distributions')
+      expect(builtPaths).toContain('responsibility')
+      expect(
+        callsExceptMe().map(
+          ({ method, url }) => `${method} ${new URL(url).pathname}`
+        )
+      ).toEqual(builtPaths.map(() => `GET ${dataAssetPath}`))
     })
 
     test.each([

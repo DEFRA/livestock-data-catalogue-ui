@@ -90,7 +90,7 @@
             <h2 class="govuk-heading-s govuk-!-margin-bottom-2">Selected filters</h2>
             <ul class="govuk-list">
               {% for filter in selectedFilters %}
-                <li>{{ filter.text }} <a class="govuk-link" href="{{ filter.removeHref }}">Remove<span class="govuk-visually-hidden"> filter {{ filter.text }}</span></a></li>
+                <li class="govuk-!-text-break-word">{{ filter.text }} <a class="govuk-link" href="{{ filter.removeHref }}">Remove<span class="govuk-visually-hidden"> filter {{ filter.text }}</span></a></li>
               {% endfor %}
             </ul>
           {% endif %}
@@ -101,12 +101,12 @@
             <ul class="govuk-list">
               {% for result in results %}
                 <li>
-                  <h2 class="govuk-heading-s govuk-!-margin-bottom-2">{{ appDataAssetLink(result) }}</h2>
+                  <h2 class="govuk-heading-s govuk-!-margin-bottom-2 govuk-!-text-break-word">{{ appDataAssetLink(result) }}</h2>
                   {% if result.description %}
-                    <p class="govuk-body govuk-!-margin-bottom-2">{{ result.description }}</p>
+                    <p class="govuk-body govuk-!-margin-bottom-2 govuk-!-text-break-word">{{ result.description }}</p>
                   {% endif %}
                   {% if result.details %}
-                    <p class="govuk-body-s">{{ result.details }}</p>
+                    <p class="govuk-body-s govuk-!-text-break-word">{{ result.details }}</p>
                   {% endif %}
                   {% if not loop.last %}
                     <hr class="govuk-section-break govuk-section-break--m govuk-section-break--visible">

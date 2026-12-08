@@ -38,11 +38,16 @@
   </div>
 
   {% if hasDataAssets %}
+    {# A name or a title can be one long word. A table column stays as wide as
+       its longest word unless the browser may break it anywhere, which the
+       GOV.UK break-word utility doesn't allow (measured at 320 px: the table was
+       834 px wide), so these cells have the service's own class (WCAG 1.4.10) #}
+    {% set breakWord = "app-break-anywhere" %}
     {% set domainRows = [] %}
     {% for domain in domains %}
       {% set domainLink %}<a class="govuk-link" href="{{ domain.href }}">{{ domain.name }}</a>{% endset %}
       {% set domainRows = domainRows.concat([[
-        { html: domainLink },
+        { html: domainLink, classes: breakWord },
         { text: domain.count, format: "numeric" }
       ]]) %}
     {% endfor %}
@@ -51,7 +56,7 @@
     {% for organisation in organisations %}
       {% set organisationLink %}<a class="govuk-link" href="{{ organisation.href }}">{{ organisation.name }}</a>{% endset %}
       {% set organisationRows = organisationRows.concat([[
-        { html: organisationLink },
+        { html: organisationLink, classes: breakWord },
         { text: organisation.count, format: "numeric" }
       ]]) %}
     {% endfor %}
@@ -59,7 +64,7 @@
     {% set recentRows = [] %}
     {% for dataAsset in recentlyUpdated %}
       {% set recentRows = recentRows.concat([[
-        { html: appDataAssetLink(dataAsset) },
+        { html: appDataAssetLink(dataAsset), classes: breakWord },
         { text: dataAsset.typeName },
         { text: dataAsset.lastUpdated }
       ]]) %}

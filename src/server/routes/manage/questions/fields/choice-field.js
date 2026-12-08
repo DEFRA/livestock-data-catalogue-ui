@@ -10,6 +10,7 @@ import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
 import { getReferenceList } from '#/server/common/helpers/catalogue-api/reference-data.js'
 import { recordNames } from '#/server/common/helpers/data-assets/names.js'
 import {
+  dataServicesPath,
   deliveryGroupsPath,
   organisationsPath
 } from '#/server/common/helpers/forms/api-paths.js'
@@ -40,6 +41,8 @@ export const peopleList = 'people'
 // doesn't keep as reference lists. Every one is offered (UD24), read afresh
 export const organisationsList = 'organisations'
 export const deliveryGroupsList = 'deliveryGroups'
+// The data services a distribution can be delivered by: a paged list of records
+export const dataServicesList = 'dataServices'
 // The radio that means "no answer is an answer": a data asset with no delivery
 // group. No ID or code is this, so it can't be mistaken for a choice
 export const noneValue = 'none'
@@ -50,15 +53,40 @@ const listSeparator = ', '
 
 const isMany = (field) => field.type === 'checkboxes'
 
-function listChoice({ id, name, description }) {
-  return {
-    value: id,
-    text: name,
-    ...(typeof description === 'string' && description !== ''
-      ? { hint: description }
-      : {})
-  }
+function withHint(choice, hint) {
+  return typeof hint === 'string' && hint !== '' ? { ...choice, hint } : choice
 }
+
+function listChoice({ id, name, description }) {
+  return withHint({ value: id, text: name }, description)
+}
+
+/** A format says what its media type is (UI-PAGES.md section 5.7) */
+function formatChoice({ id, name, mediaType }) {
+  return withHint({ value: id, text: name }, mediaType)
+}
+
+const notApplicableCode = 'NOT_APPLICABLE'
+const notApplicableHint = 'Use this only where normal licensing does not apply'
+
+/** A licence says its version, and "Not applicable" says when to use it */
+function licenceChoice({ id, name, versionNumber }) {
+  const text = [name, versionNumber]
+    .filter((part) => typeof part === 'string' && part !== '')
+    .join(' ')
+
+  return withHint(
+    { value: id, text },
+    id === notApplicableCode ? notApplicableHint : undefined
+  )
+}
+
+// How a reference list's values are drawn when it isn't a name with its
+// description as the hint
+const listChoices = new Map([
+  ['distributionFormats', formatChoice],
+  ['licences', licenceChoice]
+])
 
 /** The organisation and email address that tell people with one name apart */
 function personHint(person, included) {
@@ -113,10 +141,26 @@ async function loadDeliveryGroups(client) {
     .sort(byName)
 }
 
+/** Every data service, with its endpoint address as the hint, as tested */
+async function loadDataServices(client) {
+  const { data } = await listAll(client, dataServicesPath)
+
+  return data
+    .filter(({ attributes }) => typeof attributes?.titleName === 'string')
+    .map(({ id, attributes }) =>
+      withHint(
+        { value: id, text: attributes.titleName },
+        attributes.endpointReference
+      )
+    )
+    .sort(byName)
+}
+
 const pagedLists = new Map([
   [peopleList, loadPeople],
   [organisationsList, loadOrganisations],
-  [deliveryGroupsList, loadDeliveryGroups]
+  [deliveryGroupsList, loadDeliveryGroups],
+  [dataServicesList, loadDataServices]
 ])
 
 /**
@@ -131,7 +175,8 @@ export async function loadChoices(client, field) {
     return loadPaged(client)
   }
 
-  return (await getReferenceList(client, field.list)).map(listChoice)
+  const toChoice = listChoices.get(field.list) ?? listChoice
+  return (await getReferenceList(client, field.list)).map(toChoice)
 }
 
 function chosenOf(field, values) {
@@ -184,22 +229,48 @@ function itemsOf(choices, chosen) {
 }
 
 /**
- * A question that can also be answered "None" (a data asset with no delivery
- * group): after the choices, an "or" divider and the radio that says so (the
- * GOV.UK Radios guidance).
+ * The choices that follow an "or" divider (the GOV.UK Radios guidance): a
+ * choice the list itself has that is the opposite of the others (`NONE` for
+ * authentication), then "None", which is no answer at all (a data asset with no
+ * delivery group), then any other way out the page gives (`otherChoices`, such
+ * as adding a data service).
  */
-function withNone(field, items, chosen) {
-  return field.noneText
+function afterDivider(field, items, chosen) {
+  const named = items.filter(({ value }) => value === field.dividedCode)
+  const none = field.noneText
     ? [
-        ...items,
-        { divider: noneDivider },
         {
           value: noneValue,
           text: field.noneText,
           checked: chosen.includes(noneValue)
         }
       ]
-    : items
+    : []
+  const others = (field.otherChoices ?? []).map(({ value, text }) => ({
+    value,
+    text,
+    checked: chosen.includes(value)
+  }))
+
+  return [...named, ...none, ...others]
+}
+
+function arranged(field, items, chosen) {
+  const after = afterDivider(field, items, chosen)
+  if (after.length === 0) {
+    return items
+  }
+
+  const before = items.filter(({ value }) => value !== field.dividedCode)
+  return [...before, { divider: noneDivider }, ...after]
+}
+
+/** The values a radio can have besides the list's own: none, and the others */
+function extraValues(field) {
+  return [
+    ...(field.noneText ? [noneValue] : []),
+    ...(field.otherChoices ?? []).map(({ value }) => value)
+  ]
 }
 
 function linkage(field, id) {
@@ -234,10 +305,7 @@ export const choiceField = {
     isMany(field)
       ? manyRule(field, choices)
       : choiceRule(
-          [
-            ...choices.map(({ value }) => value),
-            ...(field.noneText ? [noneValue] : [])
-          ],
+          [...choices.map(({ value }) => value), ...extraValues(field)],
           field.messages.REQUIRED
         ),
 
@@ -258,7 +326,7 @@ export const choiceField = {
 
     return isMany(field)
       ? checkboxesFieldView(field, items, context)
-      : radiosFieldView(field, withNone(field, items, chosen), context)
+      : radiosFieldView(field, arranged(field, items, chosen), context)
   },
 
   // "None" is the same as no answer saved, so it's not a change to name

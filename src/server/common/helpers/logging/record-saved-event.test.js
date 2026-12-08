@@ -25,7 +25,7 @@ describe('#logRecordSaved', () => {
         },
         record: { type: 'deliveryGroups', id: 'example-id' }
       },
-      'A catalogue administrator saved a change to the catalogue'
+      'A user saved a change to the catalogue'
     )
   })
 })

@@ -8,6 +8,11 @@ import {
   statusRows
 } from './sections/describe-rows.js'
 import { buildResponsibilityPage } from './responsibility/responsibility-view.js'
+import {
+  buildDistributionsPage,
+  loadDistributionExtras
+} from './distributions/distribution-view.js'
+import { summaryInclude } from './distributions/distribution-words.js'
 
 /**
  * The sections of a data asset (UI-PAGES.md sections 5.3 and 5.4): the one
@@ -41,8 +46,8 @@ import { buildResponsibilityPage } from './responsibility/responsibility-view.js
  * @property {(context: object) => object} [buildPage] - builds what that
  * template shows, from the data asset, the names, `extra`, the links and the
  * messages. It must be set with `template`
- * @property {(client: object) => Promise<unknown>} [loadMore] - reads more
- * that `buildPage` needs, which it is given as `extra`
+ * @property {(client: object, identifier: string) => Promise<unknown>} [loadMore]
+ * - reads more that `buildPage` needs, which it is given as `extra`
  * @typedef {object} Section
  * @property {string} path - the section summary's address after the manage
  * address
@@ -185,8 +190,18 @@ export const sections = [
     members: [distributionsName],
     attributes: [],
     relationships: [distributionsName],
-    isBuilt: false,
-    pullRequest: 'U17'
+    isBuilt: true,
+    pullRequest: 'U17',
+    summary: {
+      // Its own page, with a card for each distribution (UI-PAGES.md section 5.7)
+      include: summaryInclude,
+      listNames: [],
+      template: 'manage/distributions/summary',
+      buildPage: buildDistributionsPage,
+      // The names of what a distribution is described with, and which checks
+      // are outstanding for each
+      loadMore: loadDistributionExtras
+    }
   },
   {
     path: 'information-asset',

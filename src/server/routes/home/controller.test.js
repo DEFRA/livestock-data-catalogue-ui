@@ -188,6 +188,23 @@ describe('#homeController', () => {
       ).toHaveLength(1)
     })
 
+    test('Should let a name or a title that is one long word break in the first cell of each table, so no table is wider than a 320 px screen (WCAG 1.4.10)', async () => {
+      const { $ } = await loadHome()
+
+      for (const caption of [
+        'Browse by domain',
+        'Browse by organisation',
+        'Recently updated'
+      ]) {
+        const cells = tableCalled($, caption).find('tbody tr > :first-child')
+
+        expect(cells.length, caption).toBeGreaterThan(0)
+        cells.each((_index, cell) => {
+          expect($(cell).hasClass('app-break-anywhere'), caption).toBe(true)
+        })
+      }
+    })
+
     test('Should list the data assets as the API gives them, with type, date and a yellow Deprecated tag', async () => {
       const { $ } = await loadHome()
       const table = tableCalled($, 'Recently updated')

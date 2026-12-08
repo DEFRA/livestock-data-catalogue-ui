@@ -1,9 +1,13 @@
 // A long word that has nowhere to break, such as an email address in the hint
-// of a radio, runs off a 320 px wide screen (WCAG 1.4.10, reflow).
-// GOV.UK Frontend's `govuk-!-text-break-word` is not enough there: the hint is
-// a flex item, which stays as wide as its longest word unless the browser may
-// break the word anywhere, which `overflow-wrap: break-word` doesn't allow
-// when it works out that width. Only text that says it may break uses this.
+// of a radio or a name in a table, runs off a 320 px wide screen (WCAG 1.4.10,
+// reflow). GOV.UK Frontend's `govuk-!-text-break-word` is not enough there:
+// a hint is a flex item and a table column stays as wide as its longest word
+// unless the browser may break the word anywhere, which
+// `overflow-wrap: break-word` doesn't allow when it works out that width
+// (measured at 320 px: the home page's tables were 834 px wide with the GOV.UK
+// utility, and 320 px with this class). Use the GOV.UK utility wherever it
+// works (a block of text, a label, an error message), and this class only on a
+// hint or in a table's cell.
 .app-break-anywhere {
   overflow-wrap: anywhere;
 }

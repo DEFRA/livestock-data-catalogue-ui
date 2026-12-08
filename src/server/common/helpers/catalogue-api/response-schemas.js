@@ -1,5 +1,23 @@
 import Joi from 'joi'
 
+import {
+  address,
+  description,
+  errorCodePattern,
+  looseCodePattern,
+  maxCodeLength,
+  maxCount,
+  maxEmailLength,
+  maxListLength,
+  maxNameLength,
+  maxPersonNameLength,
+  maxPointerLength,
+  name,
+  resource,
+  returnedToDraftMeta,
+  text,
+  uuid
+} from './schema-parts.js'
 import { dataAssetIdentifierPattern } from './path-patterns.js'
 
 /**
@@ -7,35 +25,34 @@ import { dataAssetIdentifierPattern } from './path-patterns.js'
  * checks only what the UI reads and lets other members through, so the backend
  * can add members without breaking the UI, and refuses anything the UI would
  * otherwise have to guess at.
+ *
+ * The limits and the shape of a resource are in `schema-parts.js`. The documents
+ * for a change inside the catalogue (`change-schemas.js`) and for the
+ * administration pages (`admin-schemas.js`) are re-exported from here, so a page
+ * imports every schema from this file.
  */
 
-const maxCodeLength = 64
-const maxListLength = 1000
-// A name is at most 200 characters (the data model's rule for names)
-const maxNameLength = 200
-// A JSON pointer or a meta member in an error
-const maxPointerLength = 1000
+export {
+  dataServiceDocument,
+  distributionChangedDocument,
+  governanceChangedDocument,
+  keywordDocument,
+  removedFromDataAssetDocument
+} from './change-schemas.js'
+export {
+  deliveryGroupDocument,
+  deliveryGroupListDocument,
+  directoryUserListDocument,
+  organisationDocument,
+  organisationListDocument,
+  personDocument,
+  personListDocument
+} from './admin-schemas.js'
+
 const maxRoles = 10
 // A failed check names this many members at most, so a large bad answer can't
 // fill the log
 const maxProblems = 10
-const errorCodePattern = /^[A-Z][A-Z0-9_]*$/
-// Looser than a path's reference code: it also reads a role such as DataSteward
-const looseCodePattern = /^[A-Za-z0-9_-]{1,64}$/
-const resourceTypePattern = /^[A-Za-z]{1,64}$/
-
-const uuid = Joi.string().guid()
-const resourceType = Joi.string().pattern(resourceTypePattern)
-
-// A resource the UI reads: its type and ID, and members it may use
-const resource = Joi.object({
-  type: resourceType.required(),
-  id: Joi.string().min(1).max(maxCodeLength).required(),
-  attributes: Joi.object().unknown(true),
-  relationships: Joi.object().unknown(true),
-  meta: Joi.object().unknown(true),
-  links: Joi.object().unknown(true)
-}).unknown(true)
 
 const nextLink = Joi.string().max(2048).allow(null)
 
@@ -114,8 +131,6 @@ export const referenceValueDocument = Joi.object({
 const dataAssetIdentifier = Joi.string().pattern(dataAssetIdentifierPattern)
 const maxTitleLength = 200
 const maxDescriptionLength = 2000
-// Facet and page counts are whole numbers; a total past this is a mistake
-const maxCount = 100000000
 
 const facetValue = Joi.object({
   value: Joi.string().min(1).max(maxCodeLength).required(),
@@ -164,22 +179,9 @@ export const dataAssetListDocument = Joi.object({
     .required()
 }).unknown(true)
 
-// Longest values the contract gives for what the data asset page shows: names
-// and titles 200, descriptions 2,000, addresses 2,048 characters. The contract
-// gives no limit for a person's name or email address, which Microsoft Entra
-// ID gives (a display name is at most 256 characters, an email address 320)
-const maxDescriptionText = 2000
-const maxAddressLength = 2048
-const maxPersonNameLength = 256
-const maxEmailLength = 320
 // The longest BCP 47 language tag worth reading; the page checks its shape
 const maxLanguageTagLength = 35
 const maxDateLength = 10
-
-const text = (max) => Joi.string().max(max)
-const name = text(maxNameLength)
-const description = text(maxDescriptionText)
-const address = text(maxAddressLength)
 
 // Each type of included record, with the attributes the page writes into
 // markup, bounded. A member the page doesn't read is let through
@@ -277,47 +279,8 @@ export const dataAssetDocument = Joi.object({
  * response without it is one the UI can't use.
  */
 export const dataAssetChangedDocument = dataAssetDocument.keys({
-  meta: Joi.object({ returnedToDraft: Joi.boolean().required() })
-    .unknown(true)
-    .required()
+  meta: returnedToDraftMeta
 })
-
-/**
- * An assignment or a custodian the API has just added or changed (POST and
- * PATCH on a data asset's governance assignments and custodians, and its Data
- * Owner changes): the record, and `meta.returnedToDraft`, which says whether the
- * change sent a published data asset back to Draft. It is always there, so a
- * response without it is one the UI can't use.
- */
-export const governanceChangedDocument = Joi.object({
-  data: resource
-    .keys({
-      type: Joi.string()
-        .valid('dataAssetGovernanceAssignments', 'dataAssetCustodians')
-        .required(),
-      id: uuid.required()
-    })
-    .required(),
-  meta: Joi.object({ returnedToDraft: Joi.boolean().required() })
-    .unknown(true)
-    .required()
-}).unknown(true)
-
-/**
- * A keyword the API found or added (POST /v1/keywords): its ID, which a data
- * asset's keywords are saved by, and its name.
- */
-export const keywordDocument = Joi.object({
-  data: resource
-    .keys({
-      type: Joi.string().valid('keywords').required(),
-      id: uuid.required(),
-      attributes: Joi.object({ name: name.min(1).required() })
-        .unknown(true)
-        .required()
-    })
-    .required()
-}).unknown(true)
 
 // A publication check or recommendation: its code, the story's words (which
 // can name a distribution) and the member that fixes it
@@ -350,172 +313,6 @@ export const publicationChecksDocument = Joi.object({
       .required()
   })
     .unknown(true)
-    .required()
-}).unknown(true)
-
-// What the administration pages read from an organisation (UI-PAGES.md section
-// 6.2). The lengths are the contract's: names 200, descriptions 2,000 and
-// addresses 2,048 characters
-const organisationAttributes = Joi.object({
-  name: name.min(1).required(),
-  abbreviatedName: name,
-  description,
-  websiteReference: address
-}).unknown(true)
-
-const optionalLinkage = (type, id) =>
-  Joi.object({
-    data: Joi.object({ type: Joi.string().valid(type).required(), id })
-      .unknown(true)
-      .allow(null)
-      .required()
-  }).unknown(true)
-
-const organisationResource = resource.keys({
-  type: Joi.string().valid('organisations').required(),
-  id: uuid.required(),
-  attributes: organisationAttributes.required(),
-  relationships: Joi.object({
-    parentOrganisation: optionalLinkage('organisations', uuid.required()),
-    organisationType: optionalLinkage(
-      'organisationTypes',
-      Joi.string().pattern(looseCodePattern).required()
-    ).required()
-  })
-    .unknown(true)
-    .required()
-})
-
-// The 10-an-item page counts the administration lists show
-const pageMeta = Joi.object({
-  total: Joi.number().integer().min(0).max(maxCount).required(),
-  page: Joi.object({
-    number: Joi.number().integer().min(1).max(maxCount).required(),
-    totalPages: Joi.number().integer().min(0).max(maxCount).required()
-  })
-    .unknown(true)
-    .required()
-})
-  .unknown(true)
-  .required()
-
-/**
- * One organisation (GET, POST and PATCH /v1/organisations).
- */
-export const organisationDocument = Joi.object({
-  data: organisationResource.required()
-}).unknown(true)
-
-/**
- * One page of organisations (GET /v1/organisations).
- */
-export const organisationListDocument = Joi.object({
-  data: Joi.array().items(organisationResource).max(maxListLength).required(),
-  meta: pageMeta
-}).unknown(true)
-
-// What the administration pages read from a delivery group (UI-PAGES.md
-// section 6.3): its name and description, and the one organisation it is in
-const deliveryGroupResource = resource.keys({
-  type: Joi.string().valid('deliveryGroups').required(),
-  id: uuid.required(),
-  attributes: Joi.object({ name: name.min(1).required(), description })
-    .unknown(true)
-    .required(),
-  relationships: Joi.object({
-    organisation: Joi.object({
-      data: Joi.object({
-        type: Joi.string().valid('organisations').required(),
-        id: uuid.required()
-      })
-        .unknown(true)
-        .required()
-    })
-      .unknown(true)
-      .required()
-  })
-    .unknown(true)
-    .required()
-})
-
-/**
- * One delivery group (GET, POST and PATCH /v1/delivery-groups).
- */
-export const deliveryGroupDocument = Joi.object({
-  data: deliveryGroupResource.required()
-}).unknown(true)
-
-/**
- * One page of delivery groups (GET /v1/delivery-groups).
- */
-export const deliveryGroupListDocument = Joi.object({
-  data: Joi.array().items(deliveryGroupResource).max(maxListLength).required(),
-  meta: pageMeta
-}).unknown(true)
-
-const directoryStatus = Joi.string().valid('found', 'notFound', 'unavailable')
-
-// A person's name and email address are Microsoft Entra ID's, so they are
-// bounded by Entra ID's own limits, and left out when it can't give them
-const personResource = resource.keys({
-  type: Joi.string().valid('people').required(),
-  id: uuid.required(),
-  attributes: Joi.object({
-    name: text(maxPersonNameLength).allow(null),
-    emailAddressReference: text(maxEmailLength).allow(null)
-  })
-    .unknown(true)
-    .required(),
-  meta: Joi.object({ directoryStatus: directoryStatus.required() })
-    .unknown(true)
-    .required()
-})
-
-/**
- * One page of registered people, with their organisations (GET /v1/people with
- * include=organisation).
- */
-export const personListDocument = Joi.object({
-  data: Joi.array().items(personResource).max(maxListLength).required(),
-  included: Joi.array()
-    .items(
-      organisationResource.keys({
-        relationships: Joi.object().unknown(true)
-      })
-    )
-    .max(maxListLength),
-  meta: pageMeta
-}).unknown(true)
-
-/**
- * A person who has just been registered (POST /v1/people).
- */
-export const personDocument = Joi.object({
-  data: personResource.required()
-}).unknown(true)
-
-// The API returns at most 25 users from Microsoft Entra ID
-const maxDirectoryUsers = 25
-
-/**
- * The users found in Microsoft Entra ID (POST /v1/directory-users/searches):
- * each has an Object ID, a name and, when Entra ID has one, an email address.
- */
-export const directoryUserListDocument = Joi.object({
-  data: Joi.array()
-    .items(
-      resource.keys({
-        type: Joi.string().valid('directoryUsers').required(),
-        id: uuid.required(),
-        attributes: Joi.object({
-          name: text(maxPersonNameLength).min(1).required(),
-          emailAddressReference: text(maxEmailLength)
-        })
-          .unknown(true)
-          .required()
-      })
-    )
-    .max(maxDirectoryUsers)
     .required()
 }).unknown(true)
 
