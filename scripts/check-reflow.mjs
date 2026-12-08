@@ -71,24 +71,40 @@ execFileSync(
   }
 )
 
+// A headless browser sometimes exits with an error before it has drawn the
+// page, which says nothing about the page's width, so it is asked again
+const browserAttempts = 3
+
+function dumpDom(wrapper) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return execFileSync(
+        browser,
+        [
+          '--headless=new',
+          '--disable-gpu',
+          '--allow-file-access-from-files',
+          '--window-size=800,1000',
+          '--virtual-time-budget=3000',
+          '--dump-dom',
+          `file://${wrapper}`
+        ],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+      )
+    } catch (error) {
+      if (attempt >= browserAttempts) {
+        throw error
+      }
+    }
+  }
+}
+
 let isWiderThanViewport = false
 for (const page of pages) {
   const file = path.join(outDir, page)
   const wrapper = path.join(outDir, `frame-${page}`)
   writeFileSync(wrapper, wrapperFor(file))
-  const dom = execFileSync(
-    browser,
-    [
-      '--headless=new',
-      '--disable-gpu',
-      '--allow-file-access-from-files',
-      '--window-size=800,1000',
-      '--virtual-time-budget=3000',
-      '--dump-dom',
-      `file://${wrapper}`
-    ],
-    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
-  )
+  const dom = dumpDom(wrapper)
   const viewport = Number(/data-viewport="(\d+)"/.exec(dom)[1])
   const available = Number(/data-available="(\d+)"/.exec(dom)[1])
   const width = Number(/data-page="(\d+)"/.exec(dom)[1])

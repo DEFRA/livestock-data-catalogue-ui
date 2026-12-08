@@ -771,7 +771,7 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   ```
 
   It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`, which does nothing
-  unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame.
+  unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
   Result on 8 December 2026: `organisations.html`, `delivery-groups.html`, `delivery-group.html`,
   `delivery-group-form.html`, `people.html`, `reference-lists.html`, `reference-list.html`,
   `reference-code-list.html` and `reference-value-form.html` each measured `content 320 px` in a frame with
