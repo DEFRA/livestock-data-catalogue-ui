@@ -7,6 +7,7 @@ import { renderTimeoutWarning } from '#/test-helpers/timeout-warning.js'
 import {
   announcementPoints,
   describeTimeLeft,
+  requestTime,
   TimeoutWarning
 } from './timeout-warning.js'
 
@@ -45,6 +46,23 @@ function removeDialogBehaviour() {
   const dialogPrototype = globalThis.HTMLDialogElement.prototype
   delete dialogPrototype.showModal
   delete dialogPrototype.close
+}
+
+/**
+ * What the browser says about the request that sent the page: made `agoMs`
+ * ago, and, with `entries` given, a different answer
+ */
+function stubNavigation(agoMs, entries) {
+  const performance = document.defaultView.performance
+  const startMs = 1000
+  Object.defineProperty(performance, 'timeOrigin', {
+    value: Date.now() - agoMs - startMs,
+    configurable: true
+  })
+  Object.defineProperty(performance, 'getEntriesByType', {
+    value: () => entries ?? [{ requestStart: startMs }],
+    configurable: true
+  })
 }
 
 class FakeChannel {
@@ -89,6 +107,61 @@ describe('#describeTimeLeft', () => {
   )
 })
 
+describe('#requestTime', () => {
+  const now = 1000000
+  const windowWith = (performance) => ({ performance })
+
+  test('is the time the request was made, from the navigation timing', () => {
+    expect(
+      requestTime(
+        windowWith({
+          timeOrigin: now - 4000,
+          getEntriesByType: () => [{ requestStart: 1500 }]
+        }),
+        now
+      )
+    ).toBe(now - 2500)
+  })
+
+  test.each([
+    ['no performance object', {}],
+    ['no navigation timing', { performance: { timeOrigin: now } }],
+    [
+      'no navigation entry',
+      { performance: { timeOrigin: now, getEntriesByType: () => [] } }
+    ],
+    [
+      'a request start that is not a number',
+      {
+        performance: {
+          timeOrigin: now,
+          getEntriesByType: () => [{ requestStart: Number.NaN }]
+        }
+      }
+    ],
+    [
+      'a request that is more than a minute old, as for a page restored from the cache',
+      {
+        performance: {
+          timeOrigin: now - 120000,
+          getEntriesByType: () => [{ requestStart: 0 }]
+        }
+      }
+    ],
+    [
+      'a request in the future',
+      {
+        performance: {
+          timeOrigin: now + 5000,
+          getEntriesByType: () => [{ requestStart: 0 }]
+        }
+      }
+    ]
+  ])('is a little before now, with %s', (_scenario, win) => {
+    expect(requestTime(win, now)).toBe(now - 2000)
+  })
+})
+
 describe('#announcementPoints', () => {
   test('is each whole minute below the opening time, then 30 and 10 seconds', () => {
     expect(announcementPoints(120)).toEqual([60, 30, 10])
@@ -120,6 +193,8 @@ describe('The timeout warning', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-09T09:00:00.000Z') })
+    // The page was requested just now, unless a test says otherwise
+    stubNavigation(0)
     navigate = vi
       .spyOn(TimeoutWarning.prototype, 'navigateTo')
       .mockImplementation(() => {})
@@ -186,6 +261,26 @@ describe('The timeout warning', () => {
   }
 
   describe('When it is set up', () => {
+    test('counts from when the page was requested, from the browser, so the warning is never later than the end', async () => {
+      stubNavigation(5000)
+      start()
+
+      await advance(idleMs - warningMs - 5001)
+      expect($dialog.open).toBe(false)
+      await advance(1)
+      expect($dialog.open).toBe(true)
+    })
+
+    test('counts from a little before now when the browser has no navigation timing', async () => {
+      stubNavigation(0, [])
+      start()
+
+      await advance(idleMs - warningMs - 2001)
+      expect($dialog.open).toBe(false)
+      await advance(1)
+      expect($dialog.open).toBe(true)
+    })
+
     test('is a closed dialog until the warning time, then opens 2 minutes before the idle limit', async () => {
       start()
 
@@ -445,6 +540,26 @@ describe('The timeout warning', () => {
       }
 
       expect(navigate).not.toHaveBeenCalled()
+    })
+
+    test('starts the idle time again from when the request was sent, not when the answer came', async () => {
+      start()
+      await waitForWarning()
+      let answer
+      fetchMock.mockReturnValue(
+        new Promise((resolve) => {
+          answer = resolve
+        })
+      )
+      stayButton().click()
+      await advance(3000)
+      answer(noContent)
+      await advance(0)
+
+      await advance(idleMs - warningMs - 3001)
+      expect($dialog.open).toBe(false)
+      await advance(1)
+      expect($dialog.open).toBe(true)
     })
 
     test('runs when Escape is pressed, and does not close the dialog itself', async () => {

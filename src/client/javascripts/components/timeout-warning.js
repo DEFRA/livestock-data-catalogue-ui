@@ -15,6 +15,10 @@ import { ConfigurableComponent } from 'govuk-frontend'
 
 const millisecondsInSecond = 1000
 const secondsInMinute = 60
+// A page that took longer than this to load has timing that is no guide, and a
+// browser with no timing is counted from this long before now
+const maxPageLoadMs = 60000
+const requestMarginMs = 2000
 // The longest delay setTimeout accepts (2 ** 31 - 1). A longer one fires at once
 const maxTimerDelayMs = 2147483647
 // The seconds left at which the status says the time again, apart from each
@@ -70,6 +74,33 @@ export function announcementPoints(secondsAtOpen) {
 
 function isPositiveNumber(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
+/**
+ * When the request that sent this page was made, from the browser's
+ * navigation timing: the server started the idle time again when it accepted
+ * that request, so the count starts then, not when the page's script runs.
+ * A browser with no navigation timing, a page restored from the browser's
+ * cache, or a page that took too long to load (so its timing is no guide) is
+ * counted from a little before now.
+ * @param {Window} win
+ * @param {number} now - the time now, in milliseconds since 1970
+ * @returns {number} milliseconds since 1970
+ */
+export function requestTime(win, now) {
+  const [entry] = win.performance?.getEntriesByType?.('navigation') ?? []
+  const origin = win.performance?.timeOrigin
+  const start = entry?.requestStart
+
+  if (typeof origin === 'number' && typeof start === 'number') {
+    const requestedAt = origin + start
+    const ageMs = now - requestedAt
+    if (Number.isFinite(requestedAt) && ageMs >= 0 && ageMs <= maxPageLoadMs) {
+      return requestedAt
+    }
+  }
+
+  return now - requestMarginMs
 }
 
 export class TimeoutWarning extends ConfigurableComponent {
@@ -128,7 +159,7 @@ export class TimeoutWarning extends ConfigurableComponent {
 
     this.addListeners()
     this.listenForOtherTabs()
-    this.restart()
+    this.restart(requestTime(this.document.defaultView, Date.now()))
     this.tellOtherTabs()
   }
 
@@ -185,9 +216,14 @@ export class TimeoutWarning extends ConfigurableComponent {
     this.restart()
   }
 
-  /** Starts counting the idle time from now */
-  restart() {
-    this.endsAt = Date.now() + this.config.idleSeconds * millisecondsInSecond
+  /**
+   * Starts counting the idle time from when the request that started it was
+   * made, which is earlier than now: the server started the idle time again
+   * when it accepted the request, before the page came back.
+   * @param {number} [fromMs] - the time of that request
+   */
+  restart(fromMs = Date.now()) {
+    this.endsAt = fromMs + this.config.idleSeconds * millisecondsInSecond
     this.refresh()
   }
 
@@ -286,6 +322,9 @@ export class TimeoutWarning extends ConfigurableComponent {
     }
 
     this.isSending = true
+    // Counted from when the request is sent, which is before the server
+    // starts the idle time again, so the count is never later than the end
+    const sentAt = Date.now()
     // Hidden while the request is sent, so a second failure shows the error
     // again and a screen reader says it again
     this.$error.hidden = true
@@ -294,7 +333,7 @@ export class TimeoutWarning extends ConfigurableComponent {
 
     if (result === keepAliveResult.extended) {
       this.closeWarning()
-      this.restart()
+      this.restart(sentAt)
       this.tellOtherTabs()
     } else if (result === keepAliveResult.ended) {
       this.timeOut()
