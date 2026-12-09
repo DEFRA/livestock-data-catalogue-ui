@@ -262,25 +262,44 @@ describe('Support pages', () => {
       expect(content).not.toMatch(/fully compliant|meets the (WCAG|standard)/i)
     })
 
-    test('Should list what we know does not work, from the configured idle time', async () => {
+    test('Should list what we know does not work, from the configured idle and warning times', async () => {
       const { $ } = await load('/accessibility-statement')
       const content = normalise($('main').text())
 
       expect(content).toContain(
-        'You are signed out after 4 hours without using the service. The service does not warn you before this happens, and you cannot ask for more time.'
+        'You are signed out after 4 hours without using the service. The service warns you 2 minutes before this happens, and you can choose to stay signed in, but the warning needs JavaScript and a browser that supports the HTML dialog element. If yours does not, you are signed out without a warning and you cannot ask for more time.'
       )
       expect(content).toContain(
         'WCAG 2.2 success criterion 2.2.1 (Timing Adjustable)'
       )
+      expect(content).not.toContain(
+        'does not warn you before this happens, and'
+      )
     })
 
-    test('Should follow the idle time when it is changed', async () => {
-      stubConfig({ 'session.cookie.ttl': 2 * hour })
+    test('Should say the warning has not been tested with assistive technology, and that it will be', async () => {
+      const { $ } = await load('/accessibility-statement')
+      const content = normalise($('main').text())
+
+      expect(content).toContain(
+        'We have not yet tested the warning with screen readers or other assistive technology'
+      )
+      expect(content).toContain(
+        'We will test the warning before you are signed out with a keyboard and with screen readers.'
+      )
+      expect(content).not.toContain('We plan to add a warning')
+    })
+
+    test('Should follow the idle time and the warning time when they are changed', async () => {
+      stubConfig({
+        'session.cookie.ttl': 2 * hour,
+        'session.warningSeconds': 90
+      })
 
       const { $ } = await load('/accessibility-statement')
 
       expect(normalise($('main').text())).toContain(
-        'You are signed out after 2 hours without using the service.'
+        'You are signed out after 2 hours without using the service. The service warns you 90 seconds before this happens'
       )
     })
 

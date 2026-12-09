@@ -1,8 +1,9 @@
 {#
   Accessibility statement, in the structure of the GOV.UK model accessibility
   statement. It says only what is true today: the service has not had an
-  accessibility audit, and there is no warning before a session ends. Update
-  it when that changes, and whenever a page or a known problem is added.
+  accessibility audit, and the warning before a session ends needs JavaScript
+  and has not been tested with assistive technology. Update it when that
+  changes, and whenever a page or a known problem is added.
 #}
 {% extends 'layouts/page.njk' %}
 
@@ -49,10 +50,11 @@
 
       <h2 class="govuk-heading-m">Non-accessible content</h2>
 
-      <p class="govuk-body">We know about this problem:</p>
+      <p class="govuk-body">We know about these problems:</p>
 
       <ul class="govuk-list govuk-list--bullet">
-        <li>You are signed out after {{ idleTime }} without using the service. The service does not warn you before this happens, and you cannot ask for more time. This does not meet WCAG 2.2 success criterion 2.2.1 (Timing Adjustable).</li>
+        <li>You are signed out after {{ idleTime }} without using the service. The service warns you {{ warningTime }} before this happens, and you can choose to stay signed in, but the warning needs JavaScript and a browser that supports the HTML dialog element. If yours does not, you are signed out without a warning and you cannot ask for more time. This does not meet WCAG 2.2 success criterion 2.2.1 (Timing Adjustable) for you.</li>
+        <li>We have not yet tested the warning with screen readers or other assistive technology, so we do not yet know how well it works with them.</li>
       </ul>
 
       <p class="govuk-body">You are also signed out {{ absoluteTime }} after you sign in, however much you use the service. The service does not warn you before this happens.</p>
@@ -61,7 +63,7 @@
 
       <h2 class="govuk-heading-m">What we are doing to improve accessibility</h2>
 
-      <p class="govuk-body">We plan to add a warning before you are signed out, with a way to stay signed in. When we have the service tested, we will fix the problems it finds and list any we cannot fix here.</p>
+      <p class="govuk-body">We will test the warning before you are signed out with a keyboard and with screen readers. When we have the service tested, we will fix the problems it finds and list any we cannot fix here.</p>
 
       <h2 class="govuk-heading-m">Preparation of this accessibility statement</h2>
 

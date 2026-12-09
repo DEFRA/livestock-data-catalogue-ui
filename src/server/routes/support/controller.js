@@ -27,6 +27,9 @@ export const accessibilityStatementController = {
     return h.view('support/accessibility-statement', {
       pageTitle: 'Accessibility statement',
       idleTime: formatDuration(config.get('session.cookie.ttl')),
+      warningTime: formatDuration(
+        config.get('session.warningSeconds') * millisecondsInSecond
+      ),
       absoluteTime: formatDuration(config.get('session.absoluteTtl')),
       ...feedbackContact('accessibility')
     })
