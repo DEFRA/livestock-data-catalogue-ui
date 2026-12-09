@@ -24,6 +24,7 @@ import { relatedQuestions } from './related-resources/related-questions.js'
 import { questionRoutes } from './questions/question-routes.js'
 import { responsibilityQuestions } from './responsibility/responsibility-questions.js'
 import { sectionController } from './sections/section-controller.js'
+import { historyController } from './history/history-controller.js'
 import { yourDataAssetsController } from './your-data-assets/list-controller.js'
 
 /**
@@ -71,6 +72,7 @@ export const manage = {
         deprecatedController,
         retiredController,
         deletedController,
+        historyController,
         ...sectionRoutes,
         ...questionPageRoutes
       ])

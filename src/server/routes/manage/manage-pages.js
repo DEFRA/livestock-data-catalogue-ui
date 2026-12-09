@@ -149,7 +149,7 @@ export const managePages = [
     'retired'
   ),
   // The change history (section 5.17)
-  ...page('U21', false, 'history')
+  ...page('U21', true, 'history')
 ]
 
 /**

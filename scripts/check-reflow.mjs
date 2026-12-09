@@ -114,6 +114,8 @@ const pages = [
   'deprecated.html',
   'retired.html',
   'deleted.html',
+  'change-history.html',
+  'change-history-empty.html',
   'home.html',
   'home-unbroken.html',
   'search.html',
@@ -159,6 +161,7 @@ execFileSync(
     'src/server/routes/manage/reflow-pages.test.js',
     'src/server/routes/manage/publish/reflow-pages.test.js',
     'src/server/routes/manage/actions/reflow-pages.test.js',
+    'src/server/routes/manage/history/reflow-pages.test.js',
     'src/server/routes/home/reflow-pages.test.js',
     'src/server/routes/data-assets/reflow-pages.test.js',
     'src/server/routes/cookies/reflow-pages.test.js'

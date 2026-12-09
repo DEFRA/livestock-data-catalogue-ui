@@ -43,6 +43,7 @@ export {
   relationshipChangedDocument,
   removedFromDataAssetDocument
 } from './change-schemas.js'
+export { dataAssetChangeListDocument } from './change-history-schema.js'
 export {
   deliveryGroupDocument,
   deliveryGroupListDocument,

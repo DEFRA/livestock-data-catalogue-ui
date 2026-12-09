@@ -301,6 +301,11 @@ confirmation page has shown it once. They are never in an address (the name goes
 body to the API), never in a log, and the chosen Object ID is always one of those kept, never taken from a form alone. The
 privacy notice says so.
 
+A manager who opens a data asset's change history (U21) sees the name of each person who changed it, and the role they
+acted in. The API reads each name from Microsoft Entra ID when it sends the history and never stores it, and the UI keeps no
+copy: not in the session, not in a cache and not in a log. The history is read only after the user is shown to manage the
+data asset, and only a manager can see it. The privacy notice has a section about it.
+
 The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
 so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
 registers, so a new cookie, or a changed name or lifetime, fails the build until the page is updated.
@@ -774,7 +779,7 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   ```
 
   It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`,
-  `src/server/routes/manage/reflow-pages.test.js`, `src/server/routes/manage/publish/reflow-pages.test.js`, `src/server/routes/manage/actions/reflow-pages.test.js`, `src/server/routes/home/reflow-pages.test.js`,
+  `src/server/routes/manage/reflow-pages.test.js`, `src/server/routes/manage/publish/reflow-pages.test.js`, `src/server/routes/manage/actions/reflow-pages.test.js`, `src/server/routes/manage/history/reflow-pages.test.js`, `src/server/routes/home/reflow-pages.test.js`,
   `src/server/routes/data-assets/reflow-pages.test.js` and `src/server/routes/cookies/reflow-pages.test.js`, which do
   nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the
   frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
@@ -899,8 +904,9 @@ to say: a page that reads a data asset checks `meta.permissions.canManage` and s
 | Retire                  | `/manage/data-assets/{identifier}/retire`                                            | U20       | Retire a data asset, with the date its data was deleted for a published or deprecated one (below)                                                                                          |
 | Delete                  | `/manage/data-assets/{identifier}/delete`                                            | U20       | Delete a draft that was never published, after the user confirms (below)                                                                                                                   |
 | Outcome pages           | `…/{identifier}/deprecated`, `…/{identifier}/retired`, `/manage/data-assets/deleted` | U20       | What deprecating, retiring and deleting end on: a panel, what happens next, the contact details and a feedback link. Each shown once, straight after the action (below)                    |
+| Change history          | `/manage/data-assets/{identifier}/history`                                           | U21       | Every material change and action, newest first, 10 to a page: when, what changed with old and new values, and who made it, "[name], [role]" (below)                                        |
 
-Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U20 and U21) add to it:
+Code: `src/server/routes/manage/`. How it is organised, so a later pull request adds to it:
 
 - `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
   only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
@@ -974,6 +980,9 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   server-side session, what the user has just done; and `outcome-controllers.js` and `outcome.njk` are the pages that end
   each action. [ADR 0012](docs/adr/0012-actions-are-question-pages-that-end-on-an-outcome-page.md) says what U20 added to
   the question pages.
+- `history/`: the change history (U21, below). `history-controller.js` has the GET, `history-view.js` and `history.njk`
+  build the page, and `change-words.js` writes each entry's sentences, its values and who made it.
+  [ADR 0013](docs/adr/0013-the-change-history-shows-what-the-api-sends.md) says why.
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
   a warning. A test compares them with the `x-material` members in the pinned contract.
 - `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier), `assignRolesOptions` and
@@ -1400,6 +1409,33 @@ anyone who may not use it and the refusals in one place ([ADR 0012](docs/adr/001
   `retired.html` and `deleted.html`. All but one measured `content 320 px` with GOV.UK classes only. `deprecated.html`,
   which names a replacement of 70 letters with no break, measured `content 685 px` until its paragraphs had the GOV.UK
   utility `govuk-!-text-break-word`, then `content 320 px`. No new custom class was needed.
+
+**Change history (U21, UI-PAGES.md section 5.17).** `GET /manage/data-assets/{identifier}/history`, for managers in every
+state (a catalogue user, someone who doesn't manage the data asset, and an identifier that isn't one are "Page not found";
+the page changes nothing, so a POST is "Page not found" too). The data asset is read first and `canManage` checked, and
+only then `GET …/changes?page[number]=N`, so the history, which holds people's names, is never asked for on behalf of
+someone who doesn't manage the data asset.
+
+- **The page:** `h1` "Change history", the data asset's title as the caption, the tested paragraph "Material changes
+  only: …", and a GOV.UK table with the caption "Changes, newest first" and the columns Date and time, Change and Made by,
+  10 to a page with GOV.UK pagination. The title is "Change history: [title]", with "(page 1 of 3)" when there is more
+  than one page, on the first page too. A page number that isn't one, or is past the last page, goes back to page 1.
+- **Date and time** are in London, in GOV.UK style (`src/server/common/helpers/format-date-time.js`): "25 November 2026,
+  10:38am", "5pm", "midday", "midnight".
+- **Change:** the API's changed members and list items, one line each, in a list when there are several: "Update
+  frequency changed from Weekly to Daily", "Valid to date set to 31 March 2027", "Review frequency removed (it was 12)",
+  "Keyword Cattle added", "Distribution Movements API removed", and for a changed item "Distribution Movements API:
+  Format changed from CSV to JSON". An action says what it was first ("Published", "Deprecated", "Retired"). Each old and
+  new value is cut to 100 characters with "…". A member, a role or a kind of change the UI has no words for is said from
+  its name, so a new one reads and never breaks the page ([ADR 0013](docs/adr/0013-the-change-history-shows-what-the-api-sends.md)).
+- **Made by** is "[name], [role]", such as "Example Steward, data steward". When Microsoft Entra ID could not give the name
+  the page says "Name not available" (`unavailable`) or "No longer in Microsoft Entra ID" (`notFound`), with the role.
+- **No `If-None-Match`.** The plan says to send it when the page refreshes, but the UI keeps no copy of a history between
+  requests, so it has nothing to compare with, and a copy of names would be one more place that holds them (ADR 0013).
+- **Measured at 320 px** (`src/server/routes/manage/history/reflow-pages.test.js`, with names, values and addresses of 70
+  letters with no break, a title of 160 characters and 3 pages): `change-history.html` measured `content 1383 px` with the
+  GOV.UK utility `govuk-!-text-break-word` on each cell, and `content 320 px` with the service's own `app-break-anywhere`,
+  as the other tables have; `change-history-empty.html` measured `content 320 px`.
 
 **Long words at 320 px.** The home page's 2 browse tables, its table of recently updated data assets and the search page
 were measured at 320 px with a name that is one long word (an earlier pull request had not). With names that break at a
