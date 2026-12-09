@@ -533,6 +533,30 @@ describe('The timeout warning', () => {
       }
     )
 
+    test('hides the error while it tries again, and shows it again when the second try fails too, so it is announced each time', async () => {
+      start()
+      await waitForWarning()
+      fetchMock.mockResolvedValueOnce(serverError)
+      await pressStaySignedIn()
+      expect(errorMessage().hidden).toBe(false)
+      const shown = []
+      let answer
+      fetchMock.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve
+        })
+      )
+
+      stayButton().click()
+      shown.push(errorMessage().hidden)
+      answer(serverError)
+      await advance(0)
+      shown.push(errorMessage().hidden)
+
+      expect(shown).toEqual([true, false])
+      expect($dialog.open).toBe(true)
+    })
+
     test('lets the user try again after an error, and hides the error when the warning opens next', async () => {
       start()
       await waitForWarning()

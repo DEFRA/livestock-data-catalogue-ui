@@ -286,6 +286,9 @@ export class TimeoutWarning extends ConfigurableComponent {
     }
 
     this.isSending = true
+    // Hidden while the request is sent, so a second failure shows the error
+    // again and a screen reader says it again
+    this.$error.hidden = true
     const result = await this.sendKeepAlive()
     this.isSending = false
 
