@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 
 import { config } from '#/config/config.js'
 import { buildNavigation } from './build-navigation.js'
+import { buildSessionTimeout } from './build-session-timeout.js'
 import { themeColour } from './theme-colour.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
 
@@ -35,6 +36,11 @@ export function context(request) {
     serviceDisplayName: config.get('serviceDisplayName'),
     breadcrumbs: [],
     navigation: buildNavigation(request),
+    // For the timeout warning. The CSRF token is added to a page's own view by
+    // the crumb plugin, but not to an error page made after it, so it is here
+    // too: the warning's buttons are forms that need it
+    sessionTimeout: buildSessionTimeout(request),
+    crumb: request?.plugins?.crumb,
     getAssetPath(asset) {
       if (!config.get('isProduction')) {
         return `${assetPath}/${asset}`

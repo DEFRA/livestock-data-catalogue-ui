@@ -122,7 +122,10 @@ const pages = [
   'search-filtered.html',
   'search-unbroken.html',
   'search-unbroken-filtered.html',
-  'cookies.html'
+  'cookies.html',
+  'timeout-warning.html',
+  'timed-out.html',
+  'timed-out-not-saved.html'
 ]
 const browsers = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
@@ -164,7 +167,8 @@ execFileSync(
     'src/server/routes/manage/history/reflow-pages.test.js',
     'src/server/routes/home/reflow-pages.test.js',
     'src/server/routes/data-assets/reflow-pages.test.js',
-    'src/server/routes/cookies/reflow-pages.test.js'
+    'src/server/routes/cookies/reflow-pages.test.js',
+    'src/server/routes/auth/reflow-pages.test.js'
   ],
   {
     env: {

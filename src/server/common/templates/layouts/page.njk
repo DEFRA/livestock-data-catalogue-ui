@@ -82,5 +82,6 @@
 {% endblock %}
 
 {% block bodyEnd %}
+  {% include "partials/app-timeout-warning.njk" %}
   <script type="module" src="{{ getAssetPath('src/client/javascripts/application.js') }}"></script>
 {% endblock %}

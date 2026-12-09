@@ -13,6 +13,10 @@ vi.mock('govuk-frontend', () => ({
   SkipLink: 'SkipLink'
 }))
 
+vi.mock('./components/timeout-warning.js', () => ({
+  TimeoutWarning: 'TimeoutWarning'
+}))
+
 describe('#application (the browser script)', () => {
   let startedComponents
 
@@ -22,7 +26,7 @@ describe('#application (the browser script)', () => {
     startedComponents = mockCreateAll.mock.calls.map(([component]) => component)
   })
 
-  test('Should start the GOV.UK Frontend components the pages use, and no others', () => {
+  test('Should start the GOV.UK Frontend components the pages use, and the timeout warning, and no others', () => {
     expect(startedComponents).toEqual([
       'Button',
       'CharacterCount',
@@ -30,7 +34,8 @@ describe('#application (the browser script)', () => {
       'ErrorSummary',
       'NotificationBanner',
       'Radios',
-      'SkipLink'
+      'SkipLink',
+      'TimeoutWarning'
     ])
   })
 })

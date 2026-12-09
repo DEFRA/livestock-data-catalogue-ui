@@ -121,7 +121,7 @@ describe('Record a review (UI-PAGES.md section 5.13)', () => {
         'When is the next review due?',
         'Who approved it? (optional)'
       ])
-      expect(normalise($('button.govuk-button').text())).toBe(
+      expect(normalise($('main button.govuk-button').text())).toBe(
         'Save and continue'
       )
       await expectNoAccessibilityViolations(response.payload)
@@ -404,7 +404,7 @@ describe('Record a review (UI-PAGES.md section 5.13)', () => {
           'Error: Record a review – Livestock Data Catalogue'
         )
         expect(errorSummaryOf($)).toEqual([[message, href]])
-        expect($('.govuk-error-message')).toHaveLength(1)
+        expect($('main .govuk-error-message')).toHaveLength(1)
         expect(patches()).toHaveLength(0)
       }
     )

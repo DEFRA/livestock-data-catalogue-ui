@@ -456,7 +456,7 @@ describe('The delivery group question (UI-PAGES.md section 5.6)', () => {
         expect(response.statusCode).toBe(statusCodes.badRequest)
         expect($('title').text()).toContain(`Error: ${question}`)
         expect(errorSummaryOf($)).toEqual([[message, '#deliveryGroup']])
-        expect(normalise($('.govuk-error-message').text())).toBe(
+        expect(normalise($('main .govuk-error-message').text())).toBe(
           `Error: ${message}`
         )
         expect(patches(state)).toHaveLength(0)

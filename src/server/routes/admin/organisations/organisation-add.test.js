@@ -156,7 +156,7 @@ describe('Add an organisation (S01, S02)', () => {
           .closest('.govuk-character-count')
           .attr('data-maxlength')
       ).toBe('2000')
-      expect(normalise($('button.govuk-button').text())).toBe(
+      expect(normalise($('main button.govuk-button').text())).toBe(
         'Save organisation'
       )
     })

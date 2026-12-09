@@ -164,7 +164,7 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       expect(input.attr('autocomplete')).toBe('off')
       expect(input.attr('spellcheck')).toBe('false')
       expect(input.attr('required')).toBeUndefined()
-      expect(normalise($('button.govuk-button').text())).toBe('Continue')
+      expect(normalise($('main button.govuk-button').text())).toBe('Continue')
       expect($('.govuk-back-link').attr('href')).toBe('/admin/people')
     })
 
@@ -421,7 +421,7 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
         normalise($(`#${radios.last().attr('id')}-item-hint`).text())
       ).toBe('distinctive.person.two@example.gov.uk')
       expect($('input[name="entraObjectId"]:checked')).toHaveLength(0)
-      expect(normalise($('button.govuk-button').text())).toBe('Continue')
+      expect(normalise($('main button.govuk-button').text())).toBe('Continue')
       expect($('main form').attr('method')).toBe('post')
       expect($('main form').attr('action')).toBe(resultsAddress)
       expect($('.govuk-back-link').attr('href')).toBe(findAddress)
@@ -674,7 +674,9 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
         )
       expect(labels).toEqual(['Example Department', 'Example Agency'])
       expect($('input[name="organisation"]:checked')).toHaveLength(0)
-      expect(normalise($('button.govuk-button').text())).toBe('Register person')
+      expect(normalise($('main button.govuk-button').text())).toBe(
+        'Register person'
+      )
       expect($('.govuk-back-link').attr('href')).toBe(findAddress)
     })
 
@@ -684,7 +686,7 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       const { $ } = await browser.get(registerAddress)
 
       expect(
-        $('input[type="hidden"]')
+        $('main input[type="hidden"]')
           .toArray()
           .map((input) => [$(input).attr('name'), $(input).attr('value')])
       ).toEqual([
@@ -1072,7 +1074,7 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       expect($('main a[href="/report-a-problem"]').text()).toBe(
         'What did you think of this service?'
       )
-      expect($('form')).toHaveLength(0)
+      expect($('main form')).toHaveLength(0)
       await expectNoAccessibilityViolations(response.payload)
     })
 

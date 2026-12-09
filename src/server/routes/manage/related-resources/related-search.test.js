@@ -124,7 +124,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       expect(normalise(form.find('button').text())).toBe('Search')
       expect(form.find('button').hasClass('govuk-button--secondary')).toBe(true)
       expect($('.govuk-radios')).toHaveLength(0)
-      expect($('form[method="post"]')).toHaveLength(0)
+      expect($('main form[method="post"]')).toHaveLength(0)
       expect($('textarea')).toHaveLength(0)
       expect($('.govuk-error-summary')).toHaveLength(0)
       expect($('.govuk-back-link').attr('href')).toBe(addAddress)
@@ -171,7 +171,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
         expect(normalise($('#q-error').text())).toBe(`Error: ${noWords}`)
         expect($('#q').val()).toBe('')
         expect($('.govuk-radios')).toHaveLength(0)
-        expect($('form[method="post"]')).toHaveLength(0)
+        expect($('main form[method="post"]')).toHaveLength(0)
         expect(state.searches).toHaveLength(0)
         await expectNoAccessibilityViolations(response.payload)
       }
@@ -251,7 +251,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       )
       expect($('#q').val()).toBe('llama')
       expect($('.govuk-radios')).toHaveLength(0)
-      expect($('form[method="post"]')).toHaveLength(0)
+      expect($('main form[method="post"]')).toHaveLength(0)
       expect($('.govuk-error-summary')).toHaveLength(0)
       expect(state.searches).toEqual([
         { 'filter[search]': 'llama', 'page[size]': '11' }
@@ -311,7 +311,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       expect(normalise($('label[for="description"]').text())).toBe(
         'Describe the relationship (optional)'
       )
-      expect(normalise($('form[method="post"] button').text())).toBe(
+      expect(normalise($('main form[method="post"] button').text())).toBe(
         'Add related resource'
       )
       expect($('.govuk-error-summary')).toHaveLength(0)

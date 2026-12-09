@@ -94,7 +94,7 @@ describe('Retire a data asset (UI-PAGES.md section 5.15)', () => {
           'Leave this blank if the data has not been deleted – for example, 27 3 2024'
         )
         expect($('.govuk-date-input input')).toHaveLength(3)
-        const button = $('form[method="post"] button')
+        const button = $('main form[method="post"] button')
         expect(normalise(button.text())).toBe('Retire data asset')
         expect(button.hasClass('govuk-button--warning')).toBe(true)
         expect($('.govuk-back-link').attr('href')).toBe(base)
@@ -121,7 +121,7 @@ describe('Retire a data asset (UI-PAGES.md section 5.15)', () => {
       expect(normalise($('h1').text())).toBe(`Retire ${title}`)
       expect($('.govuk-date-input')).toHaveLength(0)
       expect($('legend')).toHaveLength(0)
-      expect(normalise($('form[method="post"] button').text())).toBe(
+      expect(normalise($('main form[method="post"] button').text())).toBe(
         'Retire data asset'
       )
       await expectNoAccessibilityViolations(response.payload)
@@ -331,7 +331,7 @@ describe('Retire a data asset (UI-PAGES.md section 5.15)', () => {
         'Someone may have changed it since you opened the page. It is now Retired.'
       )
       expect($('main a:contains("Return to")').attr('href')).toBe(base)
-      expect($('form')).toHaveLength(0)
+      expect($('main form')).toHaveLength(0)
       expect($('.govuk-error-summary')).toHaveLength(0)
       await expectNoAccessibilityViolations(response.payload)
     })

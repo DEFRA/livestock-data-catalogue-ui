@@ -98,7 +98,8 @@ describe('#cacheControl', () => {
     const response = await server.inject({ method: 'GET', url, auth })
     const $ = cheerio.load(response.payload)
 
-    expect(response.payload).not.toMatch(/google|googletagmanager|gtm/i)
+    // "gtm" as a word, not as 3 letters, which a random CSRF token can hold
+    expect(response.payload).not.toMatch(/google|googletagmanager|\bgtm\b/i)
     expect($('iframe')).toHaveLength(0)
     expect($('.govuk-cookie-banner')).toHaveLength(0)
     expect($('script[src^="http"]')).toHaveLength(0)

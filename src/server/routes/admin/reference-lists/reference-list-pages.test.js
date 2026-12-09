@@ -269,7 +269,9 @@ describe('Reference lists (S02, S08 to S13, S15 to S17, S19 to S23, S25)', () =>
         expect(normalise($('.govuk-inset-text').text())).toBe(
           "This list is set in the service's code. Ask the development team to change it."
         )
-        expect($('a.govuk-button, button.govuk-button')).toHaveLength(0)
+        expect($('main a.govuk-button, main button.govuk-button')).toHaveLength(
+          0
+        )
         expect($('main a[href$="/add"]')).toHaveLength(0)
         expect($('.govuk-summary-card').length).toBeGreaterThan(0)
       }

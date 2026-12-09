@@ -153,7 +153,7 @@ describe('Add a delivery group (S04)', () => {
       expect($('.govuk-character-count').attr('data-maxlength')).toBe(
         String(maxDescription)
       )
-      expect(normalise($('button.govuk-button').text())).toBe(
+      expect(normalise($('main button.govuk-button').text())).toBe(
         'Save delivery group'
       )
     })
