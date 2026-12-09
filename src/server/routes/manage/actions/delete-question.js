@@ -51,7 +51,9 @@ export const deleteQuestion = defineQuestion({
   refusals: {
     DRAFT_IS_LINKED: linkedDraftRefusal,
     PUBLISHED_CANNOT_BE_DELETED: publishedRefusal,
-    INVALID_STATE_CHANGE: stateRefusal('delete')
+    INVALID_STATE_CHANGE: stateRefusal('delete'),
+    // No saved answers to name, so a change someone else made is a page
+    REVISION_MISMATCH: stateRefusal('delete')
   },
   fields: [confirmField('this data asset')],
   resolve: ({ data }) => ({

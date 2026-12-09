@@ -422,19 +422,27 @@ describe('Delete a draft (UI-PAGES.md section 5.16)', () => {
       expect(normalise($('main').text())).not.toContain('It is now')
     })
 
-    test('Should show the page again with the revision, and say someone else changed the data asset, on a conflict (412)', async () => {
+    test('Should show a page, never the question again, and say what it is now, when someone else changed it first (412)', async () => {
       stubActionsApi({
         document: draft(),
-        answer: () => apiError(412, 'REVISION_MISMATCH')
+        answer: (_request, current) => {
+          current.document = completeDocument({ state: 'PUBLISHED' })
+          return apiError(412, 'REVISION_MISMATCH')
+        }
       })
 
       const { response, $ } = await confirm('yes')
 
-      expect(response.statusCode).toBe(statusCodes.badRequest)
-      expect(normalise($('.govuk-error-summary__title').text())).toBe(
-        'Someone else changed this data asset after you opened this page'
+      expect(response.statusCode).toBe(statusCodes.conflict)
+      expect($('title').text()).toContain(`You cannot delete ${title}`)
+      expect(normalise($('h1').text())).toBe(`You cannot delete ${title}`)
+      expect(normalise($('main').text())).toContain(
+        'Someone may have changed it since you opened the page. It is now Published.'
       )
-      expect($('input[name="revision"]').attr('value')).toBe('3')
+      expect($('main a:contains("Return to")').attr('href')).toBe(base)
+      expect($('form')).toHaveLength(0)
+      expect($('.govuk-error-summary')).toHaveLength(0)
+      await expectNoAccessibilityViolations(response.payload)
     })
 
     test('Should say the answer may not have been saved when the API did not answer', async () => {

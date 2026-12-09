@@ -635,23 +635,30 @@ describe('Deprecate a data asset (UI-PAGES.md section 5.14)', () => {
       await expectNoAccessibilityViolations(response.payload)
     })
 
-    test('Should show the page again with the revision, and say someone else changed it, on a conflict (412)', async () => {
+    test('Should show a page, never the form again, and say what it is now, when someone else changed it first (412)', async () => {
       stubActionsApi({
         document: published(),
         results: matches(3),
-        answer: () => apiError(412, 'REVISION_MISMATCH')
+        answer: (_request, current) => {
+          current.document = completeDocument({ state: 'DEPRECATED' })
+          return apiError(412, 'REVISION_MISMATCH')
+        }
       })
 
       const { response, $ } = await deprecate('movements', {
         replacement: identifierOf(0)
       })
 
-      expect(response.statusCode).toBe(statusCodes.badRequest)
-      expect(normalise($('.govuk-error-summary__title').text())).toBe(
-        'Someone else changed this data asset after you opened this page'
+      expect(response.statusCode).toBe(statusCodes.conflict)
+      expect($('title').text()).toContain(`You cannot deprecate ${title}`)
+      expect(normalise($('h1').text())).toBe(`You cannot deprecate ${title}`)
+      expect(normalise($('main').text())).toContain(
+        'Someone may have changed it since you opened the page. It is now Deprecated.'
       )
-      expect(radiosOf($)).toHaveLength(4)
-      expect($('input[name="revision"]').attr('value')).toBe('3')
+      expect($('main a:contains("Return to")').attr('href')).toBe(base)
+      expect($('form')).toHaveLength(0)
+      expect($('.govuk-error-summary')).toHaveLength(0)
+      await expectNoAccessibilityViolations(response.payload)
     })
 
     test('Should say the answer may not have been saved when the API did not answer', async () => {

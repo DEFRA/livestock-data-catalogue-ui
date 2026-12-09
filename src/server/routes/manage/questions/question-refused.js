@@ -135,6 +135,21 @@ function fieldErrorsFor({ error, question, context, answers }) {
 }
 
 /**
+ * The page the question says explains this refusal (its `refusals`, by the API's
+ * code), or nothing.
+ */
+function refusalFor({ error, request, h, question, context }) {
+  return refusalPageFor(
+    h,
+    error,
+    question,
+    context,
+    flowOf(request.payload, question),
+    request.catalogueApi
+  )
+}
+
+/**
  * What to show when the API didn't save the answer: a field error, someone
  * else's change (412), a refusal, or the problem page. A code nobody planned
  * for is rethrown, so the user sees the problem page and it is logged as a
@@ -154,7 +169,9 @@ export async function refusedPage(failure) {
     logSaved(request, question, context.identifier, error.savedRecord)
   }
   if (error.kind === errorKinds.revision) {
-    return conflictPage(failure)
+    // An action page has no saved answers to name, so a change someone else
+    // made first is a page that says so, not the form again (`refusals`)
+    return (await refusalFor(failure)) ?? conflictPage(failure)
   }
   if (error.hasCode(retiredIsReadOnly)) {
     return retiredPage(h, context)
@@ -163,14 +180,7 @@ export async function refusedPage(failure) {
   // A refusal the page explains as a page comes before one that is a message
   // on a field, because the same code can be either (removing the only
   // distribution of a deprecated data asset, and changing one)
-  const refusal = await refusalPageFor(
-    h,
-    error,
-    question,
-    context,
-    flowOf(request.payload, question),
-    request.catalogueApi
-  )
+  const refusal = await refusalFor(failure)
   if (refusal) {
     return refusal
   }

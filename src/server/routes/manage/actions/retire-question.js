@@ -45,7 +45,11 @@ export const retireQuestion = defineQuestion({
     warning:
       'Catalogue users will no longer be able to find or see this data asset. You cannot publish it again.'
   },
-  refusals: { INVALID_STATE_CHANGE: stateRefusal('retire') },
+  refusals: {
+    INVALID_STATE_CHANGE: stateRefusal('retire'),
+    // No saved answers to name, so a change someone else made is a page
+    REVISION_MISMATCH: stateRefusal('retire')
+  },
   fields: [deletionDateField],
   // A draft has no data to have deleted, so no date to ask for
   resolve: ({ data }) => ({

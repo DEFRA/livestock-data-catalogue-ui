@@ -79,7 +79,11 @@ export const deprecateQuestion = defineQuestion({
     buttonText: 'Deprecate without a replacement'
   },
   pageMessages: { LIST_FULL: { text: fullMessage } },
-  refusals: { INVALID_STATE_CHANGE: stateRefusal('deprecate') },
+  refusals: {
+    INVALID_STATE_CHANGE: stateRefusal('deprecate'),
+    // No saved answers to name, so a change someone else made is a page
+    REVISION_MISMATCH: stateRefusal('deprecate')
+  },
   fields: [
     {
       type: 'radios',
