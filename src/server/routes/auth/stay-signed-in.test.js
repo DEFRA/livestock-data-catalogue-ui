@@ -191,6 +191,20 @@ describe('Staying signed in', () => {
     expect(await readSession(sessionId)).toBeNull()
   })
 
+  test('answers 503, so the page says it could not keep the user signed in, when the session cannot be saved', async () => {
+    const { jar, saveSession } = await signInAgo(0)
+    const { crumb } = await loadCrumb(server, '/', jar)
+    saveSession.mockClear()
+    saveSession.mockRejectedValue(
+      Object.assign(new Error('fake-secret-detail'), { code: 'ECONNRESET' })
+    )
+
+    const response = await post(jar, new URLSearchParams({ crumb }).toString())
+
+    expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
+    expect(response.payload).toBe('')
+  })
+
   test('answers 401, so the page goes to the signed out page, when there is no session', async () => {
     const jar = {}
     const { crumb } = await loadCrumb(server, '/auth/sign-out', jar)

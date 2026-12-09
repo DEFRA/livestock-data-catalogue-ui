@@ -25,6 +25,7 @@ export const renewal = Object.freeze({
   renewed: 'renewed',
   recent: 'recent',
   gone: 'gone',
+  failed: 'failed',
   skipped: 'skipped'
 })
 
@@ -207,6 +208,11 @@ function wasRenewedRecently(renewedAt) {
  * out (in another tab, say) can't bring the session back. A request that
  * reads it just before another ends it can still write it back: the gap is the
  * time between this read and write, which is short (ADR 0014).
+ *
+ * It fails open: if the store can't be read or written the request is still
+ * accepted and the user stays signed in (a warning is logged, with a code only),
+ * because only the restart of the idle time failed. Saving a refreshed token,
+ * in validateUserSession, is different: it fails closed.
  * @param {import('@hapi/hapi').Request} request
  * @param {{ force?: boolean }} [options]
  * @returns {Promise<string>} one of `renewal`
@@ -223,16 +229,29 @@ export async function renewUserSession(request, { force = false } = {}) {
   }
 
   const { userSessionCache } = request.server
-  const current = await userSessionCache.get(sessionId)
-  const absoluteTimeLeft = current ? absoluteTimeLeftMs(current.signedInAt) : 0
-  if (absoluteTimeLeft <= 0) {
-    return renewal.gone
-  }
+  try {
+    const current = await userSessionCache.get(sessionId)
+    const absoluteTimeLeft = current
+      ? absoluteTimeLeftMs(current.signedInAt)
+      : 0
+    if (absoluteTimeLeft <= 0) {
+      return renewal.gone
+    }
 
-  await userSessionCache.set(
-    sessionId,
-    { ...current, renewedAt: Date.now() },
-    sessionCacheTtlMs(absoluteTimeLeft)
-  )
-  return renewal.renewed
+    await userSessionCache.set(
+      sessionId,
+      { ...current, renewedAt: Date.now() },
+      sessionCacheTtlMs(absoluteTimeLeft)
+    )
+    return renewal.renewed
+  } catch (error) {
+    // The user is still signed in, because this request was accepted and the
+    // session is as valid as it was. Only the idle time was not restarted, so
+    // the session may end sooner than the page said. Nothing of the session
+    // goes in the log.
+    request.logger.warn(
+      `The session could not be renewed, so its idle time was not restarted (code: ${errorCode(error)})`
+    )
+    return renewal.failed
+  }
 }

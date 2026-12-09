@@ -129,6 +129,21 @@ describe('Starting the idle time again (session renewal)', () => {
       expect(saveSession).toHaveBeenCalledTimes(1)
     })
 
+    test('does not sign the user out when it cannot save the session: the page still opens, and the next request is accepted', async () => {
+      const { jar, saveSession } = await signedIn()
+      saveSession.mockRejectedValueOnce(
+        Object.assign(new Error('fake-secret-detail'), { code: 'ECONNRESET' })
+      )
+
+      const first = await get(jar, '/')
+      const second = await get(jar, '/')
+
+      expect(first.statusCode).toBe(statusCodes.ok)
+      expect(second.statusCode).toBe(statusCodes.ok)
+      expect(first.payload).not.toContain('fake-secret-detail')
+      expect(saveSession).toHaveBeenCalledTimes(2)
+    })
+
     test('does not bring back a session that was ended after the request began, as when the user signed out in another tab', async () => {
       const { jar, sessionId, saveSession } = await signedIn()
       const readSession = server.userSessionCache.get.bind(

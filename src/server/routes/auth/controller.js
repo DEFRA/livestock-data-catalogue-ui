@@ -197,6 +197,15 @@ export const signOutController = {
   }
 }
 
+// What "Stay signed in" answers for each result of saving the session
+const staySignedInStatus = {
+  [renewal.renewed]: statusCodes.noContent,
+  [renewal.skipped]: statusCodes.noContent,
+  [renewal.recent]: statusCodes.noContent,
+  [renewal.gone]: statusCodes.unauthorized,
+  [renewal.failed]: statusCodes.serviceUnavailable
+}
+
 // "Stay signed in" in the timeout warning (WCAG 2.2.1). It changes state, so it
 // is a POST with a CSRF token (the crumb plugin checks it), sent by the page's
 // script. Every accepted request starts the idle time again (plugins/session-
@@ -225,16 +234,11 @@ export const staySignedInController = {
     }
 
     // "Stay signed in" is the user's own choice, so it saves the session now,
-    // whatever the accepted request before it did
+    // whatever the accepted request before it did. If it can't, the page is
+    // told, so it doesn't say the user stayed signed in when they didn't
     const result = await renewUserSession(request, { force: true })
 
-    return h
-      .response()
-      .code(
-        result === renewal.gone
-          ? statusCodes.unauthorized
-          : statusCodes.noContent
-      )
+    return h.response().code(staySignedInStatus[result])
   }
 }
 

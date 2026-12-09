@@ -257,6 +257,39 @@ describe('#validateUserSession', () => {
       expect(request.server.userSessionCache.set).not.toHaveBeenCalled()
     })
 
+    test('keeps the user signed in, and logs a warning with a code only, when the store cannot be written', async () => {
+      const { request } = acceptedRequest(new Date().toISOString())
+      request.server.userSessionCache.set.mockRejectedValue(
+        Object.assign(new Error('fake-secret-detail'), { code: 'ECONNRESET' })
+      )
+
+      const result = await renewUserSession(request)
+
+      expect(result).toBe(renewal.failed)
+      expect(request.logger.warn).toHaveBeenCalledWith(
+        'The session could not be renewed, so its idle time was not restarted (code: ECONNRESET)'
+      )
+      const [message] = request.logger.warn.mock.calls[0]
+      expect(message).not.toContain('fake-secret-detail')
+      expect(message).not.toContain('fake-session-id')
+      expect(message).not.toContain('fake-new')
+    })
+
+    test('keeps the user signed in, and logs the same fixed warning, when the store cannot be read', async () => {
+      const { request } = acceptedRequest(new Date().toISOString())
+      request.server.userSessionCache.get.mockRejectedValue(
+        Object.assign(new Error('fake-secret-detail'), { code: 'ETIMEDOUT' })
+      )
+
+      const result = await renewUserSession(request)
+
+      expect(result).toBe(renewal.failed)
+      expect(request.logger.warn).toHaveBeenCalledWith(
+        'The session could not be renewed, so its idle time was not restarted (code: ETIMEDOUT)'
+      )
+      expect(request.server.userSessionCache.set).not.toHaveBeenCalled()
+    })
+
     test.each([
       [
         'credentials injected in a test, with no session ID',
