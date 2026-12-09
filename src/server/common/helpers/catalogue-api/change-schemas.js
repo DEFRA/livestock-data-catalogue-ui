@@ -81,9 +81,6 @@ export const dataAssetActionDocument = Joi.object({
   meta: returnedToDraftMeta
 }).unknown(true)
 
-/** The answer to publishing a data asset */
-export const publishedDocument = dataAssetActionDocument
-
 /**
  * A data service the API has just added (POST /v1/data-services): its ID,
  * which a distribution is linked to it by, and its title.

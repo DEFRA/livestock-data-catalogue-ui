@@ -8,8 +8,8 @@ import {
 import { relatedId } from '#/server/common/helpers/catalogue-api/json-api.js'
 import { dataAssetPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import {
-  publicationChecksDocument,
-  publishedDocument
+  dataAssetActionDocument,
+  publicationChecksDocument
 } from '#/server/common/helpers/catalogue-api/response-schemas.js'
 import { loadDataAssetLists } from '../../data-assets/data-asset-lists.js'
 import {
@@ -311,7 +311,7 @@ export const publishController = {
         {
           revision: Number(request.payload.revision),
           body: { data: { type: publicationType } },
-          schema: publishedDocument
+          schema: dataAssetActionDocument
         }
       )
     } catch (error) {

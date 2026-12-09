@@ -1,14 +1,14 @@
 import { exampleResponse } from '#/test-helpers/openapi.js'
-import { dataAssetActionDocument, publishedDocument } from './change-schemas.js'
+import { dataAssetActionDocument } from './change-schemas.js'
 import { checkAgainst } from './response-schemas.js'
 
 const path = '/v1/data-assets/{dataAssetIdentifier}/publications'
 
-describe('#publishedDocument', () => {
+describe('#dataAssetActionDocument, for publishing', () => {
   test("Should accept the contract's example of publishing", () => {
     const { body } = exampleResponse(path, 'post', 201, 'published')
 
-    expect(checkAgainst(publishedDocument, body).isValid).toBe(true)
+    expect(checkAgainst(dataAssetActionDocument, body).isValid).toBe(true)
   })
 
   test.each([
@@ -21,14 +21,14 @@ describe('#publishedDocument', () => {
     const { body } = exampleResponse(path, 'post', 201, 'published')
     change(body)
 
-    expect(checkAgainst(publishedDocument, body).isValid).toBe(false)
+    expect(checkAgainst(dataAssetActionDocument, body).isValid).toBe(false)
   })
 
   test('Should accept members it does not read, such as the recommendations', () => {
     const { body } = exampleResponse(path, 'post', 201, 'published')
     body.meta.somethingNew = true
 
-    expect(checkAgainst(publishedDocument, body).isValid).toBe(true)
+    expect(checkAgainst(dataAssetActionDocument, body).isValid).toBe(true)
   })
 })
 
