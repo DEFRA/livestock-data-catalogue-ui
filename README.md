@@ -126,14 +126,17 @@ There is no client secret: the service proves who it is to Entra ID with a short
    `/auth/signed-in`. That route reads the return path once (if it is still there), starts a new session store (to
    prevent session fixation) and sends the user to the page they asked for, or to `/` if the 10 minutes have passed.
 5. On each request the session is looked up in Redis. If the access token is close to expiry it is refreshed. If the
-   refresh fails, the session is deleted and the user has to sign in again. Every valid request saves the session again,
-   so the idle limit counts from the user's last request, as the cookie's does. A session also ends 21 hours after
+   refresh fails, or the refreshed token can't be saved, the session is deleted and the user has to sign in again. A
+   request that is accepted (its CSRF token, capability, address and form all passed) saves the session again, at
+   most once a minute (`renewedAt`), so the idle limit counts from the user's last accepted request, as the cookie's
+   does; a refused request never does. If that save fails the user stays signed in and a warning is logged. A session
+   also ends 21 hours after
    sign-in (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one
    with no usable sign-in time is ended too (it fails closed). Redis keeps a session for the idle limit or the time left
    before the absolute end, whichever is shorter, so it never keeps one past its end ([ADR 0002](docs/adr/0002-session-limits.md)).
-   `POST /auth/stay-signed-in` (with the CSRF token, answering 204) is what the timeout warning's "Stay signed in" button
-   calls: it needs nothing of its own, because the request itself starts the idle time again, and it can be done as
-   often as the user likes until the absolute end ([ADR 0014](docs/adr/0014-timeout-warning.md)).
+   `POST /auth/stay-signed-in` (with the CSRF token) is what the timeout warning's "Stay signed in" button calls: it
+   saves the session at once, not once a minute, and answers 204, or 401 when the session has gone, or 503 when it can't
+   be saved. It can be done as often as the user likes until the absolute end ([ADR 0014](docs/adr/0014-timeout-warning.md)).
 6. The "Sign out" link in the service navigation opens `GET /auth/sign-out`, a page with a "Sign out" button in a form.
    A GET never signs anyone out. The button does `POST /auth/sign-out` with the CSRF token (`crumb`), which deletes the
    session and cookie, then sends the user to Entra ID's sign-out page, which returns them to `/auth/signed-out`. A
@@ -206,6 +209,12 @@ signed-in user has a warning ([ADR 0014](docs/adr/0014-timeout-warning.md), LDAT
 - **Without JavaScript**, or in a browser with no `<dialog>`, there is no warning. The limits still apply on the server,
   and `/auth/timed-out` and "We did not save your answer." say what happened. The accessibility statement says so.
 
+**Follow-up: a 401 from the catalogue API on a POST.** A form posted with a valid session can still get a 401 from the
+catalogue API, for example when its access token has been withdrawn. The UI then drops the session and sends the user
+to sign in again (a 303 to `/auth/sign-in`, `src/server/common/helpers/catalogue-api/error-response.js`), without
+saying "We did not save your answer.", which only a POST with no valid session says. The answer is lost on the way, as
+it was before. A later pull request should show the same page for this case.
+
 **Request for a Defra exception.** The warning is a component that isn't in the GOV.UK Design System. The team has yet to
 ask Defra's design and standards contacts for an exception, and has yet to have the warning tested with assistive
 technology: see the request in [ADR 0014](docs/adr/0014-timeout-warning.md). It uses only GOV.UK Frontend's styles and the
@@ -240,7 +249,7 @@ such as `SESSION_COOKIE_TTL=300000 SESSION_CACHE_TTL=300000 SESSION_WARNING_SECO
 | `SESSION_COOKIE_PASSWORD`             | Secret that encrypts the session, sign-in and sign-in state cookies. At least 32 characters. Set it as a secret in the CDP Portal                                                                                                                                            | A development-only value locally, none in production | In production |
 | `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                                                                                                                                                             | `true` in production, `false` locally                | No            |
 | `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                                                                                                                                                 | 4 hours                                              | No            |
-| `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after the user's last request, in milliseconds. Every valid request saves the session again                                                                                                    | 4 hours                                              | No            |
+| `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after the user's last accepted request, in milliseconds. An accepted request saves the session again, at most once a minute                                                                    | 4 hours                                              | No            |
 | `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number of seconds above 0, and at most 21 hours, so it can't be turned off or lengthened                                                                                        | 21 hours                                             | No            |
 | `SESSION_WARNING_SECONDS`             | How long before the idle limit (the shorter of `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`) the timeout warning opens, in seconds, and so how long the user has to answer it. A whole number from 20 (WCAG 2.2.1) to 600, and at least a minute shorter than the idle limit | 120 (2 minutes)                                      | No            |
 | `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. A whole number of seconds above 0, and at most 1 hour                                                                                               | 10 minutes                                           | No            |
@@ -337,7 +346,7 @@ Vite development server's asset route also needs sign-in.
 ### Personal data
 
 While a user is signed in, Redis holds their Entra ID object ID, name, email address, login hint, and
-access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the user's last request (every valid request saves the session again), and deleted when
+access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the user's last accepted request (saved again at most once a minute), and deleted when
 the user signs out. The session store (yar) also holds, for at most `USER_PERMISSIONS_CACHE_SECONDS`, the user's
 catalogue roles and registered person ID, read from the backend, tied to their user ID and emptied when they sign in or
 out. The user's access token goes only to the backend (`BACKEND_API_URL`, checked at start-up) and never to the browser.
