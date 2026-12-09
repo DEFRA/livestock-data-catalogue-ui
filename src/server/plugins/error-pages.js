@@ -47,6 +47,8 @@ export const errorPages = {
             'A form was posted with no valid session, so the answer was not saved'
           )
 
+          // "Sign in" returns to a GET of this same path: every POST route has
+          // a GET route at its path (plugins/post-routes.test.js checks)
           return timedOutPage(h, { returnPath: request.path }).code(statusCode)
         }
 
