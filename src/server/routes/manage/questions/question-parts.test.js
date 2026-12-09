@@ -485,6 +485,22 @@ describe('#buildQuestionView', () => {
       expect(build().intro).toBeNull()
     })
 
+    test('Should have no warning and no paragraphs when the page says none', () => {
+      const view = build({
+        question: { ...action, intro: { paragraphs: ['Only words'] } }
+      })
+
+      expect(view.intro).toEqual({
+        warning: null,
+        paragraphs: ['Only words'],
+        link: null
+      })
+      expect(
+        build({ question: { ...action, intro: { warning: 'Only a warning' } } })
+          .intro
+      ).toEqual({ warning: 'Only a warning', paragraphs: [], link: null })
+    })
+
     test('Should offer the one answer it can still take only when the search has nothing to choose from', () => {
       const question = {
         ...action,

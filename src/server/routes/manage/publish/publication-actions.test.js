@@ -274,7 +274,7 @@ describe('Publication checks as actions (UI-PAGES.md section 3.3)', () => {
     const unbuilt = (builtPaths) => (path, params) =>
       builtPaths.includes(path) ? links(path, params) : null
 
-    test('Should link to the Review summary until recording a review is built', () => {
+    test('Should show the action with no link when its page is not built, such as recording a review', () => {
       const { actions } = actionsFor([['DATES_CONFLICT', 'nextReviewDate']], {
         linkTo: unbuilt(['review'])
       })
@@ -282,7 +282,7 @@ describe('Publication checks as actions (UI-PAGES.md section 3.3)', () => {
       expect(actions).toEqual([
         {
           text: 'correct the next review date, which is before the last review',
-          href: `${base}/review`
+          href: null
         }
       ])
     })

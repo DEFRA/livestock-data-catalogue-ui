@@ -8,8 +8,7 @@ import { uuidPattern } from '#/server/common/helpers/catalogue-api/path-patterns
  * the link. A check the UI doesn't know shows as its `detail` text with no
  * link, and the caller logs it, so a new backend check never hides.
  *
- * A link to a page that isn't built is left out (see manage-pages.js), and an
- * entry can say which built page to use instead (`fallbackPath`).
+ * A link to a page that isn't built is left out (see manage-pages.js).
  */
 
 const distributionsMember = 'distributions'
@@ -38,7 +37,6 @@ const responsibilityPath = 'responsibility'
  * @property {string|((context: ActionContext) => string)} text
  * @property {string|((context: ActionContext) => string)} path - after the
  * manage address, with `{distributionId}` for a distribution's ID
- * @property {string} [fallbackPath] - a built page to link to while `path` isn't
  */
 
 /** @type {CheckAction[]} */
@@ -154,12 +152,10 @@ const checkActions = [
     path: 'dates/coverage'
   },
   {
-    // Recording a review is built later: until then, the Review summary
     code: datesConflict,
     member: 'nextReviewDate',
     text: 'correct the next review date, which is before the last review',
-    path: 'review/record',
-    fallbackPath: 'review'
+    path: 'review/record'
   },
   {
     code: 'DATA_OWNER_REQUIRED',
@@ -274,9 +270,7 @@ function actionOf(action, parts, { links, context }) {
     parts.distributionId === undefined
       ? undefined
       : { [distributionIdParameter]: parts.distributionId }
-  const href =
-    links(resolve(action.path, context), params) ??
-    (action.fallbackPath ? links(action.fallbackPath) : null)
+  const href = links(resolve(action.path, context), params)
 
   return { text: resolve(action.text, context), href }
 }
