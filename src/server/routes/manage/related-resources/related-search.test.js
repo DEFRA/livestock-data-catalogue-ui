@@ -579,16 +579,21 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       expect(logs.text()).not.toContain('confidential')
     })
 
-    test('Should be returned to the page without the words when the form that saves is sent', async () => {
+    test('Should be told the answer was not saved, with a sign in that returns to the page without the words, when the form that saves is sent', async () => {
       stubRelatedApi({ results: matches(2) })
       const browser = createBrowser(server, null)
 
-      const { response } = await browser.post(dataAssetAddress, {
+      const { response, $ } = await browser.post(dataAssetAddress, {
         q: 'confidential cattle',
         ...{ revision: '3', targetResourceIdentifier: 'DA2111A' }
       })
 
-      expect(response.headers.location).toBe(signIn(dataAssetAddress))
+      expect(response.statusCode).toBe(statusCodes.unauthorized)
+      expect($('main h1 + p').text()).toContain('We did not save your answer.')
+      expect($('main a.govuk-button').attr('href')).toBe(
+        signIn(dataAssetAddress)
+      )
+      expect(response.payload).not.toContain('confidential')
     })
 
     test('Should be returned with the query on every other manage page, as before', async () => {

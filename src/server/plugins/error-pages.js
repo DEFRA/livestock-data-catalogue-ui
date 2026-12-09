@@ -1,5 +1,22 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { errorCode } from '#/server/common/helpers/auth/error-code.js'
+import { timedOutPage } from '#/server/common/helpers/auth/timed-out-page.js'
+
+/**
+ * A form posted with no valid session, because it ended while the user filled
+ * the form in. Only a route that needs sign in gets here (its authentication
+ * mode is "required"), so a refused sign-in response from Microsoft, whose
+ * route needs none, is not mistaken for it.
+ * @param {import('@hapi/hapi').Request} request
+ * @param {number} statusCode
+ */
+function endedSessionPost(request, statusCode) {
+  return (
+    statusCode === statusCodes.unauthorized &&
+    request.method === 'post' &&
+    request.auth.mode === 'required'
+  )
+}
 
 /**
  * Shows the GOV.UK error pages instead of the framework's own errors:
@@ -24,6 +41,14 @@ export const errorPages = {
         }
 
         const statusCode = response.output.statusCode
+
+        if (endedSessionPost(request, statusCode)) {
+          request.logger.warn(
+            'A form was posted with no valid session, so the answer was not saved'
+          )
+
+          return timedOutPage(h, { returnPath: request.path }).code(statusCode)
+        }
 
         if (statusCode === statusCodes.notFound) {
           return h

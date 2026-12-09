@@ -584,19 +584,21 @@ describe('Record a review (UI-PAGES.md section 5.13)', () => {
       expect(state.requests).toHaveLength(1)
     })
 
-    test('Should send someone who is not signed in to sign in, on GET and POST', async () => {
+    test('Should send someone who is not signed in to sign in on GET, and say the answer was not saved on POST', async () => {
       stubActionsApi()
       const browser = createBrowser(server, null)
 
       const get = await browser.get(reviewAddress)
       const post = await browser.post(reviewAddress, {})
 
-      for (const { response } of [get, post]) {
-        expect([statusCodes.found, statusCodes.seeOther]).toContain(
-          response.statusCode
-        )
-        expect(response.headers.location).toContain('/auth/sign-in')
-      }
+      expect([statusCodes.found, statusCodes.seeOther]).toContain(
+        get.response.statusCode
+      )
+      expect(get.response.headers.location).toContain('/auth/sign-in')
+      expect(post.response.statusCode).toBe(statusCodes.unauthorized)
+      expect(post.$('main h1 + p').text()).toContain(
+        'We did not save your answer.'
+      )
       expect(callsExceptMe()).toHaveLength(0)
     })
 

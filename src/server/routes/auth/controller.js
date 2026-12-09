@@ -10,12 +10,12 @@ import {
   maxReturnPathLength,
   safeReturnPath
 } from '#/server/common/helpers/auth/return-path.js'
-import { formatDuration } from '#/server/common/helpers/format-duration.js'
 import {
   keepReturnPath,
   takeReturnPath
 } from '#/server/common/helpers/auth/sign-in-state.js'
 import { signOutRedirectUrl } from '#/server/common/helpers/auth/sign-out-redirect.js'
+import { timedOutPage } from '#/server/common/helpers/auth/timed-out-page.js'
 import {
   createUserSession,
   dropUserSession
@@ -244,11 +244,6 @@ export const timedOutController = {
     auth: false
   },
   handler(_request, h) {
-    return h.view('auth/timed-out', {
-      pageTitle: 'For your security, we signed you out',
-      signInPath: authPaths.signIn,
-      idleTime: formatDuration(config.get('session.cookie.ttl')),
-      absoluteTime: formatDuration(config.get('session.absoluteTtl'))
-    })
+    return timedOutPage(h)
   }
 }
