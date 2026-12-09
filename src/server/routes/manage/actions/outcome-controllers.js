@@ -100,6 +100,8 @@ function dataAssetOutcome({ path, kind, state, build }) {
       const { body } = await readManagedDataAsset(request, { identifier })
       assertCanManage(request, body)
 
+      // The outcome is consumed before the state check on purpose: a page that
+      // is "Page not found" must not be shown later for the same action
       const outcome = takeOutcome(request, { kind, identifier })
       if (!outcome) {
         return redirectTo(h, manageDataAssetAddress(identifier))
