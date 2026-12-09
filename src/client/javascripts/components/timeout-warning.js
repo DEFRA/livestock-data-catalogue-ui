@@ -23,7 +23,9 @@ const requestMarginMs = 2000
 const maxTimerDelayMs = 2147483647
 // The seconds left at which the status says the time again, apart from each
 // whole minute, so a screen reader isn't interrupted every second
-const announceAtSeconds = [30, 10]
+const halfMinuteSeconds = 30
+const tenSeconds = 10
+const announceAtSeconds = [halfMinuteSeconds, tenSeconds]
 const httpStatus = { noContent: 204, unauthorized: 401 }
 const keepAliveResult = {
   extended: 'extended',
@@ -180,7 +182,7 @@ export class TimeoutWarning extends ConfigurableComponent {
     this.isOpen = false
     this.isSending = false
     this.hasTimedOut = false
-    this.timer = undefined
+    this.timer = null
     this.endsAt = 0
     this.announcements = []
 
@@ -196,7 +198,7 @@ export class TimeoutWarning extends ConfigurableComponent {
       .querySelector('[data-app-timeout-warning-stay]')
       .addEventListener('click', (event) => {
         event.preventDefault()
-        this.staySignedIn()
+        this.runStaySignedIn()
       })
 
     // Signing out is the form's own POST, which the browser sends. The other
@@ -213,13 +215,13 @@ export class TimeoutWarning extends ConfigurableComponent {
     // to close the warning and leave the session running out
     this.$root.addEventListener('cancel', (event) => {
       event.preventDefault()
-      this.staySignedIn()
+      this.runStaySignedIn()
     })
 
     // Some browsers close a dialog on a second Escape whatever the page did
     this.$root.addEventListener('close', () => {
       if (this.isOpen) {
-        this.staySignedIn()
+        this.runStaySignedIn()
       }
     })
 
@@ -265,7 +267,10 @@ export class TimeoutWarning extends ConfigurableComponent {
 
     if (message.type === messageTypes.activity) {
       this.otherTabWasUsed(message.at)
-    } else if (message.type === messageTypes.signedOut) {
+      return
+    }
+
+    if (message.type === messageTypes.signedOut) {
       this.otherTabSignedOut(message.reason)
     }
   }
@@ -392,6 +397,18 @@ export class TimeoutWarning extends ConfigurableComponent {
     this.$status.textContent = `For your security, we will sign you out in ${timeLeft}.`
   }
 
+  /**
+   * Runs staySignedIn for an event, which doesn't wait for it. If it fails in
+   * a way it didn't expect, the user is told, as for any other failure, and can
+   * try again.
+   */
+  runStaySignedIn() {
+    this.staySignedIn().catch(() => {
+      this.isSending = false
+      this.showError()
+    })
+  }
+
   async staySignedIn() {
     if (this.isSending || this.hasTimedOut) {
       return
@@ -448,6 +465,9 @@ export class TimeoutWarning extends ConfigurableComponent {
   showError() {
     this.$error.hidden = false
     if (!this.$root.open) {
+      // Closed already, by the browser or before something went wrong: it is
+      // open again now, so the next success closes it
+      this.isOpen = true
       this.$root.showModal()
     }
   }

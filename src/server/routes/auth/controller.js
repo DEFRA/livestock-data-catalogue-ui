@@ -28,6 +28,7 @@ import {
 } from '#/server/common/helpers/auth/session-limits.js'
 
 const authConfig = config.get('auth')
+const formContentType = 'application/x-www-form-urlencoded'
 // The sign-out form has only the CSRF token
 const maxSignOutBytes = 1024
 
@@ -112,7 +113,7 @@ export const callbackFormPostController = {
     plugins: { crumb: false },
     payload: {
       parse: true,
-      allow: 'application/x-www-form-urlencoded',
+      allow: formContentType,
       maxBytes: maxCallbackBytes
     },
     validate: {
@@ -162,7 +163,7 @@ export const signOutController = {
     auth: { mode: 'try' },
     payload: {
       parse: true,
-      allow: 'application/x-www-form-urlencoded',
+      allow: formContentType,
       maxBytes: maxSignOutBytes
     },
     validate: {
@@ -220,7 +221,7 @@ export const staySignedInController = {
     auth: { mode: 'try' },
     payload: {
       parse: true,
-      allow: 'application/x-www-form-urlencoded',
+      allow: formContentType,
       maxBytes: maxSignOutBytes
     },
     validate: {

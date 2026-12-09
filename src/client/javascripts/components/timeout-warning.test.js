@@ -669,6 +669,26 @@ describe('The timeout warning', () => {
       }
     )
 
+    test('shows the error, and lets the user try again, when something unexpected goes wrong after the answer', async () => {
+      start()
+      await waitForWarning()
+      vi.spyOn(TimeoutWarning.prototype, 'restart').mockImplementationOnce(
+        () => {
+          throw new Error('fake unexpected failure')
+        }
+      )
+
+      await pressStaySignedIn()
+
+      expect(errorMessage().hidden).toBe(false)
+      expect($dialog.open).toBe(true)
+
+      await pressStaySignedIn()
+
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect($dialog.open).toBe(false)
+    })
+
     test('hides the error while it tries again, and shows it again when the second try fails too, so it is announced each time', async () => {
       start()
       await waitForWarning()
