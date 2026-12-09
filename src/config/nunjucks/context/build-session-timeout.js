@@ -29,7 +29,8 @@ const millisecondsInSecond = 1000
  *   warningText: string,
  *   staySignedInPath: string,
  *   signOutPath: string,
- *   timedOutPath: string
+ *   timedOutPath: string,
+ *   signedOutPath: string
  * } | undefined} undefined when the user isn't signed in, or the absolute
  * limit comes first
  */
@@ -63,6 +64,7 @@ export function buildSessionTimeout(request) {
     warningText: formatDuration(warningSeconds * millisecondsInSecond),
     staySignedInPath: authPaths.staySignedIn,
     signOutPath: authPaths.signOut,
-    timedOutPath: authPaths.timedOut
+    timedOutPath: authPaths.timedOut,
+    signedOutPath: authPaths.signedOut
   }
 }

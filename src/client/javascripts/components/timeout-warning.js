@@ -31,7 +31,10 @@ const keepAliveResult = {
   failed: 'failed'
 }
 const channelName = 'app-timeout-warning'
-const activityMessage = 'activity'
+const messageTypes = { activity: 'activity', signedOut: 'signed-out' }
+const signOutReasons = { timedOut: 'timed-out', user: 'user' }
+// A message from another tab that is older than this is ignored
+const maxMessageAgeMs = 5000
 const formContentType = 'application/x-www-form-urlencoded'
 
 function plural(count, unit) {
@@ -72,6 +75,28 @@ export function announcementPoints(secondsAtOpen) {
   )
 }
 
+/**
+ * Whether a message from another tab has the shape and the time of one of ours:
+ * an object with a type and the time it was sent, which is no later than now
+ * and no more than maxMessageAgeMs ago.
+ * @param {unknown} message
+ * @param {number} now - the time now, in milliseconds since 1970
+ * @returns {boolean}
+ */
+export function isFreshMessage(message, now) {
+  if (typeof message !== 'object' || message === null) {
+    return false
+  }
+
+  const { type, at } = message
+  if (typeof type !== 'string' || typeof at !== 'number') {
+    return false
+  }
+
+  const ageMs = now - at
+  return ageMs >= 0 && ageMs <= maxMessageAgeMs
+}
+
 function isPositiveNumber(value) {
   return typeof value === 'number' && Number.isFinite(value) && value > 0
 }
@@ -109,20 +134,22 @@ export class TimeoutWarning extends ConfigurableComponent {
   static defaults = Object.freeze({
     idleSeconds: 0,
     warningSeconds: 0,
-    timedOutUrl: '/auth/timed-out'
+    timedOutUrl: '/auth/timed-out',
+    signedOutUrl: '/auth/signed-out'
   })
 
   static schema = Object.freeze({
     properties: {
       idleSeconds: { type: 'number' },
       warningSeconds: { type: 'number' },
-      timedOutUrl: { type: 'string' }
+      timedOutUrl: { type: 'string' },
+      signedOutUrl: { type: 'string' }
     }
   })
 
   /**
    * @param {Element | null} $root - the <dialog>
-   * @param {{ idleSeconds?: number, warningSeconds?: number, timedOutUrl?: string }} [config]
+   * @param {{ idleSeconds?: number, warningSeconds?: number, timedOutUrl?: string, signedOutUrl?: string }} [config]
    */
   constructor($root, config = {}) {
     super($root, config)
@@ -159,8 +186,9 @@ export class TimeoutWarning extends ConfigurableComponent {
 
     this.addListeners()
     this.listenForOtherTabs()
-    this.restart(requestTime(this.document.defaultView, Date.now()))
-    this.tellOtherTabs()
+    const requestedAt = requestTime(this.document.defaultView, Date.now())
+    this.restart(requestedAt)
+    this.tellOtherTabs(messageTypes.activity, requestedAt)
   }
 
   addListeners() {
@@ -170,6 +198,16 @@ export class TimeoutWarning extends ConfigurableComponent {
         event.preventDefault()
         this.staySignedIn()
       })
+
+    // Signing out is the form's own POST, which the browser sends. The other
+    // tabs are told first, so they go to the signed out page too
+    this.$root.querySelector('[formaction]').addEventListener('click', () => {
+      this.tellOtherTabs(
+        messageTypes.signedOut,
+        Date.now(),
+        signOutReasons.user
+      )
+    })
 
     // Escape does what "Stay signed in" does (HMRC's pattern): it is not a way
     // to close the warning and leave the session running out
@@ -200,20 +238,58 @@ export class TimeoutWarning extends ConfigurableComponent {
 
     this.channel = new BroadcastChannel(channelName)
     this.channel.addEventListener('message', (event) => {
-      if (event.data === activityMessage) {
-        this.otherTabWasUsed()
-      }
+      this.hearOtherTab(event.data)
     })
   }
 
-  tellOtherTabs() {
-    this.channel?.postMessage(activityMessage)
+  /**
+   * Tells the other tabs of this browser that something happened here. They
+   * ignore a message that is more than a few seconds old.
+   * @param {string} type - one of messageTypes
+   * @param {number} at - when it happened, in milliseconds since 1970
+   * @param {string} [reason] - one of signOutReasons, for a sign out
+   */
+  tellOtherTabs(type, at, reason) {
+    this.channel?.postMessage({ type, at, ...(reason ? { reason } : {}) })
+  }
+
+  /**
+   * Acts on a message from another tab, if it is fresh and one of ours. The
+   * address a tab goes to is its own setting, never the message's.
+   * @param {unknown} message
+   */
+  hearOtherTab(message) {
+    if (!isFreshMessage(message, Date.now())) {
+      return
+    }
+
+    if (message.type === messageTypes.activity) {
+      this.otherTabWasUsed(message.at)
+    } else if (message.type === messageTypes.signedOut) {
+      this.otherTabSignedOut(message.reason)
+    }
   }
 
   /** The user used the service in another tab, which starts the idle time again */
-  otherTabWasUsed() {
+  otherTabWasUsed(at) {
     this.closeWarning()
-    this.restart()
+    this.restart(at)
+  }
+
+  /**
+   * The user was signed out in another tab, by choosing to or by the time
+   * running out, so this tab goes to the signed out page too, and says nothing
+   * more to the other tabs.
+   * @param {unknown} reason
+   */
+  otherTabSignedOut(reason) {
+    this.hasTimedOut = true
+    clearTimeout(this.timer)
+    this.navigateTo(
+      reason === signOutReasons.user
+        ? this.config.signedOutUrl
+        : this.config.timedOutUrl
+    )
   }
 
   /**
@@ -334,7 +410,7 @@ export class TimeoutWarning extends ConfigurableComponent {
     if (result === keepAliveResult.extended) {
       this.closeWarning()
       this.restart(sentAt)
-      this.tellOtherTabs()
+      this.tellOtherTabs(messageTypes.activity, sentAt)
     } else if (result === keepAliveResult.ended) {
       this.timeOut()
     } else {
@@ -390,9 +466,19 @@ export class TimeoutWarning extends ConfigurableComponent {
   }
 
   /** Nothing is sent: the signed out page tells the user what happened */
+  /**
+   * The time has run out, or the session has ended: the user goes to the signed
+   * out page, and the other tabs of this browser do too. Nothing is sent to the
+   * server: the signed out page tells the user what happened.
+   */
   timeOut() {
     this.hasTimedOut = true
     clearTimeout(this.timer)
+    this.tellOtherTabs(
+      messageTypes.signedOut,
+      Date.now(),
+      signOutReasons.timedOut
+    )
     this.navigateTo(this.config.timedOutUrl)
   }
 

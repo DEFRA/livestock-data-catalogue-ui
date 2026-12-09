@@ -58,6 +58,7 @@ describe('The timeout warning on a page (WCAG 2.2.1, UI-PAGES.md section 7.1)', 
       )
       expect($dialog.attr('data-warning-seconds')).toBe('120')
       expect($dialog.attr('data-timed-out-url')).toBe('/auth/timed-out')
+      expect($dialog.attr('data-signed-out-url')).toBe('/auth/signed-out')
     })
 
     test('has no warning when the session ends at the absolute limit before the idle time could, because staying signed in could not extend it', async () => {

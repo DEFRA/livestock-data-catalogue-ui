@@ -198,8 +198,11 @@ signed-in user has a warning ([ADR 0014](docs/adr/0014-timeout-warning.md), LDAT
 - **Sign out** is a secondary `govukButton` in the same form, with `formaction="/auth/sign-out"`, so it is a native POST
   with the CSRF token ([ADR 0004](docs/adr/0004-sign-out-by-post.md)).
 - **When the time runs out** the script goes to `/auth/timed-out` and sends nothing.
-- **Other tabs.** A `BroadcastChannel` tells the tabs of the same browser when one is used, so a tab left open doesn't
-  warn about, or sign the user out of, a session that is still alive.
+- **Other tabs.** A `BroadcastChannel` tells the tabs of the same browser when one is used (`{ type: 'activity', at }`),
+  so a tab left open doesn't warn about, or sign the user out of, a session that is still alive, and when the user is
+  signed out (`{ type: 'signed-out', reason, at }`, because the time ran out or because they chose to), so the other tabs
+  go to the signed out page too. A message more than 5 seconds old, or of any other shape, is ignored, and a tab goes
+  only to its own addresses, never one from a message.
 - **Without JavaScript**, or in a browser with no `<dialog>`, there is no warning. The limits still apply on the server,
   and `/auth/timed-out` and "We did not save your answer." say what happened. The accessibility statement says so.
 

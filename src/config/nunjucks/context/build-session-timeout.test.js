@@ -28,7 +28,8 @@ describe('#buildSessionTimeout', () => {
       warningText: '2 minutes',
       staySignedInPath: '/auth/stay-signed-in',
       signOutPath: '/auth/sign-out',
-      timedOutPath: '/auth/timed-out'
+      timedOutPath: '/auth/timed-out',
+      signedOutPath: '/auth/signed-out'
     })
     expect(config.get('session.cookie.ttl')).toBe(fourHoursMs)
     expect(config.get('session.warningSeconds')).toBe(120)

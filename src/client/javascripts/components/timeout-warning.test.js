@@ -7,6 +7,7 @@ import { renderTimeoutWarning } from '#/test-helpers/timeout-warning.js'
 import {
   announcementPoints,
   describeTimeLeft,
+  isFreshMessage,
   requestTime,
   TimeoutWarning
 } from './timeout-warning.js'
@@ -105,6 +106,24 @@ describe('#describeTimeLeft', () => {
       expect(describeTimeLeft(seconds)).toBe(words)
     }
   )
+})
+
+describe('#isFreshMessage', () => {
+  const now = 100000
+
+  test.each([
+    [{ type: 'activity', at: now }, true],
+    [{ type: 'signed-out', at: now - 5000 }, true],
+    [{ type: 'activity', at: now - 5001 }, false],
+    [{ type: 'activity', at: now + 1 }, false],
+    [{ type: 'activity', at: '100000' }, false],
+    [{ type: 1, at: now }, false],
+    ['activity', false],
+    [null, false],
+    [undefined, false]
+  ])('says %j is fresh: %s', (message, expected) => {
+    expect(isFreshMessage(message, now)).toBe(expected)
+  })
 })
 
 describe('#requestTime', () => {
@@ -319,7 +338,8 @@ describe('The timeout warning', () => {
       expect(warning.config).toEqual({
         idleSeconds: 600,
         warningSeconds: 30,
-        timedOutUrl: '/auth/timed-out'
+        timedOutUrl: '/auth/timed-out',
+        signedOutUrl: '/auth/signed-out'
       })
     })
 
@@ -823,23 +843,34 @@ describe('The timeout warning', () => {
 
   describe('Another tab of the same browser', () => {
     const channel = () => FakeChannel.instances.at(-1)
+    const activity = (at = Date.now()) => ({ type: 'activity', at })
+    const signedOut = (reason, at = Date.now()) => ({
+      type: 'signed-out',
+      reason,
+      at
+    })
 
-    test('is told when the page loads and when the user stays signed in, because both start the idle time again', async () => {
+    test('is told when the page loads, from when it was requested, and when the user stays signed in, from when that was sent, because both start the idle time again', async () => {
+      const loadedAt = Date.now()
       start()
       expect(channel().name).toBe('app-timeout-warning')
-      expect(channel().sent).toEqual(['activity'])
+      expect(channel().sent).toEqual([{ type: 'activity', at: loadedAt }])
 
       await waitForWarning()
+      const sentAt = Date.now()
       await pressStaySignedIn()
 
-      expect(channel().sent).toEqual(['activity', 'activity'])
+      expect(channel().sent).toEqual([
+        { type: 'activity', at: loadedAt },
+        { type: 'activity', at: sentAt }
+      ])
     })
 
     test('starts the idle time again here when it is used, so a tab left open does not warn about a session that is alive', async () => {
       start()
       await advance(idleMs - warningMs - 60 * second)
 
-      channel().receive('activity')
+      channel().receive(activity())
       await advance(120 * second)
       expect($dialog.open).toBe(false)
       await advance(idleMs - warningMs - 120 * second)
@@ -848,11 +879,23 @@ describe('The timeout warning', () => {
       expect(navigate).not.toHaveBeenCalled()
     })
 
+    test('counts from when the other tab says it was used', async () => {
+      start()
+      await advance(second)
+
+      channel().receive(activity(Date.now() - 3 * second))
+      await advance(idleMs - warningMs - 3 * second - 1)
+      expect($dialog.open).toBe(false)
+      await advance(1)
+
+      expect($dialog.open).toBe(true)
+    })
+
     test('closes the warning here without sending anything, when it is used while the warning is open', async () => {
       start()
       await waitForWarning()
 
-      channel().receive('activity')
+      channel().receive(activity())
       await advance(0)
 
       expect($dialog.open).toBe(false)
@@ -862,14 +905,136 @@ describe('The timeout warning', () => {
       expect(navigate).not.toHaveBeenCalled()
     })
 
-    test('ignores any other message', async () => {
+    test.each([
+      [
+        'a message more than a few seconds old',
+        () => activity(Date.now() - 5001)
+      ],
+      ['a message from the future', () => activity(Date.now() + 1000)],
+      ['a message with no time', () => ({ type: 'activity' })],
+      ['a message with no type', () => ({ at: Date.now() })],
+      ['a message that is a word, as an older version sent', () => 'activity'],
+      ['a message of another kind', () => ({ type: 'other', at: Date.now() })],
+      ['no message', () => undefined],
+      ['an empty message', () => null]
+    ])('ignores %s', async (_scenario, message) => {
       start()
       await waitForWarning()
 
-      channel().receive('something else')
-      channel().receive(undefined)
+      channel().receive(message())
+      await advance(0)
 
       expect($dialog.open).toBe(true)
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    test('takes a message that is just inside the few seconds', async () => {
+      start()
+      await waitForWarning()
+
+      channel().receive(activity(Date.now() - 5000))
+      await advance(0)
+
+      expect($dialog.open).toBe(false)
+    })
+
+    test.each([
+      ['the time ran out there', 'timed-out', '/auth/timed-out'],
+      ['the user chose to sign out there', 'user', '/auth/signed-out'],
+      ['a reason this tab does not know', 'something else', '/auth/timed-out'],
+      ['no reason', undefined, '/auth/timed-out']
+    ])(
+      'goes to the signed out page, when %s',
+      async (_scenario, reason, url) => {
+        start()
+
+        channel().receive(signedOut(reason))
+        await advance(0)
+
+        expect(navigate).toHaveBeenCalledTimes(1)
+        expect(navigate).toHaveBeenCalledWith(url)
+      }
+    )
+
+    test('goes to its own address for the signed out page, never to one in the message', async () => {
+      start()
+
+      channel().receive({
+        ...signedOut('user'),
+        url: 'https://evil.example/'
+      })
+      channel().receive({ ...signedOut('https://evil.example/') })
+
+      expect(navigate.mock.calls.flat()).toEqual([
+        '/auth/signed-out',
+        '/auth/timed-out'
+      ])
+    })
+
+    test('does not tell the other tabs again when one of them has told it, and stops counting', async () => {
+      start()
+      channel().sent.length = 0
+
+      channel().receive(signedOut('timed-out'))
+      await advance(idleMs)
+
+      expect(channel().sent).toEqual([])
+      expect(navigate).toHaveBeenCalledTimes(1)
+      expect($dialog.open).toBe(false)
+    })
+
+    test('does not go to the signed out page for a sign out message that is stale', async () => {
+      start()
+
+      channel().receive(signedOut('user', Date.now() - 6 * second))
+
+      expect(navigate).not.toHaveBeenCalled()
+    })
+
+    test('tells them when the time runs out here, so they go to the signed out page too', async () => {
+      start()
+      await waitForWarning()
+      channel().sent.length = 0
+
+      await advance(warningMs)
+
+      expect(channel().sent).toEqual([
+        { type: 'signed-out', reason: 'timed-out', at: Date.now() }
+      ])
+    })
+
+    test('tells them when the session has ended, which "Stay signed in" finds out', async () => {
+      start()
+      await waitForWarning()
+      channel().sent.length = 0
+      fetchMock.mockResolvedValue(unauthorized)
+
+      await pressStaySignedIn()
+
+      expect(channel().sent).toEqual([
+        { type: 'signed-out', reason: 'timed-out', at: Date.now() }
+      ])
+    })
+
+    test('tells them when the user chooses to sign out, and does not stop the form being sent', async () => {
+      start()
+      await waitForWarning()
+      channel().sent.length = 0
+      const $form = $dialog.querySelector('form')
+      let submitted = false
+      $form.addEventListener('submit', (event) => {
+        event.preventDefault()
+        submitted = true
+      })
+
+      $dialog.querySelector('button[formaction]').click()
+      await advance(0)
+
+      expect(channel().sent).toEqual([
+        { type: 'signed-out', reason: 'user', at: Date.now() }
+      ])
+      expect(submitted).toBe(true)
+      expect(navigate).not.toHaveBeenCalled()
     })
 
     test('is not used in a browser with no BroadcastChannel, and the warning still works', async () => {
