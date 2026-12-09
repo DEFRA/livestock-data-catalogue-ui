@@ -6,9 +6,14 @@
 // typography and colours, a black border and a darkened page behind it.
 .app-timeout-warning {
   box-sizing: border-box;
+  // 30em is 480px at the usual text size: wide enough for the heading, the
+  // message and both buttons in a row, and, in ems, it grows with the text when
+  // a user makes it larger (WCAG 1.4.4). GOV.UK Frontend has no helper for a
+  // dialog's width, because it has no dialog; its grid columns are a share of
+  // the page, which a dialog on top of the page isn't.
+  width: 30em;
   // The browser limits a dialog to the width of the screen less its margins,
   // so it never needs to scroll sideways (WCAG 1.4.10, reflow)
-  width: 30em;
   max-width: calc(100% - #{govuk-spacing(4)});
   max-height: calc(100% - #{govuk-spacing(4)});
   padding: govuk-spacing(4);
