@@ -22,6 +22,11 @@ const fiveSeconds = 5000
 const oneMinuteMs = 60000
 const fiveMinutesSeconds = 300
 const oneHourSeconds = 3600
+// WCAG 2.2.1 (Timing Adjustable) asks for at least 20 seconds to answer a
+// warning; the timeout warning opens 2 minutes before the idle limit
+const minimumWarningSeconds = 20
+const defaultWarningSeconds = 120
+const maxWarningSeconds = 600
 
 // The service's own name, used for its Redis key prefix and cookie name
 const serviceName = 'livestock-data-catalogue-ui'
@@ -250,6 +255,12 @@ export const config = convict({
       format: wholeSecondsFormat,
       default: maxSessionAbsoluteTtlMs,
       env: 'SESSION_ABSOLUTE_TTL'
+    },
+    warningSeconds: {
+      doc: 'How long before the idle limit the timeout warning opens, in seconds, and so how long the user has to answer it. At least 20 seconds (WCAG 2.2.1), at most 10 minutes, and shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL. 2 minutes by default',
+      format: wholeNumberBetween(minimumWarningSeconds, maxWarningSeconds),
+      default: defaultWarningSeconds,
+      env: 'SESSION_WARNING_SECONDS'
     },
     cache: {
       engine: {

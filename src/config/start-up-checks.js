@@ -5,6 +5,7 @@
 const localEnvironment = 'local'
 const allowedLogLevels = new Set(['warn', 'info', 'debug', 'trace'])
 
+const millisecondsInSecond = 1000
 const millisecondsInHour = 60 * 60 * 1000
 const MAX_ABSOLUTE_SESSION_HOURS = 21
 const MAX_SIGN_IN_STATE_HOURS = 1
@@ -32,6 +33,20 @@ export function findTimeLimitProblems(appConfig) {
 
   if (appConfig.get('auth.stateTtl') > maxSignInStateTtlMs) {
     problems.push('SIGN_IN_STATE_TTL must be at most 1 hour')
+  }
+
+  // The warning opens before the idle limit, so it must be shorter than it
+  const idleLimitMs = Math.min(
+    appConfig.get('session.cookie.ttl'),
+    appConfig.get('session.cache.ttl')
+  )
+  if (
+    appConfig.get('session.warningSeconds') * millisecondsInSecond >=
+    idleLimitMs
+  ) {
+    problems.push(
+      'SESSION_WARNING_SECONDS must be shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL'
+    )
   }
 
   return problems

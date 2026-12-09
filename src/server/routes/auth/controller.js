@@ -195,6 +195,36 @@ export const signOutController = {
   }
 }
 
+// "Stay signed in" in the timeout warning (WCAG 2.2.1). It changes state, so it
+// is a POST with a CSRF token (the crumb plugin checks it), sent by the page's
+// script. It has no work of its own: checking the session starts the idle time
+// again, never past the absolute limit (validateUserSession), so the user can
+// do it as often as they like until then.
+export const staySignedInController = {
+  // 'try', not the default: a session that has ended answers 401 with nothing in
+  // it, which sends the page to the signed out page, not a redirect to sign in
+  // that the page's script would follow and take for success
+  options: {
+    auth: { mode: 'try' },
+    payload: {
+      parse: true,
+      allow: 'application/x-www-form-urlencoded',
+      maxBytes: maxSignOutBytes
+    },
+    validate: {
+      // The crumb plugin removes the CSRF token once it has checked it
+      payload: Joi.object({})
+    }
+  },
+  handler(request, h) {
+    const statusCode = request.auth.isAuthenticated
+      ? statusCodes.noContent
+      : statusCodes.unauthorized
+
+    return h.response().code(statusCode)
+  }
+}
+
 export const signedOutController = {
   options: {
     auth: false

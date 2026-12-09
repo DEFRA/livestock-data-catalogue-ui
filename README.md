@@ -126,10 +126,14 @@ There is no client secret: the service proves who it is to Entra ID with a short
    `/auth/signed-in`. That route reads the return path once (if it is still there), starts a new session store (to
    prevent session fixation) and sends the user to the page they asked for, or to `/` if the 10 minutes have passed.
 5. On each request the session is looked up in Redis. If the access token is close to expiry it is refreshed. If the
-   refresh fails, the session is deleted and the user has to sign in again. A session also ends 21 hours after sign-in
-   (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one with no
-   usable sign-in time is ended too (it fails closed). Redis keeps a session for the idle limit or the time left
+   refresh fails, the session is deleted and the user has to sign in again. Every valid request saves the session again,
+   so the idle limit counts from the user's last request, as the cookie's does. A session also ends 21 hours after
+   sign-in (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one
+   with no usable sign-in time is ended too (it fails closed). Redis keeps a session for the idle limit or the time left
    before the absolute end, whichever is shorter, so it never keeps one past its end ([ADR 0002](docs/adr/0002-session-limits.md)).
+   `POST /auth/stay-signed-in` (with the CSRF token, answering 204) is what the timeout warning's "Stay signed in" button
+   calls: it needs nothing of its own, because the request itself starts the idle time again, and it can be done as
+   often as the user likes until the absolute end ([ADR 0014](docs/adr/0014-timeout-warning.md)).
 6. The "Sign out" link in the service navigation opens `GET /auth/sign-out`, a page with a "Sign out" button in a form.
    A GET never signs anyone out. The button does `POST /auth/sign-out` with the CSRF token (`crumb`), which deletes the
    session and cookie, then sends the user to Entra ID's sign-out page, which returns them to `/auth/signed-out`. A
@@ -177,6 +181,7 @@ reached by its address.
 | `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                                                                                                                                            | 4 hours                                              | No            |
 | `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                                                                                                                                                  | 4 hours                                              | No            |
 | `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number of seconds above 0, and at most 21 hours, so it can't be turned off or lengthened                                                                                   | 21 hours                                             | No            |
+| `SESSION_WARNING_SECONDS`             | How long before the idle limit (the shorter of `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`) the timeout warning opens, in seconds, and so how long the user has to answer it. A whole number from 20 (WCAG 2.2.1) to 600, and shorter than the idle limit              | 120 (2 minutes)                                      | No            |
 | `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. A whole number of seconds above 0, and at most 1 hour                                                                                          | 10 minutes                                           | No            |
 | `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                                                                                                                                         | `feedback@example.gov.uk` (a placeholder) locally    | In production |
 | `BACKEND_API_URL`                     | The catalogue backend's address. Outside `local` it must be the backend's CDP address, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`; when `local`, a host on this machine (`localhost`, `127.0.0.1`, `[::1]` or `host.docker.internal`) | `http://localhost:3001` locally, none in production  | In production |

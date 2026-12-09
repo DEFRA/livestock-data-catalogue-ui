@@ -132,20 +132,23 @@ export async function validateUserSession(request, cookieSession) {
 
   try {
     const { token, refreshed } = await request.ensureValidToken(userSession)
-    if (!refreshed) {
-      return { isValid: true, credentials: userSession }
-    }
+    const currentSession = refreshed
+      ? refreshUserSession(userSession, token)
+      : userSession
 
-    const refreshedSession = refreshUserSession(userSession, token)
+    // Every request saves the session again, so the idle limit counts from the
+    // user's last request (as the cookie's does) and the timeout warning, which
+    // tells the page when the session will end, is true. This is also what
+    // "Stay signed in" does (POST /auth/stay-signed-in).
     await request.server.userSessionCache.set(
       sessionId,
-      refreshedSession,
+      currentSession,
       sessionCacheTtlMs(absoluteTimeLeft)
     )
-    return { isValid: true, credentials: refreshedSession }
+    return { isValid: true, credentials: currentSession }
   } catch (error) {
     request.logger.warn(
-      `Access token refresh failed, so the user has been signed out (code: ${errorCode(error)})`
+      `The session could not be renewed, so the user has been signed out (code: ${errorCode(error)})`
     )
     await dropUserSession(request, sessionId)
     return { isValid: false }

@@ -397,6 +397,61 @@ describe('#config authentication settings', () => {
       }
     )
 
+    test('warns 2 minutes before the idle limit by default, and reads the time from SESSION_WARNING_SECONDS', async () => {
+      const config = await loadConfig()
+
+      expect(config.get('session.warningSeconds')).toBe(120)
+
+      vi.stubEnv('SESSION_WARNING_SECONDS', '60')
+      const configWithTime = await loadConfig()
+
+      expect(configWithTime.get('session.warningSeconds')).toBe(60)
+    })
+
+    test.each([
+      ['0', 'is zero'],
+      ['19', 'gives less than the 20 seconds WCAG 2.2.1 asks for'],
+      ['-1', 'is negative'],
+      ['90.5', 'is not a whole number'],
+      ['601', 'is more than 10 minutes'],
+      ['two minutes', 'is not a number'],
+      ['', 'is empty']
+    ])(
+      'refuses to start with SESSION_WARNING_SECONDS set to %j, which %s',
+      async (value) => {
+        vi.stubEnv('SESSION_WARNING_SECONDS', value)
+
+        await expect(loadConfig()).rejects.toThrow('session.warningSeconds')
+      }
+    )
+
+    test('accepts a SESSION_WARNING_SECONDS of exactly 20 seconds', async () => {
+      vi.stubEnv('SESSION_WARNING_SECONDS', '20')
+
+      const config = await loadConfig()
+
+      expect(config.get('session.warningSeconds')).toBe(20)
+    })
+
+    test.each([
+      ['SESSION_COOKIE_TTL', { SESSION_COOKIE_TTL: '120000' }],
+      ['SESSION_CACHE_TTL', { SESSION_CACHE_TTL: '120000' }]
+    ])(
+      'refuses to start when the warning is not shorter than the idle limit set by %s, naming the variables and not the values',
+      async (_name, environment) => {
+        for (const [name, value] of Object.entries(environment)) {
+          vi.stubEnv(name, value)
+        }
+
+        const error = await loadConfig().catch((loadError) => loadError)
+
+        expect(error.message).toBe(
+          'Configuration is not valid: SESSION_WARNING_SECONDS must be shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL'
+        )
+        expect(error.message).not.toContain('120000')
+      }
+    )
+
     test('keeps the state kept before sign-in for 10 minutes by default, and reads the time from SIGN_IN_STATE_TTL', async () => {
       const config = await loadConfig()
 
