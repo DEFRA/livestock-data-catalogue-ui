@@ -6,7 +6,7 @@ import {
   maxCodeLength,
   maxCount,
   maxListLength,
-  maxNameLength
+  maxPersonNameLength
 } from './schema-parts.js'
 
 /**
@@ -70,9 +70,11 @@ const change = Joi.object({
       .pattern(errorCodePattern)
       .max(maxCodeLength)
       .required(),
+    // A name comes from Microsoft Entra ID, whose display name is at most 256
+    // characters, not from the data model's rule for names
     madeByName: Joi.string()
       .allow('')
-      .max(maxNameLength)
+      .max(maxPersonNameLength)
       .allow(null)
       .required(),
     attributeChanges: Joi.array()

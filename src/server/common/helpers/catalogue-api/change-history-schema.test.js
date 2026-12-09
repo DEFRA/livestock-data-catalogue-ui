@@ -33,6 +33,17 @@ describe('#dataAssetChangeListDocument', () => {
     expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(true)
   })
 
+  test('Should accept a name of 256 characters, the longest Microsoft Entra ID gives, and refuse one of 257', () => {
+    const body = example()
+    body.data[0].attributes.madeByName = 'x'.repeat(256)
+
+    expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(true)
+
+    body.data[0].attributes.madeByName = 'x'.repeat(257)
+
+    expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(false)
+  })
+
   test('Should accept members it does not read', () => {
     const body = example()
     body.data[0].attributes.somethingNew = true
@@ -58,7 +69,7 @@ describe('#dataAssetChangeListDocument', () => {
     ['no time', (body) => delete body.data[0].meta.systemCreatedDateTime],
     [
       'a name that is too long',
-      (body) => (body.data[0].attributes.madeByName = 'x'.repeat(201))
+      (body) => (body.data[0].attributes.madeByName = 'x'.repeat(257))
     ],
     [
       'a code that is not a code',
