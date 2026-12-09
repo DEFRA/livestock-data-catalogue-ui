@@ -1,7 +1,3 @@
-import {
-  CatalogueApiError,
-  errorKinds
-} from '#/server/common/helpers/catalogue-api/errors.js'
 import { relatedId } from '#/server/common/helpers/catalogue-api/json-api.js'
 import { dataAssetPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { dataAssetDocument } from '#/server/common/helpers/catalogue-api/response-schemas.js'
@@ -19,6 +15,8 @@ import { manageDataAssetAddress } from '../manage-paths.js'
 // The most data assets a refusal lists by name. The API counts the others the
 // user can't see, which could be any number, so the list can't be unbounded
 const maxListed = 20
+// The titles are read this many at a time
+const maxReadsAtOnce = 5
 const unseenDataAsset = 'a data asset you do not manage'
 
 function returnLink({ identifier, title }) {
@@ -74,8 +72,11 @@ export function publishedRefusal(context) {
 }
 
 /**
- * The title of a data asset the user can see, or null when they can't (the API
- * answers a data asset they can't see as it answers one that isn't there).
+ * The title of a data asset the user can see, or null for any reason it can't be
+ * read: they can't see it (the API answers that as it answers one that isn't
+ * there), or the read failed. The refusal is already the answer, so one title
+ * that can't be read is counted as one the user does not manage, never the
+ * problem page.
  */
 async function titleOfVisible(client, identifier) {
   try {
@@ -83,15 +84,31 @@ async function titleOfVisible(client, identifier) {
       schema: dataAssetDocument
     })
     return body.data.attributes.titleName
-  } catch (error) {
-    if (
-      error instanceof CatalogueApiError &&
-      error.kind === errorKinds.notFound
-    ) {
-      return null
-    }
-    throw error
+  } catch {
+    return null
   }
+}
+
+/**
+ * Reads each title, no more than `maxReadsAtOnce` at the same time, so a refusal
+ * that names many data assets can't send the API a burst of reads.
+ */
+function titlesOf(client, identifiers) {
+  const groups = Array.from(
+    { length: Math.ceil(identifiers.length / maxReadsAtOnce) },
+    (_unused, index) =>
+      identifiers.slice(index * maxReadsAtOnce, (index + 1) * maxReadsAtOnce)
+  )
+
+  return groups.reduce(
+    async (done, group) => [
+      ...(await done),
+      ...(await Promise.all(
+        group.map((identifier) => titleOfVisible(client, identifier))
+      ))
+    ],
+    Promise.resolve([])
+  )
 }
 
 /**
@@ -100,10 +117,9 @@ async function titleOfVisible(client, identifier) {
  * others the API counts, bounded, with how many more there are.
  */
 async function linkingDataAssets(client, { dataAssetIdentifiers, count }) {
-  const titles = await Promise.all(
-    dataAssetIdentifiers
-      .slice(0, maxListed)
-      .map((identifier) => titleOfVisible(client, identifier))
+  const titles = await titlesOf(
+    client,
+    dataAssetIdentifiers.slice(0, maxListed)
   )
   const items = [
     ...titles.map((title) => title ?? unseenDataAsset),

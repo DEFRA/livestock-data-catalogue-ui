@@ -347,21 +347,67 @@ describe('Delete a draft (UI-PAGES.md section 5.16)', () => {
       expect(listOf($)).toEqual(['<img src=x onerror=alert(1)>'])
     })
 
-    test('Should show the problem page when a linking data asset cannot be read', async () => {
+    test.each([
+      ['an error from the API', () => apiError(500, 'UNEXPECTED')],
+      ['the API being unavailable', () => apiError(503, 'UNEXPECTED')],
+      ['a sign-in refusal', () => apiError(401, 'invalid_token')],
+      ['an answer the UI cannot read', () => ['{"data": 1}', { status: 200 }]],
+      [
+        'no answer at all',
+        () => {
+          throw new Error('The network is down')
+        }
+      ]
+    ])(
+      'Should count a linking data asset whose title cannot be read, because of %s, as one the user does not manage, and still show the refusal',
+      async (_name, failure) => {
+        stubActionsApi({
+          document: draft(),
+          lookups: { DA21112: lookups.DA21112 },
+          overrides: { 'GET /v1/data-assets/DA21111': failure },
+          answer: () => linked(['DA21111', 'DA21112'])
+        })
+
+        const { response, $ } = await confirm('yes')
+
+        expect(response.statusCode).toBe(statusCodes.conflict)
+        expect(normalise($('h1').text())).toBe(`You cannot delete ${title}`)
+        expect(listOf($)).toEqual([unseen, 'Example Linking Two'])
+      }
+    )
+
+    test('Should read the titles no more than 5 at a time', async () => {
+      const allowed = '123456789ABCDEFGHJKMNPQRSTUVWXYZ'
+      const identifiers = Array.from(
+        { length: 12 },
+        (_unused, index) => `DA1111${allowed[index]}`
+      )
+      let reading = 0
+      let mostAtOnce = 0
+      const slowLookup = (identifier) => async () => {
+        reading += 1
+        mostAtOnce = Math.max(mostAtOnce, reading)
+        await new Promise((resolve) => setTimeout(resolve, 10))
+        reading -= 1
+        return lookedUp(identifier, `Example ${identifier}`)
+      }
       stubActionsApi({
         document: draft(),
-        overrides: {
-          'GET /v1/data-assets/DA21111': () => apiError(500, 'UNEXPECTED')
-        },
-        answer: () => linked(['DA21111'])
+        overrides: Object.fromEntries(
+          identifiers.map((identifier) => [
+            `GET /v1/data-assets/${identifier}`,
+            slowLookup(identifier)
+          ])
+        ),
+        answer: () => linked(identifiers)
       })
 
-      const { response, $ } = await confirm('yes')
+      const { $ } = await confirm('yes')
 
-      expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
-      expect(normalise($('h1').text())).toBe(
-        'Sorry, there is a problem with the service'
+      expect(listOf($)).toEqual(
+        identifiers.map((identifier) => `Example ${identifier}`)
       )
+      expect(mostAtOnce).toBe(5)
     })
   })
 

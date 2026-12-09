@@ -1391,7 +1391,8 @@ anyone who may not use it and the refusals in one place ([ADR 0012](docs/adr/001
 - **Refusals are pages** (`action-refusals.js`, status 409, no error summary): `INVALID_STATE_CHANGE` ("You cannot
   [deprecate, retire or delete] [title]", "It is now [state]", read again), `PUBLISHED_CANNOT_BE_DELETED` and
   `DRAFT_IS_LINKED` (D42), which lists the title of each data asset that links to the draft that the user can see (read
-  at the same time) and "a data asset you do not manage" for each of the others the API counts, at most 20 lines and then
+  5 at a time; one that can't be read for any reason counts as one the user does not manage, never the problem page)
+  and "a data asset you do not manage" for each of the others the API counts, at most 20 lines and then
   "and N more", with "Retire [title]" (when the user may) and "Return to [title]". A 412 (`REVISION_MISMATCH`) on deprecate, retire
   or delete is the same page ("You cannot [verb] [title]", "It is now [state]", "Return to [title]"), never the form
   again: those pages have no saved answers to name, so there is nothing to check and send again.
