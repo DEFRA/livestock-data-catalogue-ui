@@ -132,7 +132,12 @@ describe.skipIf(!reflowOutDir)(
       )
       write(
         'deprecate-choose-error.html',
-        (await browser.post(search('movements'), { revision: '3' })).response,
+        (
+          await browser.post(deprecateAddress, {
+            q: 'movements',
+            revision: '3'
+          })
+        ).response,
         statusCodes.badRequest
       )
 
@@ -211,7 +216,8 @@ describe.skipIf(!reflowOutDir)(
       const deprecating = createBrowser(server)
       const address = `${deprecateAddress}?q=movements`
       await deprecating.get(address)
-      const deprecated = await deprecating.post(address, {
+      const deprecated = await deprecating.post(deprecateAddress, {
+        q: 'movements',
         revision: '3',
         replacement: 'DA21111'
       })

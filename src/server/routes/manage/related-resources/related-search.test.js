@@ -319,14 +319,16 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       await expectNoAccessibilityViolations(response.payload)
     })
 
-    test('Should post to the same address with the words in it, so the answer is checked against the same results, and carry the CSRF token and the revision', async () => {
+    test('Should post to the same address with the words in a hidden field, never in the address, and carry the CSRF token and the revision', async () => {
       stubRelatedApi({ results: matches(2) })
       const browser = await started()
 
       const { $ } = await browser.get(searchAddress('two words'))
 
       const form = $('form[method="post"]')
-      expect(form.attr('action')).toBe(`${dataAssetAddress}?q=two+words`)
+      expect(form.attr('action')).toBe(dataAssetAddress)
+      expect(form.find('input[name="q"]').attr('value')).toBe('two words')
+      expect(form.find('input[name="q"]').attr('type')).toBe('hidden')
       expect(form.find('input[name="crumb"]').attr('value')).toBeTruthy()
       expect(form.find('input[name="revision"]').attr('value')).toBe('3')
     })
@@ -546,10 +548,13 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       logs.clear()
 
       await browser.get(searchAddress('confidential cattle'))
-      await browser.post(searchAddress('confidential cattle'), {
-        revision: '3',
-        targetResourceIdentifier: 'DA2111A',
-        description: ''
+      await browser.post(dataAssetAddress, {
+        q: 'confidential cattle',
+        ...{
+          revision: '3',
+          targetResourceIdentifier: 'DA2111A',
+          description: ''
+        }
       })
 
       expect(logs.text()).not.toContain('confidential')
@@ -578,10 +583,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       stubRelatedApi({ results: matches(2) })
       const browser = createBrowser(server, null)
 
-      const { response } = await browser.post(
-        searchAddress('confidential cattle'),
-        { revision: '3', targetResourceIdentifier: 'DA2111A' }
-      )
+      const { response } = await browser.post(dataAssetAddress, {
+        q: 'confidential cattle',
+        ...{ revision: '3', targetResourceIdentifier: 'DA2111A' }
+      })
 
       expect(response.headers.location).toBe(signIn(dataAssetAddress))
     })
@@ -613,7 +618,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       const browser = await started()
       await browser.get(searchAddress('match'))
 
-      const { response } = await browser.post(searchAddress('match'), chosen())
+      const { response } = await browser.post(dataAssetAddress, {
+        q: 'match',
+        ...chosen()
+      })
 
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(response.headers.location).toBe(relatedAddress)
@@ -646,10 +654,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       })
       const browser = await started()
 
-      await browser.post(
-        searchAddress('DA11112'),
-        chosen({ targetResourceIdentifier: 'DA11112', description: '' })
-      )
+      await browser.post(dataAssetAddress, {
+        q: 'DA11112',
+        ...chosen({ targetResourceIdentifier: 'DA11112', description: '' })
+      })
 
       expect(changes(state)[0].document.data.attributes).toEqual({
         targetResourceIdentifier: 'DA11112'
@@ -661,7 +669,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       const browser = await started()
       logs.clear()
 
-      await browser.post(searchAddress('match'), chosen())
+      await browser.post(dataAssetAddress, { q: 'match', ...chosen() })
 
       const saved = logs.entries.find(({ args }) =>
         JSON.stringify(args).includes('related-resource-added')
@@ -678,10 +686,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       const state = stubRelatedApi({ results: matches(3) })
       const browser = await started()
 
-      const { response, $ } = await browser.post(
-        searchAddress('match'),
-        chosen({ targetResourceIdentifier: undefined })
-      )
+      const { response, $ } = await browser.post(dataAssetAddress, {
+        q: 'match',
+        ...chosen({ targetResourceIdentifier: undefined })
+      })
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect($('title').text()).toContain('Error: ')
@@ -699,10 +707,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       const state = stubRelatedApi({ results: matches(3) })
       const browser = await started()
 
-      const { response, $ } = await browser.post(
-        searchAddress('match'),
-        chosen({ targetResourceIdentifier: 'DA99999' })
-      )
+      const { response, $ } = await browser.post(dataAssetAddress, {
+        q: 'match',
+        ...chosen({ targetResourceIdentifier: 'DA99999' })
+      })
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect(summaryOf($)).toEqual([
@@ -720,10 +728,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       })
       const browser = await started()
 
-      const { response } = await browser.post(
-        searchAddress('movements'),
-        chosen({ targetResourceIdentifier: 'DA11115' })
-      )
+      const { response } = await browser.post(dataAssetAddress, {
+        q: 'movements',
+        ...chosen({ targetResourceIdentifier: 'DA11115' })
+      })
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect(changes(state)).toHaveLength(0)
@@ -733,10 +741,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       const state = stubRelatedApi({ results: [] })
       const browser = await started()
 
-      const { response, $ } = await browser.post(
-        searchAddress('match'),
-        chosen()
-      )
+      const { response, $ } = await browser.post(dataAssetAddress, {
+        q: 'match',
+        ...chosen()
+      })
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect(summaryOf($)[0]).toEqual([
@@ -764,10 +772,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
         })
         const browser = await started()
 
-        const { response, $ } = await browser.post(
-          searchAddress('match'),
-          chosen()
-        )
+        const { response, $ } = await browser.post(dataAssetAddress, {
+          q: 'match',
+          ...chosen()
+        })
 
         expect(response.statusCode).toBe(statusCodes.badRequest)
         expect(summaryOf($)).toEqual([[message, '#targetResourceIdentifier']])
@@ -785,10 +793,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       const browser = await started()
       state.revision = 8
 
-      const { response, $ } = await browser.post(
-        searchAddress('match'),
-        chosen()
-      )
+      const { response, $ } = await browser.post(dataAssetAddress, {
+        q: 'match',
+        ...chosen()
+      })
 
       expect(response.statusCode).toBe(statusCodes.badRequest)
       expect(normalise($('.govuk-error-summary__title').text())).toBe(
@@ -807,10 +815,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       })
       const browser = await started()
 
-      const { response, $ } = await browser.post(
-        searchAddress('match'),
-        chosen()
-      )
+      const { response, $ } = await browser.post(dataAssetAddress, {
+        q: 'match',
+        ...chosen()
+      })
 
       expect(response.statusCode).toBe(statusCodes.conflict)
       expect(normalise($('h1').text())).toBe(
@@ -825,10 +833,10 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       })
       const browser = await started()
 
-      const { response, $ } = await browser.post(
-        searchAddress('match'),
-        chosen()
-      )
+      const { response, $ } = await browser.post(dataAssetAddress, {
+        q: 'match',
+        ...chosen()
+      })
 
       expect(response.statusCode).toBe(statusCodes.conflict)
       expect(normalise($('h1').text())).toBe('Choose how it is related again')
@@ -839,8 +847,8 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       const browser = await started()
 
       const { response } = await browser.post(
-        searchAddress('match'),
-        chosen(),
+        dataAssetAddress,
+        { q: 'match', ...chosen() },
         {
           crumb: null
         }

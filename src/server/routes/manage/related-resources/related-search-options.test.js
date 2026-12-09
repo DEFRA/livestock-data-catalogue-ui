@@ -35,7 +35,7 @@ function clientThatFinds(found) {
   }
 }
 
-const search = (words) => ({ query: { q: words } })
+const search = (words) => ({ q: words })
 
 describe('#createDataAssetSearch', () => {
   test('Should have the label it is given, and the same hint and button as every search', async () => {
@@ -43,7 +43,7 @@ describe('#createDataAssetSearch', () => {
 
     const { view } = await run({
       client: clientThatFinds(null),
-      request: { query: {} },
+      query: {},
       identifier
     })
 
@@ -58,7 +58,7 @@ describe('#createDataAssetSearch', () => {
   test('Should have the label of the related resource search by default', async () => {
     const { view } = await searchDataAssets({
       client: clientThatFinds(null),
-      request: { query: {} },
+      query: {},
       identifier
     })
 
@@ -70,7 +70,7 @@ describe('#createDataAssetSearch', () => {
 
     const { choices, view } = await run({
       client: clientThatFinds(dataAsset(lookedUpIdentifier, 'DRAFT')),
-      request: search(lookedUpIdentifier),
+      query: search(lookedUpIdentifier),
       identifier
     })
 
@@ -92,7 +92,7 @@ describe('#createDataAssetSearch', () => {
 
     const { choices, view } = await run({
       client: clientThatFinds(dataAsset(lookedUpIdentifier, 'DRAFT')),
-      request: search(lookedUpIdentifier),
+      query: search(lookedUpIdentifier),
       identifier
     })
 

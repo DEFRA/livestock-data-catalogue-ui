@@ -32,9 +32,10 @@ import { readSearchQuery } from '../../data-assets/search-query.js'
  *   to refine the search.
  *
  * The search words are in the address of a GET form, so they are never logged
- * (the request log keeps the path only), and a form that saves posts to an
- * address with the same words, so the answer is checked against the results the
- * user saw.
+ * (the request log keeps the path only). The form that saves sends the same
+ * words back in a hidden field of its body, so the answer is checked against the
+ * results the user saw and the words are never in the address of a request that
+ * changes anything.
  */
 
 export const searchParameter = 'q'
@@ -187,8 +188,9 @@ function resultsOf({ body, found, identifier }) {
  * asset found by its identifier may be chosen. A draft the user manages is found
  * that way (it is not in the API's search), which a related resource may be and a
  * replacement may not
- * @returns {(details: { client: object, request: import('@hapi/hapi').Request, identifier: string }) => Promise<{ choices: { value: string, text: string, hint: string }[], view: object }>}
- * what to offer as radios, and what the page shows around them. The data asset
+ * @returns {(details: { client: object, query: Record<string, unknown>, identifier: string }) => Promise<{ choices: { value: string, text: string, hint: string }[], view: object }>}
+ * what to offer as radios, and what the page shows around them. `query` holds the
+ * words (`q`): the address's query for a GET, and the form's body for a POST. The data asset
  * the page is about (`identifier`) is never one of the results
  */
 export function createDataAssetSearch({
@@ -197,14 +199,12 @@ export function createDataAssetSearch({
 } = {}) {
   const base = viewBaseFor(label)
 
-  return async function runSearch({ client, request, identifier }) {
-    if (!Object.hasOwn(request.query, searchParameter)) {
+  return async function runSearch({ client, query, identifier }) {
+    if (!Object.hasOwn(query, searchParameter)) {
       return { choices: [], view: startView(base) }
     }
 
-    const { searchWords: words, searchWordsError } = readSearchQuery(
-      request.query
-    )
+    const { searchWords: words, searchWordsError } = readSearchQuery(query)
     const error = words === '' ? noWordsMessage : searchWordsError
     if (error) {
       return { choices: [], view: errorView(base, words, error) }

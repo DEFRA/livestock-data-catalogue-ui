@@ -33,15 +33,12 @@ export function searchErrorsOf({ search }) {
 }
 
 /**
- * Where the page's form posts to: the page's own address, with the search
- * words the results came from, so the answer is checked against the same
- * results. The words are in the address, which is never logged.
+ * The words the results came from, which the form that saves sends back in a
+ * hidden field, so the answer is checked against the same results. They are in
+ * the form's body, never in its address.
  */
-function formActionOf(identifier, question, search) {
-  const address = questionAddress(identifier, question)
-  return search?.view.words
-    ? `${address}?${new URLSearchParams({ [searchFieldId]: search.view.words })}`
-    : address
+function searchWordsOf(search) {
+  return search?.view.words ?? ''
 }
 
 /**
@@ -170,7 +167,8 @@ export function buildQuestionView({
     caption: question.caption ?? title,
     ...(isSingle ? {} : { heading: question.heading }),
     backHref: backTo({ identifier, question, flow, params, links }),
-    formAction: formActionOf(identifier, question, search),
+    formAction: questionAddress(identifier, question),
+    searchWords: searchWordsOf(search),
     // The search that finds what the page's radios offer, and its address
     search: search
       ? { ...search.view, action: questionAddress(identifier, question) }

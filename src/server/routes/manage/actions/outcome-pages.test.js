@@ -84,7 +84,11 @@ describe('The outcome pages (UI-PAGES.md section 5.19)', () => {
     const browser = createBrowser(server)
     const address = `${deprecateAddress}?q=movements`
     await browser.get(address)
-    const saved = await browser.post(address, { revision: '3', replacement })
+    const saved = await browser.post(deprecateAddress, {
+      q: 'movements',
+      revision: '3',
+      replacement
+    })
     state.document = completeDocument({ state: after })
     const outcome =
       isOpened === false
@@ -220,7 +224,8 @@ describe('The outcome pages (UI-PAGES.md section 5.19)', () => {
       const browser = createBrowser(server)
       const address = `${deprecateAddress}?q=movements`
       await browser.get(address)
-      const saved = await browser.post(address, {
+      const saved = await browser.post(deprecateAddress, {
+        q: 'movements',
         revision: '3',
         replacement: 'DA21111'
       })

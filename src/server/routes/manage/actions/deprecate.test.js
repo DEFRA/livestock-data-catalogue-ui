@@ -99,7 +99,10 @@ describe('Deprecate a data asset (UI-PAGES.md section 5.14)', () => {
   async function deprecate(words, fields = {}, { browser } = {}) {
     const user = browser ?? createBrowser(server)
     await user.get(searchAddress(words))
-    return user.post(searchAddress(words), { revision: '3', ...fields })
+    return user.post(deprecateAddress, {
+      q: words,
+      ...{ revision: '3', ...fields }
+    })
   }
 
   describe('Before a search (nothing searched yet)', () => {
@@ -236,8 +239,10 @@ describe('Deprecate a data asset (UI-PAGES.md section 5.14)', () => {
       expect(
         $('button:contains("Deprecate without a replacement")')
       ).toHaveLength(0)
-      expect($('form[method="post"]').attr('action')).toBe(
-        `${deprecateAddress}?q=movements`
+      const form = $('form[method="post"]')
+      expect(form.attr('action')).toBe(deprecateAddress)
+      expect(form.find('input[name="q"][type="hidden"]').attr('value')).toBe(
+        'movements'
       )
       await expectNoAccessibilityViolations(response.payload)
     })
@@ -452,9 +457,12 @@ describe('Deprecate a data asset (UI-PAGES.md section 5.14)', () => {
       const browser = createBrowser(server)
       const opened = await browser.get(searchAddress('movements'))
 
-      const { response } = await browser.post(searchAddress('movements'), {
-        revision: opened.$('input[name="revision"]').attr('value'),
-        replacement: identifierOf(1)
+      const { response } = await browser.post(deprecateAddress, {
+        q: 'movements',
+        ...{
+          revision: opened.$('input[name="revision"]').attr('value'),
+          replacement: identifierOf(1)
+        }
       })
 
       expect(response.statusCode).toBe(statusCodes.seeOther)
@@ -676,6 +684,68 @@ describe('Deprecate a data asset (UI-PAGES.md section 5.14)', () => {
       expect(normalise($('main').text())).toContain(
         `Your answer may not have been saved. Return to ${title} and check it before you try again.`
       )
+    })
+
+    test('Should refuse a replacement when the words the results came from are not sent, because nothing was offered', async () => {
+      const state = stubActionsApi({
+        document: published(),
+        results: matches(3)
+      })
+      const browser = createBrowser(server)
+      await browser.get(searchAddress('movements'))
+
+      const { response, $ } = await browser.post(deprecateAddress, {
+        revision: '3',
+        replacement: identifierOf(0)
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(errorSummaryOf($)).toEqual([[selectMessage, '#replacement']])
+      expect(state.requests).toHaveLength(0)
+    })
+
+    test('Should refuse the words sent more than once, as a form the page does not have', async () => {
+      const state = stubActionsApi({
+        document: published(),
+        results: matches(3)
+      })
+      const browser = createBrowser(server)
+      await browser.get(searchAddress('movements'))
+
+      const { response } = await browser.post(deprecateAddress, {
+        revision: '3',
+        q: ['movements', 'other'],
+        replacement: identifierOf(0)
+      })
+
+      expect(response.statusCode).toBe(statusCodes.badRequest)
+      expect(logs.text()).toContain('form-refused')
+      expect(state.requests).toHaveLength(0)
+    })
+
+    test('Should keep the search words out of every address that changes anything, and out of every log', async () => {
+      const state = stubActionsApi({
+        document: published(),
+        results: matches(2)
+      })
+      const browser = createBrowser(server)
+      await browser.get(searchAddress('private-words'))
+
+      const { response } = await browser.post(deprecateAddress, {
+        q: 'private-words',
+        revision: '3',
+        replacement: identifierOf(0)
+      })
+
+      expect(response.headers.location).not.toContain('private')
+      expect(state.requests).toHaveLength(1)
+      expect(
+        backendRequests()
+          .filter((request) => request.method === 'POST')
+          .map((request) => request.url)
+          .join(' ')
+      ).not.toContain('private')
+      expect(logs.text()).not.toContain('private-words')
     })
 
     test('Should show the problem page when the search cannot be made', async () => {

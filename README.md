@@ -1300,9 +1300,10 @@ say "Catalogue users will see this change as soon as you save it."
   10, and the count leaves it out). **Words that are an identifier** (`^DA[1-9A-HJKM-Z]{5}$`, typed in either case) also
   `GET /v1/data-assets/{identifier}`, because the API's search matches only words in titles, keywords and descriptions: a
   data asset the user can see is offered first, and one they can't see or that doesn't exist is the same 404, so it finds
-  nothing and says nothing about whether it exists. The form that saves posts to the same address with the same words, and
-  the choice is checked against that search's results. **The words are in the address, which the request log never
-  records** (a test fails if they are in any log entry), and the search is run again on each POST. **A user who has to sign in is
+  nothing and says nothing about whether it exists. The form that saves posts to the same address and sends the same words
+  back in a hidden field (`q`), and the choice is checked against that search's results. **The words are in the address
+  of the GET only, which the request log never records, and never in the address of a request that changes anything**
+  (a test fails if they are in any log entry), and the search is run again on each POST. **A user who has to sign in is
   returned to the page without the words** (`signInWithoutQuery` on the route, `signInAddressFor` in
   `plugins/auth-session.js`), so they are not carried in the sign-in address or its saved state; every other route keeps
   its query, including the search page's (UD10).

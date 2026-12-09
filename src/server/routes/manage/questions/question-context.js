@@ -117,6 +117,18 @@ export function assertCanUse(request, definition, document) {
 }
 
 /**
+ * Where the search words are: the address's query for a GET, which is a form
+ * that searches, and the body of a POST, which is the form that saves and sends
+ * them back in a hidden field, so they are never in the address of a request
+ * that changes anything.
+ * @param {import('@hapi/hapi').Request} request
+ * @returns {Record<string, unknown>}
+ */
+function searchQueryOf(request) {
+  return request.method === 'post' ? request.payload : request.query
+}
+
+/**
  * The page and its context. It is "Page not found" for anyone who doesn't
  * manage the data asset, or, for a page only a catalogue administrator may
  * use, can't assign roles on it.
@@ -152,7 +164,11 @@ export async function readQuestionContext(request, definition) {
 
   const [choices, search] = await Promise.all([
     loadChoicesFor(client, question.fields),
-    question.search?.load({ client, request, identifier })
+    question.search?.load({
+      client,
+      query: searchQueryOf(request),
+      identifier
+    })
   ])
 
   return {
