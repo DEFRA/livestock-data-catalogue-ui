@@ -18,7 +18,7 @@
         iconFallbackText: "Warning"
       }) }}
 
-      <p class="govuk-body">This notice explains how the Livestock Data Catalogue website uses information about the Defra staff who sign in to it, and about Defra staff who are named in the catalogue as responsible for a data asset. It does not cover other Defra services.</p>
+      <p class="govuk-body">This notice explains how the Livestock Data Catalogue website uses information about the Defra staff who sign in to it, about Defra staff who are named in the catalogue as responsible for a data asset, and about Defra staff who change a data asset. It does not cover other Defra services.</p>
 
       <h2 class="govuk-heading-m">Who is responsible for your information</h2>
 
@@ -75,13 +75,35 @@
 
       <p class="govuk-body">Registering a person is an action by an administrator: the person does not have to do anything. If they have questions about it, they can email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>.</p>
 
+      <h2 class="govuk-heading-m">Information about the people who change a data asset</h2>
+
+      <p class="govuk-body">The people who manage a data asset can see who changed it and when, so that changes can be checked. This section is about the Defra staff who make those changes: data stewards and catalogue administrators.</p>
+
+      <p class="govuk-body">What is shown: the change history of a data asset lists each change, with</p>
+
+      <ul class="govuk-list govuk-list--bullet">
+        <li>the date and time of the change</li>
+        <li>what changed, with the old and new values</li>
+        <li>the name of the person who made it, and the role they acted in</li>
+      </ul>
+
+      <p class="govuk-body">The old and new values can name other Defra staff, such as the data owners, data stewards, data custodians and contact points of a data asset, when a change adds, ends or changes who is responsible for it.</p>
+
+      <p class="govuk-body">Where it comes from: the catalogue system records who made each change by their object ID and role. It reads each person’s name from Microsoft Entra ID when the history is opened, for the person who made the change and for anyone a value names. If it cannot, the page says that the name is not available, or that the person is no longer in Microsoft Entra ID.</p>
+
+      <p class="govuk-body">Who can see it: the people who manage the data asset. Catalogue users cannot see a change history.</p>
+
+      <p class="govuk-body">This service does not keep a copy of these names. It shows what the catalogue system sends, and keeps nothing once the page has been sent. Our own logs do not hold them. The change history is kept for as long as the data asset is kept. Deleting a draft that has never been published deletes its change history with it.</p>
+
+      <p class="govuk-body">To ask for a correction or ask a question about it, email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>. Names come from Microsoft Entra ID, so a correction may also need to be made there.</p>
+
       <h2 class="govuk-heading-m">Why we can use your information</h2>
 
       <p class="govuk-body">The lawful basis is public task, which is Article 6(1)(e) of the UK GDPR. We need your information to run this service, which Defra provides for its staff as part of its work as a government department.</p>
 
       <h2 class="govuk-heading-m">Who can see your information</h2>
 
-      <p class="govuk-body">No page of this service shows your sign-in details to anyone else. If you are registered in the catalogue as responsible for a data asset, the page of that data asset shows your name, organisation and email address to anyone who is signed in, as described above.</p>
+      <p class="govuk-body">No page of this service shows your sign-in details to anyone else. If you are registered in the catalogue as responsible for a data asset, the page of that data asset shows your name, organisation and email address to anyone who is signed in, as described above. If you change a data asset, its change history shows your name and role to the people who manage that data asset, as described above.</p>
 
       <p class="govuk-body">We keep your sign-in details on our servers. Your browser only gets a cookie with a random reference to them.</p>
 

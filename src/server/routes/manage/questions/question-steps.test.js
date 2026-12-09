@@ -180,6 +180,44 @@ describe('#leadsTo', () => {
       })
     ).toBe(`${base}/about`)
   })
+
+  test('Should lead to the overview for a page that is not about a section, such as deprecating', () => {
+    expect(
+      leadsTo({
+        identifier,
+        question: { path: 'deprecate', fields: [] },
+        returnTo: undefined,
+        links
+      })
+    ).toBe(base)
+  })
+})
+
+describe('A page with its own address to go to', () => {
+  const goesTo = vi.fn(({ answers }) =>
+    answers.confirm === 'yes' ? '/manage/data-assets/deleted' : null
+  )
+  const deleteQuestion = { path: 'delete', fields: [], goesTo }
+
+  test('Should go to its address first, and to the overview when it has none', () => {
+    const next = (answers) =>
+      nextTo({
+        identifier,
+        question: deleteQuestion,
+        flow: { isAdding: false },
+        params,
+        answers,
+        links
+      })
+
+    expect(next({ confirm: 'yes' })).toBe('/manage/data-assets/deleted')
+    expect(next({ confirm: 'no' })).toBe(base)
+    expect(goesTo).toHaveBeenCalledWith({
+      identifier,
+      answers: { confirm: 'no' },
+      links
+    })
+  })
 })
 
 describe('#formRulesOf', () => {
@@ -292,8 +330,8 @@ describe('#refusalPageFor', () => {
     })
   }
 
-  test('Should give the page for a code the page has, with the data asset it is for', () => {
-    const response = refusalPageFor(
+  test('Should give the page for a code the page has, with the data asset it is for', async () => {
+    const response = await refusalPageFor(
       h,
       error('DEPRECATED_MUST_STAY_COMPLETE'),
       { refusals },
@@ -303,31 +341,64 @@ describe('#refusalPageFor', () => {
     expect(response).toEqual({ status: 409 })
     expect(h.view).toHaveBeenCalledWith(
       'manage/refusal',
-      expect.objectContaining({ heading: 'You cannot remove Example' })
+      expect.objectContaining({
+        heading: 'You cannot remove Example',
+        list: [],
+        closing: []
+      })
     )
   })
 
-  test('Should give the refusal the error and how the user came to the page, for words and links that depend on them', () => {
+  test('Should give the refusal the error, how the user came to the page and the client, for words and links that depend on them', async () => {
     const spy = vi.fn(() => ({ heading: 'x', paragraphs: [], links: [] }))
     const failure = error('DEPRECATED_MUST_STAY_COMPLETE')
     const flow = { isAdding: true, returnTo: 'publish' }
+    const client = { get: vi.fn() }
 
-    refusalPageFor(
+    await refusalPageFor(
       h,
       failure,
       { refusals: { DEPRECATED_MUST_STAY_COMPLETE: spy } },
       { title: 'Example' },
-      flow
+      flow,
+      client
     )
 
     expect(spy).toHaveBeenCalledWith(
       { title: 'Example' },
-      { error: failure, flow }
+      { error: failure, flow, client }
     )
   })
 
-  test('Should give nothing for a code the page has no refusal for, or a page with none', () => {
-    expect(refusalPageFor(h, error('OTHER'), { refusals }, {})).toBeNull()
-    expect(refusalPageFor(h, error('OTHER'), {}, {})).toBeNull()
+  test('Should wait for a refusal that reads something to say what it says, and show its list', async () => {
+    const asyncRefusals = {
+      DRAFT_IS_LINKED: async () => ({
+        heading: 'You cannot delete Example',
+        paragraphs: ['Other data assets link to it:'],
+        list: ['Example One'],
+        closing: ['You can retire it instead.'],
+        links: []
+      })
+    }
+
+    await refusalPageFor(
+      h,
+      error('DRAFT_IS_LINKED'),
+      { refusals: asyncRefusals },
+      {}
+    )
+
+    expect(h.view).toHaveBeenLastCalledWith(
+      'manage/refusal',
+      expect.objectContaining({
+        list: ['Example One'],
+        closing: ['You can retire it instead.']
+      })
+    )
+  })
+
+  test('Should give nothing for a code the page has no refusal for, or a page with none', async () => {
+    expect(await refusalPageFor(h, error('OTHER'), { refusals }, {})).toBeNull()
+    expect(await refusalPageFor(h, error('OTHER'), {}, {})).toBeNull()
   })
 })

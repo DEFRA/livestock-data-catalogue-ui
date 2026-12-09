@@ -33,15 +33,16 @@ import { dataAssetIdentifierPattern } from './path-patterns.js'
  */
 
 export {
+  dataAssetActionDocument,
   dataServiceDocument,
   distributionChangedDocument,
   governanceChangedDocument,
   informationAssetDocument,
   keywordDocument,
-  publishedDocument,
   relationshipChangedDocument,
   removedFromDataAssetDocument
 } from './change-schemas.js'
+export { dataAssetChangeListDocument } from './change-history-schema.js'
 export {
   deliveryGroupDocument,
   deliveryGroupListDocument,

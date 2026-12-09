@@ -177,9 +177,32 @@ describe('#refusalPage', () => {
       pageTitle: 'You cannot do it',
       heading: 'You cannot do it',
       paragraphs: ['Because.'],
+      list: [],
+      closing: [],
       links
     })
     expect(response.code).toHaveBeenCalledWith(statusCodes.forbidden)
+  })
+
+  test('Should show a list after the explanation, and more words after the list', () => {
+    const response = { code: vi.fn(() => response) }
+    const view = vi.fn(() => response)
+
+    refusalPage(
+      { view },
+      {
+        heading: 'x',
+        paragraphs: ['Because:'],
+        list: ['One', 'Two'],
+        closing: ['So.'],
+        links: []
+      }
+    )
+
+    expect(view).toHaveBeenCalledWith(
+      'manage/refusal',
+      expect.objectContaining({ list: ['One', 'Two'], closing: ['So.'] })
+    )
   })
 
   test('Should use status 409 unless told another', () => {

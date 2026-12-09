@@ -361,6 +361,7 @@ describe('Support pages', () => {
         'What information we collect and why',
         'Information about the people responsible for data assets',
         'Information about the people an administrator registers',
+        'Information about the people who change a data asset',
         'Why we can use your information',
         'Who can see your information',
         'How long we keep your information',
@@ -413,7 +414,7 @@ describe('Support pages', () => {
       expect(
         normalise($('main > .govuk-grid-row p.govuk-body').first().text())
       ).toBe(
-        'This notice explains how the Livestock Data Catalogue website uses information about the Defra staff who sign in to it, and about Defra staff who are named in the catalogue as responsible for a data asset. It does not cover other Defra services.'
+        'This notice explains how the Livestock Data Catalogue website uses information about the Defra staff who sign in to it, about Defra staff who are named in the catalogue as responsible for a data asset, and about Defra staff who change a data asset. It does not cover other Defra services.'
       )
     })
 
@@ -545,6 +546,91 @@ describe('Support pages', () => {
       expect(link.text()).toBe(feedbackEmail)
     })
 
+    test('Should say what the change history shows about the people who change a data asset, where it comes from and who sees it', async () => {
+      const { $ } = await load('/privacy')
+      const section = sectionAfter(
+        $,
+        'Information about the people who change a data asset'
+      )
+      const content = normalise(section.text())
+
+      expect(content).toContain(
+        'What is shown: the change history of a data asset lists each change, with'
+      )
+      expect(
+        section
+          .find('li')
+          .map((_index, item) => normalise($(item).text()))
+          .get()
+      ).toEqual([
+        'the date and time of the change',
+        'what changed, with the old and new values',
+        'the name of the person who made it, and the role they acted in'
+      ])
+      expect(content).toContain(
+        'Where it comes from: the catalogue system records who made each change by their object ID and role. It reads each person’s name from Microsoft Entra ID when the history is opened, for the person who made the change and for anyone a value names.'
+      )
+      expect(content).toContain(
+        'the page says that the name is not available, or that the person is no longer in Microsoft Entra ID'
+      )
+      expect(content).toContain(
+        'Who can see it: the people who manage the data asset. Catalogue users cannot see a change history.'
+      )
+      expect(content).not.toContain('data stewards of the data asset')
+    })
+
+    test('Should say the old and new values can name other staff: data owners, data stewards, data custodians and contact points', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter(
+          $,
+          'Information about the people who change a data asset'
+        ).text()
+      )
+
+      expect(content).toContain(
+        'The old and new values can name other Defra staff, such as the data owners, data stewards, data custodians and contact points of a data asset, when a change adds, ends or changes who is responsible for it.'
+      )
+    })
+
+    test('Should say it keeps no copy of the names in the change history, and that its logs do not hold them', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter(
+          $,
+          'Information about the people who change a data asset'
+        ).text()
+      )
+
+      expect(content).toContain(
+        'This service does not keep a copy of these names. It shows what the catalogue system sends, and keeps nothing once the page has been sent. Our own logs do not hold them.'
+      )
+    })
+
+    test('Should say how long the change history is kept: as long as the data asset, and deleted with a draft', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter(
+          $,
+          'Information about the people who change a data asset'
+        ).text()
+      )
+
+      expect(content).toContain(
+        'The change history is kept for as long as the data asset is kept. Deleting a draft that has never been published deletes its change history with it.'
+      )
+    })
+
+    test('Should give the feedback address to ask about the change history', async () => {
+      const { $ } = await load('/privacy')
+      const link = sectionAfter(
+        $,
+        'Information about the people who change a data asset'
+      ).find('a')
+
+      expect(link.text()).toBe(feedbackEmail)
+    })
+
     test('Should give the lawful basis: public task, UK GDPR Article 6(1)(e)', async () => {
       const { $ } = await load('/privacy')
       const section = $('main h2')
@@ -564,7 +650,7 @@ describe('Support pages', () => {
       const content = normalise($('main').text())
 
       expect(content).toContain(
-        'No page of this service shows your sign-in details to anyone else. If you are registered in the catalogue as responsible for a data asset, the page of that data asset shows your name, organisation and email address to anyone who is signed in, as described above.'
+        'No page of this service shows your sign-in details to anyone else. If you are registered in the catalogue as responsible for a data asset, the page of that data asset shows your name, organisation and email address to anyone who is signed in, as described above. If you change a data asset, its change history shows your name and role to the people who manage that data asset, as described above.'
       )
       expect(content).toContain('We do not use analytics')
       expect(content).toContain(

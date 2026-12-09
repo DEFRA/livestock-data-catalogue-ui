@@ -6,9 +6,15 @@
   change to a data asset carries the revision it was opened at. The questions
   come from the page's own view and are drawn by the administration forms'
   field macro. A page that finds what it offers with a search has the search
-  first, a form that gets the same address with the words in it (so the words
-  are never in a form that changes anything), then what the search found, and
-  the form that saves only when the search found something to choose from.
+  first, a form that gets the same address with the words in it, then what the
+  search found, and the form that saves only when the search found something to
+  choose from. The form that saves sends the words back in a hidden field
+  (`q`), so the answer is checked against the same results and the words are
+  never in the address of a form that changes anything. An
+  action page (deprecate, retire, delete) can have a warning and words after its
+  heading (`intro`), the warning button (`submitClasses`) and, when a search
+  found nothing, a button that sends the one answer it can still take
+  (`alternative`).
 #}
 {% extends 'layouts/page.njk' %}
 
@@ -68,6 +74,22 @@
         {{ appSavingNotice(warning, inset) }}
       {% endif %}
 
+      {# What an action page (deprecate, retire) says before it asks anything #}
+      {% if intro %}
+        {% if intro.warning %}
+          {{ govukWarningText({
+            text: intro.warning,
+            iconFallbackText: "Warning"
+          }) }}
+        {% endif %}
+        {% for paragraph in intro.paragraphs %}
+          <p class="govuk-body">{{ paragraph }}</p>
+        {% endfor %}
+        {% if intro.link %}
+          <p class="govuk-body"><a class="govuk-link" href="{{ intro.link.href }}">{{ intro.link.text }}</a></p>
+        {% endif %}
+      {% endif %}
+
       {% if search %}
         <form method="get" action="{{ search.action }}" novalidate>
           {% if returnTo %}
@@ -98,9 +120,28 @@
         {% endif %}
       {% endif %}
 
+      {# With nothing to choose from, the one answer the page can still take: a
+         form of its own, because a single radio can't be a choice #}
+      {% if alternative %}
+        <form method="post" action="{{ alternative.action }}" novalidate>
+          <input type="hidden" name="crumb" value="{{ crumb }}">
+          <input type="hidden" name="revision" value="{{ revision }}">
+          <input type="hidden" name="{{ alternative.fieldId }}" value="{{ alternative.value }}">
+          {{ govukButton({
+            text: alternative.buttonText,
+            classes: "govuk-button--secondary",
+            preventDoubleClick: true
+          }) }}
+        </form>
+      {% endif %}
+
       {% if not (search and search.hidesForm) %}
       <form method="post" action="{{ formAction }}" novalidate>
         <input type="hidden" name="crumb" value="{{ crumb }}">
+        {# What the results came from, in the body of the form and not its address #}
+        {% if searchWords %}
+          <input type="hidden" name="q" value="{{ searchWords }}">
+        {% endif %}
         {% if revision %}
           <input type="hidden" name="revision" value="{{ revision }}">
         {% endif %}
@@ -131,6 +172,7 @@
 
         {{ govukButton({
           text: submitText,
+          classes: submitClasses,
           preventDoubleClick: true
         }) }}
       </form>

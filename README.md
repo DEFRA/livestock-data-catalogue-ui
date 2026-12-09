@@ -301,6 +301,12 @@ confirmation page has shown it once. They are never in an address (the name goes
 body to the API), never in a log, and the chosen Object ID is always one of those kept, never taken from a form alone. The
 privacy notice says so.
 
+A manager who opens a data asset's change history (U21) sees the name of each person who changed it, and the role they
+acted in, and the old and new values can name other staff too (the data owners, data stewards, data custodians and
+contact points a change added, ended or changed). The API reads each name from Microsoft Entra ID when it sends the history and never stores it, and the UI keeps no
+copy: not in the session, not in a cache and not in a log. The history is read only after the user is shown to manage the
+data asset, and only a manager can see it. The privacy notice has a section about it.
+
 The cookies page, the accessibility statement and the privacy notice read `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`,
 so the times they give follow the settings. Tests check each cookie on the cookies page against the cookies the server
 registers, so a new cookie, or a changed name or lifetime, fails the build until the page is updated.
@@ -774,7 +780,7 @@ questions, their words and their checks are in `organisation-fields.js`. The del
   ```
 
   It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`,
-  `src/server/routes/manage/reflow-pages.test.js`, `src/server/routes/manage/publish/reflow-pages.test.js`, `src/server/routes/home/reflow-pages.test.js`,
+  `src/server/routes/manage/reflow-pages.test.js`, `src/server/routes/manage/publish/reflow-pages.test.js`, `src/server/routes/manage/actions/reflow-pages.test.js`, `src/server/routes/manage/history/reflow-pages.test.js`, `src/server/routes/home/reflow-pages.test.js`,
   `src/server/routes/data-assets/reflow-pages.test.js` and `src/server/routes/cookies/reflow-pages.test.js`, which do
   nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the
   frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
@@ -876,26 +882,32 @@ it. A catalogue user sees "Page not found" on every one, for GET and POST, and a
 them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). Which data assets a user manages is for the API
 to say: a page that reads a data asset checks `meta.permissions.canManage` and shows "Page not found" when it isn't true.
 
-| Page                    | Address                                                 | Plan item | What it does                                                                                                                                                                               |
-| ----------------------- | ------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Your data assets        | `/manage/data-assets`                                   | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                                                                  |
-| Create                  | `/manage/data-assets/create`                            | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                                                           |
-| Overview                | `/manage/data-assets/{identifier}`                      | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state                                               |
-| Section summary         | `/manage/data-assets/{identifier}/{section}`            | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it                                           |
-| Preview                 | `/manage/data-assets/{identifier}/preview`              | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                                                             |
-| Questions               | `/manage/data-assets/{identifier}/{section}/{question}` | U15       | The 19 pages that ask what describes a data asset (`about/title` to `review/frequency`), each saved by `PATCH` with the revision check                                                     |
-| Who is responsible      | `/manage/data-assets/{identifier}/responsibility`       | U16       | The delivery group, a card each for the data owner, data stewards and data custodians, and the assignments that ended or were withdrawn; the actions for a catalogue administrator (below) |
-| Responsibility pages    | `/manage/data-assets/{identifier}/responsibility/…`     | U16       | The delivery group question, add a data owner, data steward or data custodian, change the data owner, and end or withdraw an assignment or custodian (below)                               |
-| Distributions           | `/manage/data-assets/{identifier}/distributions`        | U17       | A card for each distribution, with Change on each row and Remove on the card, a yellow "Incomplete" tag, and "Add a distribution" (not on a deprecated data asset, UQ13) (below)           |
-| Distribution pages      | `/manage/data-assets/{identifier}/distributions/…`      | U17       | Add a distribution, and its name, type, access method, format, authentication, licence, addresses, data service (and adding one), version and size, and removing it (below)                |
-| Information asset       | `/manage/data-assets/{identifier}/information-asset`    | U18       | The information asset's name, and the security classification and retention period it gives, with a Change link to choose another (below)                                                  |
-| Information asset pages | `/manage/data-assets/{identifier}/information-asset/…`  | U18       | Choose the information asset (each with its classification and retention period) or add a new one (below)                                                                                  |
-| Related resources       | `/manage/data-assets/{identifier}/related-resources`    | U18       | Each related resource under how it is related, with a Remove link that names it, and "Add a related resource" (below)                                                                      |
-| Related resource pages  | `/manage/data-assets/{identifier}/related-resources/…`  | U18       | How it is related, the search for a data asset in this catalogue, the web address of one outside it, and removing one (below)                                                              |
-| Check and publish       | `/manage/data-assets/{identifier}/publish`              | U19       | Every outstanding publication check as an action that links to the page that fixes it, or, when nothing is outstanding, a card for each section and "Publish data asset" (below)           |
-| Data asset published    | `/manage/data-assets/{identifier}/published`            | U19       | The confirmation: the identifier, what happens next, the contact details and a feedback link. Shown once, straight after publishing (below)                                                |
+| Page                    | Address                                                                              | Plan item | What it does                                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Your data assets        | `/manage/data-assets`                                                                | U13       | The data assets the user manages, in any state, 10 to a page (`GET /v1/data-assets?filter[managed]=true`)                                                                                  |
+| Create                  | `/manage/data-assets/create`                                                         | U13       | Title, description and owning organisation (radios of every organisation, UD24), for the `DataSteward` role only                                                                           |
+| Overview                | `/manage/data-assets/{identifier}`                                                   | U14       | The task list, with each task's status from the API's publication checks, and the links to manage the data asset, in every publication state                                               |
+| Section summary         | `/manage/data-assets/{identifier}/{section}`                                         | U14       | `about`, `classification`, `status`, `access-and-provenance`, `dates` and `review`: each answer, with a Change link where the user can change it                                           |
+| Preview                 | `/manage/data-assets/{identifier}/preview`                                           | U14       | The catalogue's page for the data asset, as catalogue users would see it, with a banner saying it is a preview                                                                             |
+| Questions               | `/manage/data-assets/{identifier}/{section}/{question}`                              | U15       | The 19 pages that ask what describes a data asset (`about/title` to `review/frequency`), each saved by `PATCH` with the revision check                                                     |
+| Who is responsible      | `/manage/data-assets/{identifier}/responsibility`                                    | U16       | The delivery group, a card each for the data owner, data stewards and data custodians, and the assignments that ended or were withdrawn; the actions for a catalogue administrator (below) |
+| Responsibility pages    | `/manage/data-assets/{identifier}/responsibility/…`                                  | U16       | The delivery group question, add a data owner, data steward or data custodian, change the data owner, and end or withdraw an assignment or custodian (below)                               |
+| Distributions           | `/manage/data-assets/{identifier}/distributions`                                     | U17       | A card for each distribution, with Change on each row and Remove on the card, a yellow "Incomplete" tag, and "Add a distribution" (not on a deprecated data asset, UQ13) (below)           |
+| Distribution pages      | `/manage/data-assets/{identifier}/distributions/…`                                   | U17       | Add a distribution, and its name, type, access method, format, authentication, licence, addresses, data service (and adding one), version and size, and removing it (below)                |
+| Information asset       | `/manage/data-assets/{identifier}/information-asset`                                 | U18       | The information asset's name, and the security classification and retention period it gives, with a Change link to choose another (below)                                                  |
+| Information asset pages | `/manage/data-assets/{identifier}/information-asset/…`                               | U18       | Choose the information asset (each with its classification and retention period) or add a new one (below)                                                                                  |
+| Related resources       | `/manage/data-assets/{identifier}/related-resources`                                 | U18       | Each related resource under how it is related, with a Remove link that names it, and "Add a related resource" (below)                                                                      |
+| Related resource pages  | `/manage/data-assets/{identifier}/related-resources/…`                               | U18       | How it is related, the search for a data asset in this catalogue, the web address of one outside it, and removing one (below)                                                              |
+| Check and publish       | `/manage/data-assets/{identifier}/publish`                                           | U19       | Every outstanding publication check as an action that links to the page that fixes it, or, when nothing is outstanding, a card for each section and "Publish data asset" (below)           |
+| Data asset published    | `/manage/data-assets/{identifier}/published`                                         | U19       | The confirmation: the identifier, what happens next, the contact details and a feedback link. Shown once, straight after publishing (below)                                                |
+| Record a review         | `/manage/data-assets/{identifier}/review/record`                                     | U20       | When it was reviewed, who reviewed it, when the next review is due and who approved it (below)                                                                                             |
+| Deprecate               | `/manage/data-assets/{identifier}/deprecate`                                         | U20       | Deprecate a published data asset, with a replacement found by a search or none (below)                                                                                                     |
+| Retire                  | `/manage/data-assets/{identifier}/retire`                                            | U20       | Retire a data asset, with the date its data was deleted for a published or deprecated one (below)                                                                                          |
+| Delete                  | `/manage/data-assets/{identifier}/delete`                                            | U20       | Delete a draft that was never published, after the user confirms (below)                                                                                                                   |
+| Outcome pages           | `…/{identifier}/deprecated`, `…/{identifier}/retired`, `/manage/data-assets/deleted` | U20       | What deprecating, retiring and deleting end on: a panel, what happens next, the contact details and a feedback link. Each shown once, straight after the action (below)                    |
+| Change history          | `/manage/data-assets/{identifier}/history`                                           | U21       | Every material change and action, newest first, 10 to a page: when, what changed with old and new values, and who made it, "[name], [role]" (below)                                        |
 
-Code: `src/server/routes/manage/`. How it is organised, so the later pull requests (U20 and U21) add to it:
+Code: `src/server/routes/manage/`. How it is organised, so a later pull request adds to it:
 
 - `manage-pages.js`: **the registry of manage pages that aren't section summaries.** A link to a manage page is shown
   only when its page is built, so nothing links to "Page not found" while the question pages, responsibility,
@@ -963,6 +975,15 @@ Code: `src/server/routes/manage/`. How it is organised, so the later pull reques
   has the GET and the POST; `publish-state.js` keeps, in the server-side session, that the user has just published a data
   asset; and `published-controller.js` and `published.njk` are the confirmation. `sections/read-managed-data-asset.js` is
   the read that the section summaries and this page share, so access is checked in one way.
+- `actions/`: recording a review, deprecating, retiring and deleting (U20, below), built on the question pages.
+  `review-question.js`, `deprecate-question.js`, `retire-question.js` and `delete-question.js` are the definitions, listed
+  by `action-questions.js`; `action-refusals.js` has the pages that explain a refusal; `outcome-state.js` keeps, in the
+  server-side session, what the user has just done; and `outcome-controllers.js` and `outcome.njk` are the pages that end
+  each action. [ADR 0012](docs/adr/0012-actions-are-question-pages-that-end-on-an-outcome-page.md) says what U20 added to
+  the question pages.
+- `history/`: the change history (U21, below). `history-controller.js` has the GET, `history-view.js` and `history.njk`
+  build the page, and `change-words.js` writes each entry's sentences, its values and who made it.
+  [ADR 0013](docs/adr/0013-the-change-history-shows-what-the-api-sends.md) says why.
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
   a warning. A test compares them with the `x-material` members in the pinned contract.
 - `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier), `assignRolesOptions` and
@@ -1279,9 +1300,10 @@ say "Catalogue users will see this change as soon as you save it."
   10, and the count leaves it out). **Words that are an identifier** (`^DA[1-9A-HJKM-Z]{5}$`, typed in either case) also
   `GET /v1/data-assets/{identifier}`, because the API's search matches only words in titles, keywords and descriptions: a
   data asset the user can see is offered first, and one they can't see or that doesn't exist is the same 404, so it finds
-  nothing and says nothing about whether it exists. The form that saves posts to the same address with the same words, and
-  the choice is checked against that search's results. **The words are in the address, which the request log never
-  records** (a test fails if they are in any log entry), and the search is run again on each POST. **A user who has to sign in is
+  nothing and says nothing about whether it exists. The form that saves posts to the same address and sends the same words
+  back in a hidden field (`q`), and the choice is checked against that search's results. **The words are in the address
+  of the GET only, which the request log never records, and never in the address of a request that changes anything**
+  (a test fails if they are in any log entry), and the search is run again on each POST. **A user who has to sign in is
   returned to the page without the words** (`signInWithoutQuery` on the route, `signInAddressFor` in
   `plugins/auth-session.js`), so they are not carried in the sign-in address or its saved state; every other route keeps
   its query, including the search page's (UD10).
@@ -1312,8 +1334,7 @@ checked before anything else is read. Then `GET …/publication-checks`.
   `source.pointer`); for a distribution the member is `distributions/<id>/<member>`, and the ID is checked as a UUID before
   it is put in an address. `DATES_CONFLICT` on `acceptanceDate` says the Creation Date is after today when the data asset
   has never been published (it has no Acceptance Date, so today would become it), and after the date it was accepted when it
-  has. A `DATES_CONFLICT` on `nextReviewDate` links to `review/record`, which is built in U20, and to the Review summary
-  until then (`fallbackPath`). A data steward who can't assign roles is told to ask a catalogue administrator to add a data
+  has. A `DATES_CONFLICT` on `nextReviewDate` links to `review/record` (U20), the page that records a review. A data steward who can't assign roles is told to ask a catalogue administrator to add a data
   owner or data steward, and linked to the Who is responsible summary. A check with a code or member the UI doesn't know
   shows as its `detail`, escaped, with no link, and is logged as a warning with its code and member as fields of their own
   (the member cut to `[\w/.-]` and 100 characters), never in the message, so it never hides.
@@ -1344,6 +1365,82 @@ checked before anything else is read. Then `GET …/publication-checks`.
   and a reload, the Back button, a copied or typed address, another browser, or more than 2 minutes after publishing
   (`shownForMilliseconds`) goes to the overview instead. The data asset is read and
   the user's right to manage it checked first; if it isn't published the page is "Page not found".
+
+**Record a review, deprecate, retire and delete (U20, UI-PAGES.md sections 5.13 to 5.16, 5.18 and 5.19).** Four question
+pages like the others, in `actions/`, so each has the revision check (`If-Match`), the 412 page, "Page not found" for
+anyone who may not use it and the refusals in one place ([ADR 0012](docs/adr/0012-actions-are-question-pages-that-end-on-an-outcome-page.md)).
+
+- **Record a review** (`…/review/record`, a `PATCH`): "When was it reviewed?" (today, as tested), "Who reviewed it?" (every
+  registered person, with their organisation and email address as the hint), "When is the next review due?" and "Who
+  approved it? (optional)" with an "or" divider and "Nobody", which is chosen until the user chooses someone. It shows none
+  of the last review. A review is not a material change, so a published or deprecated data asset says catalogue users see
+  it at once (Q41); if the API says it sent the data asset back to Draft (`meta.returnedToDraft`), the Review summary shows
+  the "draft again" banner once. Not for a retired data asset ("Page not found" when opened, "You cannot change [title]" on
+  a save).
+- **Deprecate** (`…/deprecate`, a `POST` to `/deprecations`) for a published data asset with `canDeprecate`; any other is
+  "Page not found" when opened. The replacement is found with the same search as a related resource (ADR 0011): nothing but
+  the search box until the user searches, radios of at most 10 results with the legend "Which data asset replaces it?", an
+  "or" divider and "No data asset replaces it", "Refine your search" above 10, and an identifier finds its data asset only
+  when it is published or deprecated (a draft or retired one the user manages would be `INVALID_REPLACEMENT`). With nothing
+  to choose from, a button of its own, "Deprecate without a replacement", sends `replacement: null`. The lifecycle state is
+  not changed, and the page links to it.
+- **Retire** (`…/retire`, a `POST` to `/retirements`) with `canRetire`: the warning, the optional date "When was the data
+  deleted?" for a published or deprecated data asset (none for a draft), and the warning button "Retire data asset". A blank
+  date is left out, never sent as `null`.
+- **Delete** (`…/delete`, a `DELETE` with `If-Match`, which answers 204) with `canDelete`: "Are you sure you want to delete
+  [title]?", inline Yes and No, and the warning button "Delete data asset". "No" returns to the overview.
+- **Refusals are pages** (`action-refusals.js`, status 409, no error summary): `INVALID_STATE_CHANGE` ("You cannot
+  [deprecate, retire or delete] [title]", "It is now [state]", read again), `PUBLISHED_CANNOT_BE_DELETED` and
+  `DRAFT_IS_LINKED` (D42), which lists the title of each data asset that links to the draft that the user can see (read
+  5 at a time; one that can't be read for any reason counts as one the user does not manage, never the problem page)
+  and "a data asset you do not manage" for each of the others the API counts, at most 20 lines and then
+  "and N more", with "Retire [title]" (when the user may) and "Return to [title]". A 412 (`REVISION_MISMATCH`) on deprecate, retire
+  or delete is the same page ("You cannot [verb] [title]", "It is now [state]", "Return to [title]"), never the form
+  again: those pages have no saved answers to name, so there is nothing to check and send again.
+- **Outcome pages** (`outcome-controllers.js`, `outcome.njk`): "This data asset has been deprecated" and "…retired" (the
+  title in the panel) at `…/deprecated` and `…/retired`, and "Data asset [identifier] has been deleted" at
+  `/manage/data-assets/deleted`, each with "What happens next", links, "If you need help, contact the catalogue team at
+  `FEEDBACK_EMAIL`" and "What did you think of this service?". **Each shows once, from the server-side session**
+  (`outcome-state.js`, kept for 2 minutes like the confirmation of publishing): the replacement's title is kept for the
+  deprecated page, the deleted page's identifier is kept in the session so the address holds nothing, and a reload, the Back
+  button, a typed address, another browser or a later visit goes to the overview, or to Your data assets after a delete.
+  The deprecated and retired pages are "Page not found" if the data asset isn't in that state. Each save is logged
+  (`data-asset-deprecated`, `data-asset-retired`, `data-asset-deleted`, `review-recorded`) with identifiers only.
+- **Measured at 320 px** (U20, in `src/server/routes/manage/actions/reflow-pages.test.js`, with a title of 160 characters
+  that breaks at hyphens, email addresses and result titles of 70 characters with no break, and a published data asset's
+  warning): the 16 pages `review-record.html`, `review-record-error.html`, `deprecate.html`, `deprecate-results.html`
+  (11 results), `deprecate-none.html`, `deprecate-error.html`, `deprecate-choose-error.html`, `retire.html`,
+  `retire-draft.html`, `retire-error.html`, `delete.html`, `delete-error.html`, `delete-linked.html`, `deprecated.html`,
+  `retired.html` and `deleted.html`. All but one measured `content 320 px` with GOV.UK classes only. `deprecated.html`,
+  which names a replacement of 70 letters with no break, measured `content 685 px` until its paragraphs had the GOV.UK
+  utility `govuk-!-text-break-word`, then `content 320 px`. No new custom class was needed.
+
+**Change history (U21, UI-PAGES.md section 5.17).** `GET /manage/data-assets/{identifier}/history`, for managers in every
+state (a catalogue user, someone who doesn't manage the data asset, and an identifier that isn't one are "Page not found";
+the page changes nothing, so a POST is "Page not found" too). The data asset is read first and `canManage` checked, and
+only then `GET …/changes?page[number]=N`, so the history, which holds people's names, is never asked for on behalf of
+someone who doesn't manage the data asset.
+
+- **The page:** `h1` "Change history", the data asset's title as the caption, the tested paragraph "Material changes
+  only: …", and a GOV.UK table with the caption "Changes, newest first" and the columns Date and time, Change and Made by,
+  10 to a page with GOV.UK pagination. The title is "Change history: [title]", with "(page 1 of 3)" when there is more
+  than one page, on the first page too. A page number that isn't one, or is past the last page, goes back to page 1.
+- **Date and time** are in London, in GOV.UK style (`src/server/common/helpers/format-date-time.js`): "25 November 2026,
+  10:38am", "5pm", "midday", "midnight".
+- **Change:** the API's changed members and list items, one line each, in a list when there are several: "Update
+  frequency changed from Weekly to Daily", "Valid to date set to 31 March 2027", "Review frequency removed (it was 12)",
+  "Keyword Cattle added", "Distribution Movements API removed", and for a changed item "Distribution Movements API:
+  Format changed from CSV to JSON". An action says what it was first ("Published", "Deprecated", "Retired"). Each old and
+  new value is cut to 100 characters with "…". A member, a role or a kind of change the UI has no words for is said from
+  its name, so a new one reads and never breaks the page ([ADR 0013](docs/adr/0013-the-change-history-shows-what-the-api-sends.md)).
+- **Made by** is "[name], [role]", such as "Example Steward, data steward". When Microsoft Entra ID could not give the name
+  the page says "Name not available" (`unavailable`) or "No longer in Microsoft Entra ID" (`notFound`), with the role.
+- **No `If-None-Match`.** The plan says to send it when the page refreshes, but the UI keeps no copy of a history between
+  requests, so it has nothing to compare with, and a copy of names would be one more place that holds them (ADR 0013).
+- **Measured at 320 px** (`src/server/routes/manage/history/reflow-pages.test.js`, with names, values and addresses of 70
+  letters with no break, a title of 160 characters and 3 pages): `change-history.html` measured `content 1383 px` with the
+  GOV.UK utility `govuk-!-text-break-word` on each cell, and `content 320 px` with the service's own `app-break-anywhere`,
+  as the other tables have; `change-history-empty.html` measured `content 320 px`.
 
 **Long words at 320 px.** The home page's 2 browse tables, its table of recently updated data assets and the search page
 were measured at 320 px with a name that is one long word (an earlier pull request had not). With names that break at a

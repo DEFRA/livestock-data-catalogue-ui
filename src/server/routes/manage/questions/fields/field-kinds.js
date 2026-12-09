@@ -58,8 +58,11 @@ export function kindOf(field) {
  * @returns {Promise<Record<string, object[]>>}
  */
 export async function loadChoicesFor(client, fields) {
+  // A question whose choices are what the page's search found (the replacement
+  // of a data asset) has no list to read
   const offering = fields.filter(
-    ({ type }) => type === 'radios' || type === 'checkboxes'
+    ({ type, isFoundBySearch }) =>
+      (type === 'radios' || type === 'checkboxes') && !isFoundBySearch
   )
   const lists = await Promise.all(
     offering.map((field) => loadChoices(client, field))

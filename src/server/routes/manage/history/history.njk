@@ -1,0 +1,77 @@
+{#
+  The change history (UI-PAGES.md section 5.17): the data asset's material
+  changes and actions, newest first, in a GOV.UK table, 10 to a page, with GOV.UK
+  pagination. Each change is its own line, in a list when there are several.
+  Every value is autoescaped: a name, a title and the old and new values come
+  from the API.
+#}
+{% extends 'layouts/page.njk' %}
+
+{% from "govuk/components/back-link/macro.njk" import govukBackLink %}
+{% from "govuk/components/pagination/macro.njk" import govukPagination %}
+{% from "govuk/components/table/macro.njk" import govukTable %}
+
+{% block containerStart %}
+  {{ super() }}
+  {{ govukBackLink({
+    text: "Back",
+    href: backHref
+  }) }}
+{% endblock %}
+
+{% block content %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-full">
+      <span class="govuk-caption-l govuk-!-text-break-word">{{ title }}</span>
+      <h1 class="govuk-heading-l">Change history</h1>
+
+      <p class="govuk-body">Material changes only: anything needed to publish, who is responsible, the data asset's states and its distributions.</p>
+
+      {% if entries | length %}
+        {# A table column stays as wide as its longest word, which a name or an
+           address can make wider than a 320 px screen (WCAG 1.4.10). Measured
+           at 320 px with long words: 1,383 px with the GOV.UK utility
+           govuk-!-text-break-word on each cell, 320 px with the service's own
+           app-break-anywhere, as the other tables have. #}
+        {% set breakClasses = "app-break-anywhere" %}
+        {% set tableRows = [] %}
+        {% for entry in entries %}
+          {% set changeHtml %}
+            {%- if entry.lines | length > 1 -%}
+              <ul class="govuk-list">
+                {%- for line in entry.lines -%}
+                  <li>{{ line }}</li>
+                {%- endfor -%}
+              </ul>
+            {%- else -%}
+              {{ entry.lines[0] }}
+            {%- endif -%}
+          {% endset %}
+          {% set tableRows = (tableRows.push([
+            { text: entry.when, classes: breakClasses },
+            { html: changeHtml, classes: breakClasses },
+            { text: entry.madeBy, classes: breakClasses }
+          ]), tableRows) %}
+        {% endfor %}
+
+        {{ govukTable({
+          caption: "Changes, newest first",
+          captionClasses: "govuk-table__caption--m",
+          classes: "govuk-table--small-text-until-tablet",
+          head: [
+            { text: "Date and time" },
+            { text: "Change" },
+            { text: "Made by" }
+          ],
+          rows: tableRows
+        }) }}
+
+        {% if pagination %}
+          {{ govukPagination(pagination) }}
+        {% endif %}
+      {% else %}
+        <p class="govuk-body">There are no changes to show.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

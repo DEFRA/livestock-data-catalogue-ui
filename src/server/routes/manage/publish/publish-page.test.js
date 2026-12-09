@@ -353,7 +353,7 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
     describe('A check that belongs to no section, such as a next review date before the last review', () => {
       const review = checksAnswer([['DATES_CONFLICT', 'nextReviewDate']])
 
-      test('Should link to the Review summary until recording a review is built', async () => {
+      test('Should link to the page that records a review, which is where the next review date is changed', async () => {
         stubApi({ checks: review })
 
         const { $ } = await load()
@@ -361,7 +361,7 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
         expect(actionsOf($)).toEqual([
           [
             'correct the next review date, which is before the last review',
-            `${base}/review`
+            `${base}/review/record`
           ]
         ])
       })

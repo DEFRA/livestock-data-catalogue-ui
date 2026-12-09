@@ -424,6 +424,111 @@ describe('#buildQuestionView', () => {
     )
     expect(build().afterFields).toEqual({ paragraphs: [], link: null })
   })
+
+  describe('A page for an action (deprecate, retire, delete)', () => {
+    const action = {
+      path: 'retire',
+      heading: 'Retire Example',
+      hasOwnHeading: true,
+      hasNoSavingNotice: true,
+      submitClasses: 'govuk-button--warning',
+      intro: {
+        warning: 'It cannot be undone.',
+        paragraphs: ['A made-up paragraph'],
+        link: { text: 'Change the state', path: 'status/lifecycle' }
+      },
+      fields: [{ ...text('answer'), question: 'Why?', label: 'Why?' }]
+    }
+
+    test('Should have its own heading even though it asks one question, and name the question as a label', () => {
+      const view = build({ question: action })
+
+      expect(view.heading).toBe('Retire Example')
+      expect(view.pageTitle).toBe('Retire Example')
+    })
+
+    test('Should say nothing about what saving does to a published data asset, whatever the answers', () => {
+      const view = build({
+        question: {
+          ...action,
+          fields: [{ ...action.fields[0], member: 'titleName' }]
+        },
+        context: { ...context, state: 'PUBLISHED' }
+      })
+
+      expect(view.warning).toBeNull()
+      expect(view.inset).toBeNull()
+    })
+
+    test('Should have the button the page says, and no section, so the back link goes to the overview', () => {
+      const view = build({ question: action })
+
+      expect(view.submitClasses).toBe('govuk-button--warning')
+      expect(view.backHref).toBe('/manage/data-assets/DA11111')
+    })
+
+    test('Should say what it says first, with the link only when its page is built', () => {
+      const built = build({
+        question: action,
+        links: (path) => `/manage/data-assets/DA11111/${path}`
+      })
+
+      expect(built.intro).toEqual({
+        warning: 'It cannot be undone.',
+        paragraphs: ['A made-up paragraph'],
+        link: {
+          text: 'Change the state',
+          href: '/manage/data-assets/DA11111/status/lifecycle'
+        }
+      })
+      expect(build({ question: action }).intro.link).toBeNull()
+      expect(build().intro).toBeNull()
+    })
+
+    test('Should have no warning and no paragraphs when the page says none', () => {
+      const view = build({
+        question: { ...action, intro: { paragraphs: ['Only words'] } }
+      })
+
+      expect(view.intro).toEqual({
+        warning: null,
+        paragraphs: ['Only words'],
+        link: null
+      })
+      expect(
+        build({ question: { ...action, intro: { warning: 'Only a warning' } } })
+          .intro
+      ).toEqual({ warning: 'Only a warning', paragraphs: [], link: null })
+    })
+
+    test('Should offer the one answer it can still take only when the search has nothing to choose from', () => {
+      const question = {
+        ...action,
+        searchAlternative: {
+          fieldId: 'replacement',
+          value: 'none',
+          buttonText: 'Deprecate without a replacement'
+        }
+      }
+      const searchOf = (hidesForm) => ({ view: { hidesForm } })
+
+      expect(
+        build({ question, context: { ...context, search: searchOf(true) } })
+          .alternative
+      ).toEqual({
+        fieldId: 'replacement',
+        value: 'none',
+        buttonText: 'Deprecate without a replacement',
+        action: '/manage/data-assets/DA11111/retire'
+      })
+      expect(
+        build({ question, context: { ...context, search: searchOf(false) } })
+          .alternative
+      ).toBeNull()
+      expect(build({ question }).alternative).toBeNull()
+      expect(build().alternative).toBeNull()
+    })
+  })
 })
 
 describe('A save that fails in the UI itself, not in the API', () => {

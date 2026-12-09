@@ -59,18 +59,28 @@ export function mustStayCompleteErrors(question) {
  * The page that explains a refusal, for a code the page says is one: nothing on
  * its form is wrong, so it is a page, not an error message (UI-PAGES.md section
  * 5.18). A page lists its own in `refusals`, by the API's code, each a function
- * of the page's context that gives the words and the links.
+ * of the page's context that gives the words and the links. It may be
+ * asynchronous, for a refusal that has to read something to say it (the titles
+ * of the data assets that link to a draft).
  * @param {import('@hapi/hapi').ResponseToolkit} h
  * @param {import('#/server/common/helpers/catalogue-api/errors.js').CatalogueApiError} error
- * @param {{ refusals?: Record<string, (context: object, details: { error: object, flow: import('./question-address.js').Flow }) => object> }} question
+ * @param {{ refusals?: Record<string, (context: object, details: { error: object, flow: import('./question-address.js').Flow, client: object }) => object|Promise<object>> }} question
  * @param {object} context - the page's context: the data asset's identifier and
  * title
  * @param {import('./question-address.js').Flow} flow - how the user came to the
  * page, for a link that goes on from it
- * @returns {object|null} null when the page has no refusal for any of the
- * error's codes
+ * @param {object} client - the catalogue API client, for a refusal that reads
+ * @returns {Promise<object|null>} null when the page has no refusal for any of
+ * the error's codes
  */
-export function refusalPageFor(h, error, question, context, flow) {
+export async function refusalPageFor(
+  h,
+  error,
+  question,
+  context,
+  flow,
+  client
+) {
   const refusals = question.refusals ?? {}
   const code = Object.keys(refusals).find((candidate) =>
     error.hasCode(candidate)
@@ -80,7 +90,7 @@ export function refusalPageFor(h, error, question, context, flow) {
     ? null
     : refusalPage(
         h,
-        refusals[code](context, { error, flow }),
+        await refusals[code](context, { error, flow, client }),
         statusCodes.conflict
       )
 }

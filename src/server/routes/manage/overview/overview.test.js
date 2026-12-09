@@ -16,6 +16,7 @@ import {
   identifier,
   markBuilt,
   markEveryPageBuilt,
+  markNotBuilt,
   newDraftChecks
 } from '#/test-helpers/manage-data-asset.js'
 import {
@@ -576,6 +577,13 @@ describe('A data asset overview (UI-PAGES.md section 5.3, journeys 2 and 3 crite
     const base = `${overviewAddress}`
 
     test('Should link only to the pages that are built, so nothing leads to Page not found', async () => {
+      restore = markNotBuilt(
+        'review/record',
+        'deprecate',
+        'retire',
+        'delete',
+        'history'
+      )
       stubApi({
         document: completeDocument({ state: 'PUBLISHED', permissions }),
         checks: checksAnswer()

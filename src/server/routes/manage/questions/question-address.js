@@ -105,7 +105,8 @@ export function stepAddress(step, { links, flow }) {
  * summary, or "Check before you publish" when the user came from there.
  * @param {object} options
  * @param {string} options.identifier
- * @param {{ section: string }} options.question
+ * @param {{ section?: string }} options.question - a page with no section
+ * goes to the overview
  * @param {string|undefined} options.returnTo - `publish`, or nothing
  * @param {(path: string) => string|null} options.links - from `linksFor`
  * @returns {string} "Check before you publish" when the user came from there
@@ -113,8 +114,15 @@ export function stepAddress(step, { links, flow }) {
  */
 export function leadsTo({ identifier, question, returnTo, links }) {
   const publish = returnTo === returnToPublish ? links('publish') : null
+  if (publish) {
+    return publish
+  }
 
-  return publish ?? manageDataAssetAddress(identifier, question.section)
+  // A page that is not about a section (deprecating, retiring, deleting) goes
+  // back to the overview
+  return question.section
+    ? manageDataAssetAddress(identifier, question.section)
+    : manageDataAssetAddress(identifier)
 }
 
 /**
@@ -122,7 +130,7 @@ export function leadsTo({ identifier, question, returnTo, links }) {
  * one here, and otherwise where a save leads.
  * @param {object} options
  * @param {string} options.identifier
- * @param {{ section: string, steps?: object }} options.question
+ * @param {{ section?: string, steps?: object }} options.question
  * @param {Flow} options.flow
  * @param {Record<string, string>} options.params - the address's parameters
  * @param {(path: string, params?: Record<string, string>) => string|null} options.links
@@ -141,7 +149,9 @@ export function backTo({ identifier, question, flow, params, links }) {
  * and otherwise the section summary, or "Check before you publish".
  * @param {object} options
  * @param {string} options.identifier
- * @param {{ section: string, steps?: object }} options.question
+ * @param {{ section?: string, steps?: object, goesTo?: Function }} options.question
+ * - a page with `goesTo` says its own address, which comes first (an outcome
+ * page, or the overview when the user answered "No")
  * @param {Flow} options.flow
  * @param {Record<string, string>} options.params - the address's parameters
  * @param {Record<string, unknown>} options.answers - what the user answered
@@ -158,6 +168,11 @@ export function nextTo({
   saved,
   links
 }) {
+  const own = question.goesTo?.({ identifier, answers, links })
+  if (own) {
+    return own
+  }
+
   const step = question.steps?.next?.({
     isAdding: flow.isAdding,
     params,

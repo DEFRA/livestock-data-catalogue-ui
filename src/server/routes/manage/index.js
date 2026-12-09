@@ -1,3 +1,9 @@
+import { actionQuestions } from './actions/action-questions.js'
+import {
+  deletedController,
+  deprecatedController,
+  retiredController
+} from './actions/outcome-controllers.js'
 import {
   createController,
   createPageController
@@ -18,6 +24,7 @@ import { relatedQuestions } from './related-resources/related-questions.js'
 import { questionRoutes } from './questions/question-routes.js'
 import { responsibilityQuestions } from './responsibility/responsibility-questions.js'
 import { sectionController } from './sections/section-controller.js'
+import { historyController } from './history/history-controller.js'
 import { yourDataAssetsController } from './your-data-assets/list-controller.js'
 
 /**
@@ -38,7 +45,8 @@ const questionPageRoutes = [
   ...responsibilityQuestions,
   ...distributionQuestions,
   ...informationAssetQuestions,
-  ...relatedQuestions
+  ...relatedQuestions,
+  ...actionQuestions
 ]
   .filter(({ path }) => isPageBuilt(path))
   .flatMap(questionRoutes)
@@ -61,6 +69,10 @@ export const manage = {
         publishPageController,
         publishController,
         publishedController,
+        deprecatedController,
+        retiredController,
+        deletedController,
+        historyController,
         ...sectionRoutes,
         ...questionPageRoutes
       ])

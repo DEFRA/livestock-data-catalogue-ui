@@ -135,10 +135,21 @@ export const managePages = [
   // Check and publish (sections 5.10 and 5.11)
   ...page('U19', true, 'publish', 'published'),
   // Record a review, and the actions that change the publication state
-  // (sections 5.13 to 5.16)
-  ...page('U20', false, 'review/record', 'deprecate', 'retire', 'delete'),
+  // (sections 5.13 to 5.16), and the outcome pages two of them end on
+  // (section 5.19). The page that says a draft was deleted is at
+  // /manage/data-assets/deleted, which no data asset has
+  ...page(
+    'U20',
+    true,
+    'review/record',
+    'deprecate',
+    'retire',
+    'delete',
+    'deprecated',
+    'retired'
+  ),
   // The change history (section 5.17)
-  ...page('U21', false, 'history')
+  ...page('U21', true, 'history')
 ]
 
 /**

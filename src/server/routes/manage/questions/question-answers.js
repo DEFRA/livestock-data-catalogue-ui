@@ -28,6 +28,8 @@ export function formRulesOf(question) {
     {
       revision: revisionField,
       return: Joi.string().valid(returnToPublish),
+      // The words the results came from, which the form that saves sends back
+      ...(question.search ? { q: Joi.string().allow('') } : {}),
       ...(question.steps ? { adding: Joi.string().valid(addingYes) } : {})
     },
     ...question.fields.map((field) => kindOf(field).formRule(field))

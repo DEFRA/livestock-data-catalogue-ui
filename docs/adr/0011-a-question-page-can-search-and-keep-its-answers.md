@@ -36,7 +36,9 @@ A definition may say more, and `question-routes.js` still makes its routes:
   it, and whether the form that saves is hidden because there is nothing to choose from). `question-context.js` runs it
   for every GET and POST, so what the answer is checked against is what the user saw, and a page that is drawn again after
   an error has the results again. `query` is what the address may hold besides `return` and `adding` (the words). The
-  form that saves posts to the same address with the same words, which are in the address, so they are never logged;
+  form that saves posts to the same address and sends the same words back in a hidden field (`q`, which the form's rules
+  accept only for a page that has a search), so they are in the body of a POST and never in an address that changes
+  anything. (U20 changed this from the first version, which put them in the address of the POST too.)
   `form.njk` draws the search first, then what it found, then the form, only when there is something to choose from.
   `searchErrorsOf` puts a search the user made wrongly (no words, more than 100 characters) in the error summary, with
   status 400, as the search page does.

@@ -15,7 +15,8 @@ import {
   identifier,
   markBuilt,
   markEveryPageBuilt,
-  markNoQuestionPageBuilt
+  markNoQuestionPageBuilt,
+  markNotBuilt
 } from '#/test-helpers/manage-data-asset.js'
 import { manageHandlers } from '#/test-helpers/manage.js'
 import { sections } from '../manage-sections.js'
@@ -633,6 +634,7 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
     })
 
     test('Should not be shown while its page is not built, so nothing leads to Page not found', async () => {
+      restore = markNotBuilt('review/record')
       stubApi()
 
       const { $ } = await load('review')
