@@ -11,7 +11,8 @@ import {
 } from './timeout-warning.js'
 
 const second = 1000
-const idleSeconds = 4 * 60 * 60
+// What the server sends: the idle limit less the minute a session can go unsaved
+const idleSeconds = 4 * 60 * 60 - 60
 const warningSeconds = 120
 const idleMs = idleSeconds * second
 const warningMs = warningSeconds * second

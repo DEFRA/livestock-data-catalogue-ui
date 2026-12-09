@@ -257,7 +257,7 @@ export const config = convict({
       env: 'SESSION_ABSOLUTE_TTL'
     },
     warningSeconds: {
-      doc: 'How long before the idle limit the timeout warning opens, in seconds, and so how long the user has to answer it. At least 20 seconds (WCAG 2.2.1), at most 10 minutes, and shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL. 2 minutes by default',
+      doc: 'How long before the idle limit the timeout warning opens, in seconds, and so how long the user has to answer it. At least 20 seconds (WCAG 2.2.1), at most 10 minutes, and at least a minute shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL. 2 minutes by default',
       format: wholeNumberBetween(minimumWarningSeconds, maxWarningSeconds),
       default: defaultWarningSeconds,
       env: 'SESSION_WARNING_SECONDS'

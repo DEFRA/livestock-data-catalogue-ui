@@ -434,23 +434,34 @@ describe('#config authentication settings', () => {
     })
 
     test.each([
-      ['SESSION_COOKIE_TTL', { SESSION_COOKIE_TTL: '120000' }],
-      ['SESSION_CACHE_TTL', { SESSION_CACHE_TTL: '120000' }]
+      ['SESSION_COOKIE_TTL', 'SESSION_COOKIE_TTL', '120000'],
+      ['SESSION_CACHE_TTL', 'SESSION_CACHE_TTL', '120000'],
+      [
+        'SESSION_COOKIE_TTL, less than a minute longer than the warning',
+        'SESSION_COOKIE_TTL',
+        '179000'
+      ]
     ])(
-      'refuses to start when the warning is not shorter than the idle limit set by %s, naming the variables and not the values',
-      async (_name, environment) => {
-        for (const [name, value] of Object.entries(environment)) {
-          vi.stubEnv(name, value)
-        }
+      'refuses to start when the warning is not at least a minute shorter than the idle limit set by %s, naming the variables and not the values',
+      async (_name, variable, value) => {
+        vi.stubEnv(variable, value)
 
         const error = await loadConfig().catch((loadError) => loadError)
 
         expect(error.message).toBe(
-          'Configuration is not valid: SESSION_WARNING_SECONDS must be shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL'
+          'Configuration is not valid: SESSION_WARNING_SECONDS must be at least 1 minute shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL'
         )
-        expect(error.message).not.toContain('120000')
+        expect(error.message).not.toContain(value)
       }
     )
+
+    test('accepts an idle limit more than a minute longer than the warning', async () => {
+      vi.stubEnv('SESSION_COOKIE_TTL', '181000')
+
+      const config = await loadConfig()
+
+      expect(config.get('session.cookie.ttl')).toBe(181000)
+    })
 
     test('keeps the state kept before sign-in for 10 minutes by default, and reads the time from SIGN_IN_STATE_TTL', async () => {
       const config = await loadConfig()

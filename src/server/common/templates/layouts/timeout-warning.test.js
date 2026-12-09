@@ -50,14 +50,45 @@ describe('The timeout warning on a page (WCAG 2.2.1, UI-PAGES.md section 7.1)', 
 
       expect($dialog).toHaveLength(1)
       expect($dialog.attr('data-idle-seconds')).toBe(
-        String(config.get('session.cookie.ttl') / 1000)
+        String(config.get('session.cookie.ttl') / 1000 - 60)
       )
-      expect($dialog.attr('data-idle-seconds')).toBe('14400')
+      expect($dialog.attr('data-idle-seconds')).toBe('14340')
       expect($dialog.attr('data-warning-seconds')).toBe(
         String(config.get('session.warningSeconds'))
       )
       expect($dialog.attr('data-warning-seconds')).toBe('120')
       expect($dialog.attr('data-timed-out-url')).toBe('/auth/timed-out')
+    })
+
+    test('has no warning when the session ends at the absolute limit before the idle time could, because staying signed in could not extend it', async () => {
+      const nearTheEnd = {
+        strategy: 'session',
+        credentials: {
+          ...signedIn.credentials,
+          signedInAt: new Date(
+            Date.now() - config.get('session.absoluteTtl') + 60 * 60 * 1000
+          ).toISOString()
+        }
+      }
+
+      const { $, response } = await load('/', nearTheEnd)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect($('dialog')).toHaveLength(0)
+    })
+
+    test('has the warning when the session was started long enough ago to have more than the idle time left', async () => {
+      const longEnough = {
+        strategy: 'session',
+        credentials: {
+          ...signedIn.credentials,
+          signedInAt: new Date().toISOString()
+        }
+      }
+
+      const { $ } = await load('/', longEnough)
+
+      expect($('dialog[data-module="app-timeout-warning"]')).toHaveLength(1)
     })
 
     test('uses the times the settings give when they are changed', async () => {

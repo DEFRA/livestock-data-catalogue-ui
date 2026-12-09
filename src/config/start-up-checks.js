@@ -2,6 +2,8 @@
 // with settings that hide security events from the logs. They name the
 // variables only and never print their values.
 
+import { sessionRenewIntervalMs } from './session-timings.js'
+
 const localEnvironment = 'local'
 const allowedLogLevels = new Set(['warn', 'info', 'debug', 'trace'])
 
@@ -35,17 +37,18 @@ export function findTimeLimitProblems(appConfig) {
     problems.push('SIGN_IN_STATE_TTL must be at most 1 hour')
   }
 
-  // The warning opens before the idle limit, so it must be shorter than it
+  // The warning opens before the idle limit, so it must be shorter than it, and
+  // shorter by a session's renewal interval too, because the page counts the
+  // idle time less that (ADR 0014)
   const idleLimitMs = Math.min(
     appConfig.get('session.cookie.ttl'),
     appConfig.get('session.cache.ttl')
   )
-  if (
-    appConfig.get('session.warningSeconds') * millisecondsInSecond >=
-    idleLimitMs
-  ) {
+  const warningMs =
+    appConfig.get('session.warningSeconds') * millisecondsInSecond
+  if (warningMs + sessionRenewIntervalMs >= idleLimitMs) {
     problems.push(
-      'SESSION_WARNING_SECONDS must be shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL'
+      'SESSION_WARNING_SECONDS must be at least 1 minute shorter than SESSION_COOKIE_TTL and SESSION_CACHE_TTL'
     )
   }
 
