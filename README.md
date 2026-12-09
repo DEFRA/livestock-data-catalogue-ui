@@ -302,7 +302,8 @@ body to the API), never in a log, and the chosen Object ID is always one of thos
 privacy notice says so.
 
 A manager who opens a data asset's change history (U21) sees the name of each person who changed it, and the role they
-acted in. The API reads each name from Microsoft Entra ID when it sends the history and never stores it, and the UI keeps no
+acted in, and the old and new values can name other staff too (the data owners, data stewards, data custodians and
+contact points a change added, ended or changed). The API reads each name from Microsoft Entra ID when it sends the history and never stores it, and the UI keeps no
 copy: not in the session, not in a cache and not in a log. The history is read only after the user is shown to manage the
 data asset, and only a manager can see it. The privacy notice has a section about it.
 

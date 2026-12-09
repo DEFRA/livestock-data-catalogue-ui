@@ -87,11 +87,13 @@
         <li>the name of the person who made it, and the role they acted in</li>
       </ul>
 
-      <p class="govuk-body">Where it comes from: the catalogue system records who made each change by their object ID and role. It reads each person’s name from Microsoft Entra ID when the history is opened. If it cannot, the page says that the name is not available, or that the person is no longer in Microsoft Entra ID.</p>
+      <p class="govuk-body">The old and new values can name other Defra staff, such as the data owners, data stewards, data custodians and contact points of a data asset, when a change adds, ends or changes who is responsible for it.</p>
 
-      <p class="govuk-body">Who can see it: the data stewards of the data asset and catalogue administrators. Catalogue users cannot see a change history.</p>
+      <p class="govuk-body">Where it comes from: the catalogue system records who made each change by their object ID and role. It reads each person’s name from Microsoft Entra ID when the history is opened, for the person who made the change and for anyone a value names. If it cannot, the page says that the name is not available, or that the person is no longer in Microsoft Entra ID.</p>
 
-      <p class="govuk-body">This service does not keep a copy of these names. It shows what the catalogue system sends, and keeps nothing once the page has been sent. Our own logs do not hold them. The change history is kept with the data asset. Deleting a draft that has never been published deletes its change history too.</p>
+      <p class="govuk-body">Who can see it: the people who manage the data asset. Catalogue users cannot see a change history.</p>
+
+      <p class="govuk-body">This service does not keep a copy of these names. It shows what the catalogue system sends, and keeps nothing once the page has been sent. Our own logs do not hold them. The change history is kept for as long as the data asset is kept. Deleting a draft that has never been published deletes its change history with it.</p>
 
       <p class="govuk-body">To ask for a correction or ask a question about it, email <a class="govuk-link" href="{{ feedbackLink }}">{{ feedbackEmail }}</a>. Names come from Microsoft Entra ID, so a correction may also need to be made there.</p>
 

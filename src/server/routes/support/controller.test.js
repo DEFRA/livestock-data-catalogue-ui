@@ -568,13 +568,28 @@ describe('Support pages', () => {
         'the name of the person who made it, and the role they acted in'
       ])
       expect(content).toContain(
-        'Where it comes from: the catalogue system records who made each change by their object ID and role. It reads each person’s name from Microsoft Entra ID when the history is opened.'
+        'Where it comes from: the catalogue system records who made each change by their object ID and role. It reads each person’s name from Microsoft Entra ID when the history is opened, for the person who made the change and for anyone a value names.'
       )
       expect(content).toContain(
         'the page says that the name is not available, or that the person is no longer in Microsoft Entra ID'
       )
       expect(content).toContain(
-        'Who can see it: the data stewards of the data asset and catalogue administrators. Catalogue users cannot see a change history.'
+        'Who can see it: the people who manage the data asset. Catalogue users cannot see a change history.'
+      )
+      expect(content).not.toContain('data stewards of the data asset')
+    })
+
+    test('Should say the old and new values can name other staff: data owners, data stewards, data custodians and contact points', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter(
+          $,
+          'Information about the people who change a data asset'
+        ).text()
+      )
+
+      expect(content).toContain(
+        'The old and new values can name other Defra staff, such as the data owners, data stewards, data custodians and contact points of a data asset, when a change adds, ends or changes who is responsible for it.'
       )
     })
 
@@ -590,8 +605,19 @@ describe('Support pages', () => {
       expect(content).toContain(
         'This service does not keep a copy of these names. It shows what the catalogue system sends, and keeps nothing once the page has been sent. Our own logs do not hold them.'
       )
+    })
+
+    test('Should say how long the change history is kept: as long as the data asset, and deleted with a draft', async () => {
+      const { $ } = await load('/privacy')
+      const content = normalise(
+        sectionAfter(
+          $,
+          'Information about the people who change a data asset'
+        ).text()
+      )
+
       expect(content).toContain(
-        'Deleting a draft that has never been published deletes its change history too.'
+        'The change history is kept for as long as the data asset is kept. Deleting a draft that has never been published deletes its change history with it.'
       )
     })
 
