@@ -268,7 +268,8 @@ describe('Signing in with Microsoft Entra ID', () => {
         accessToken: 'fake-access-token',
         refreshToken: 'fake-refresh-token',
         expiresAt: '2026-01-01T10:00:00.000Z',
-        signedInAt: '2026-01-01T09:00:00.000Z'
+        signedInAt: '2026-01-01T09:00:00.000Z',
+        renewedAt: new Date('2026-01-01T09:00:00.000Z').getTime()
       })
     })
 

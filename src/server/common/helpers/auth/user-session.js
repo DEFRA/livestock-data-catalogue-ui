@@ -1,5 +1,6 @@
 import { absoluteTimeLeftMs, sessionCacheTtlMs } from './session-limits.js'
 import { errorCode } from './error-code.js'
+import { sessionRenewIntervalMs } from '#/config/session-timings.js'
 
 /**
  * @typedef {object} UserSession
@@ -12,7 +13,20 @@ import { errorCode } from './error-code.js'
  * @property {string|null} expiresAt - when the access token expires (ISO 8601)
  * @property {string} signedInAt - when the user signed in (ISO 8601), where the
  * absolute session limit counts from
+ * @property {number} [renewedAt] - when the session was last saved with a new
+ * idle time (milliseconds since 1970), so a request that comes soon after
+ * doesn't save it again
  */
+
+/**
+ * What renewUserSession did.
+ */
+export const renewal = Object.freeze({
+  renewed: 'renewed',
+  recent: 'recent',
+  gone: 'gone',
+  skipped: 'skipped'
+})
 
 function userFromClaims(claims) {
   return {
@@ -45,7 +59,8 @@ export function createUserSession({
     accessToken,
     refreshToken,
     expiresAt: expiresAtFrom(expiresIn),
-    signedInAt: new Date().toISOString()
+    signedInAt: new Date().toISOString(),
+    renewedAt: Date.now()
   }
 }
 
@@ -69,7 +84,8 @@ function refreshUserSession(userSession, token) {
     ...(token.claims ? userFromClaims(token.claims) : {}),
     accessToken: token.accessToken,
     refreshToken: token.refreshToken ?? userSession.refreshToken,
-    expiresAt: expiresAtFrom(token.expiresIn)
+    expiresAt: expiresAtFrom(token.expiresIn),
+    renewedAt: Date.now()
   }
 }
 
@@ -155,6 +171,22 @@ export async function validateUserSession(request, cookieSession) {
 }
 
 /**
+ * Whether the session was saved with a new idle time less than
+ * sessionRenewIntervalMs ago. A session with no usable `renewedAt` (saved
+ * before it existed) has not been, and neither has one dated in the future.
+ * @param {unknown} renewedAt
+ * @returns {boolean}
+ */
+function wasRenewedRecently(renewedAt) {
+  if (typeof renewedAt !== 'number') {
+    return false
+  }
+
+  const sinceMs = Date.now() - renewedAt
+  return sinceMs >= 0 && sinceMs < sessionRenewIntervalMs
+}
+
+/**
  * Starts the idle time of the user's session again, from now, so the idle
  * limit counts from the user's last accepted request (as the cookie's does)
  * and the timeout warning, which tells the page when the session will end, is
@@ -164,18 +196,43 @@ export async function validateUserSession(request, cookieSession) {
  * It runs after a request is accepted (plugins/session-renewal.js), not when the
  * session is checked, so a request that is refused, such as a form with no CSRF
  * token or with fields the page doesn't have, never keeps a session alive.
+ *
+ * It saves at most once for each sessionRenewIntervalMs, because each save is a
+ * write to Redis, unless the caller needs it now (`force`, for "Stay signed
+ * in"). The token refresh in validateUserSession saves the session too, with a
+ * new `renewedAt`, so a request that refreshed the token isn't saved twice.
+ *
+ * The session is read again just before it is written, and only written if it
+ * is still there, so a request that was still running when the user signed
+ * out (in another tab, say) can't bring the session back. A request that
+ * reads it just before another ends it can still write it back: the gap is the
+ * time between this read and write, which is short (ADR 0014).
  * @param {import('@hapi/hapi').Request} request
+ * @param {{ force?: boolean }} [options]
+ * @returns {Promise<string>} one of `renewal`
  */
-export async function renewUserSession(request) {
+export async function renewUserSession(request, { force = false } = {}) {
   const sessionId = request.auth.artifacts?.sessionId
   const userSession = request.auth.credentials
   if (!sessionId || !userSession) {
-    return
+    return renewal.skipped
   }
 
-  await request.server.userSessionCache.set(
+  if (!force && wasRenewedRecently(userSession.renewedAt)) {
+    return renewal.recent
+  }
+
+  const { userSessionCache } = request.server
+  const current = await userSessionCache.get(sessionId)
+  const absoluteTimeLeft = current ? absoluteTimeLeftMs(current.signedInAt) : 0
+  if (absoluteTimeLeft <= 0) {
+    return renewal.gone
+  }
+
+  await userSessionCache.set(
     sessionId,
-    userSession,
-    sessionCacheTtlMs(absoluteTimeLeftMs(userSession.signedInAt))
+    { ...current, renewedAt: Date.now() },
+    sessionCacheTtlMs(absoluteTimeLeft)
   )
+  return renewal.renewed
 }

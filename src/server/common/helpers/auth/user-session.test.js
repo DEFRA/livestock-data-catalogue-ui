@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import { config } from '#/config/config.js'
 import {
   createUserSession,
+  renewal,
   renewUserSession,
   validateUserSession
 } from './user-session.js'
@@ -139,33 +140,47 @@ describe('#validateUserSession', () => {
   })
 
   describe('Starting the idle time again after an accepted request', () => {
-    function acceptedRequest(signedInAt) {
-      const session = { id: 'fake-user-id', signedInAt }
+    const twoMinutesMs = 2 * 60 * 1000
+
+    function acceptedRequest(
+      signedInAt,
+      renewedAt = Date.now() - twoMinutesMs
+    ) {
+      const credentials = { id: 'fake-user-id', signedInAt, renewedAt }
+      const stored = { id: 'fake-user-id', signedInAt, accessToken: 'fake-new' }
       return {
-        session,
+        stored,
         request: {
           auth: {
-            credentials: session,
+            credentials,
             artifacts: { sessionId: 'fake-session-id' }
           },
           server: {
-            userSessionCache: { set: vi.fn().mockResolvedValue(undefined) }
+            userSessionCache: {
+              get: vi.fn().mockResolvedValue(stored),
+              set: vi.fn().mockResolvedValue(undefined)
+            }
           },
           logger: { warn: vi.fn() }
         }
       }
     }
 
-    test('saves the session for the idle limit', async () => {
-      const { request, session } = acceptedRequest(new Date().toISOString())
+    test('saves the session as it is in the store now, for the idle limit, with the time it was renewed', async () => {
+      const { request, stored } = acceptedRequest(new Date().toISOString())
+      const before = Date.now()
 
-      await renewUserSession(request)
+      const result = await renewUserSession(request)
 
-      expect(request.server.userSessionCache.set).toHaveBeenCalledWith(
-        'fake-session-id',
-        session,
-        idleTtl
+      expect(result).toBe(renewal.renewed)
+      expect(request.server.userSessionCache.get).toHaveBeenCalledWith(
+        'fake-session-id'
       )
+      const [id, saved, ttl] = request.server.userSessionCache.set.mock.calls[0]
+      expect(id).toBe('fake-session-id')
+      expect(saved).toEqual({ ...stored, renewedAt: expect.any(Number) })
+      expect(saved.renewedAt).toBeGreaterThanOrEqual(before)
+      expect(ttl).toBe(idleTtl)
     })
 
     test('never keeps it past the absolute end, when that is nearer than the idle limit', async () => {
@@ -181,6 +196,67 @@ describe('#validateUserSession', () => {
       expect(ttl).toBeLessThanOrEqual(timeLeftMs)
     })
 
+    test('does not save it again within a minute of the last time, to spare Redis a write', async () => {
+      const { request } = acceptedRequest(
+        new Date().toISOString(),
+        Date.now() - 59 * 1000
+      )
+
+      const result = await renewUserSession(request)
+
+      expect(result).toBe(renewal.recent)
+      expect(request.server.userSessionCache.get).not.toHaveBeenCalled()
+      expect(request.server.userSessionCache.set).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      ['a minute ago', Date.now() - 60 * 1000],
+      ['never, as sessions saved before it was recorded', undefined],
+      ['not a number', '2026-01-01'],
+      ['in the future, as a clock that went back would say', Date.now() + 5000]
+    ])('saves it when it was last renewed %s', async (_when, renewedAt) => {
+      const { request } = acceptedRequest(new Date().toISOString(), renewedAt)
+
+      const result = await renewUserSession(request)
+
+      expect(result).toBe(renewal.renewed)
+    })
+
+    test('saves it at once when asked to, as for "Stay signed in", although it was renewed a second ago', async () => {
+      const { request } = acceptedRequest(
+        new Date().toISOString(),
+        Date.now() - 1000
+      )
+
+      const result = await renewUserSession(request, { force: true })
+
+      expect(result).toBe(renewal.renewed)
+      expect(request.server.userSessionCache.set).toHaveBeenCalledTimes(1)
+    })
+
+    test('does not bring back a session that has gone from the store since the request began, as when the user signed out in another tab', async () => {
+      const { request } = acceptedRequest(new Date().toISOString())
+      request.server.userSessionCache.get.mockResolvedValue(null)
+
+      const result = await renewUserSession(request)
+
+      expect(result).toBe(renewal.gone)
+      expect(request.server.userSessionCache.set).not.toHaveBeenCalled()
+    })
+
+    test('does not save a session that has reached its absolute end since the request began', async () => {
+      const { request } = acceptedRequest(new Date().toISOString())
+      request.server.userSessionCache.get.mockResolvedValue({
+        id: 'fake-user-id',
+        signedInAt: new Date(Date.now() - absoluteTtl - 1000).toISOString()
+      })
+
+      const result = await renewUserSession(request)
+
+      expect(result).toBe(renewal.gone)
+      expect(request.server.userSessionCache.set).not.toHaveBeenCalled()
+    })
+
     test.each([
       [
         'credentials injected in a test, with no session ID',
@@ -194,8 +270,9 @@ describe('#validateUserSession', () => {
       const { request } = acceptedRequest(new Date().toISOString())
       request.auth = auth
 
-      await renewUserSession(request)
+      const result = await renewUserSession(request)
 
+      expect(result).toBe(renewal.skipped)
       expect(request.server.userSessionCache.set).not.toHaveBeenCalled()
     })
   })
@@ -284,7 +361,8 @@ describe('#createUserSession', () => {
       accessToken: 'fake-access-token',
       refreshToken: 'fake-refresh-token',
       expiresAt: '2026-01-01T10:00:00.000Z',
-      signedInAt: '2026-01-01T09:00:00.000Z'
+      signedInAt: '2026-01-01T09:00:00.000Z',
+      renewedAt: new Date('2026-01-01T09:00:00.000Z').getTime()
     })
   })
 })

@@ -38,11 +38,20 @@ describe('Starting the idle time again (session renewal)', () => {
     vi.restoreAllMocks()
   })
 
-  /** Signs in, then watches what is saved to the session store */
-  async function signedIn() {
+  /**
+   * Signs in, then watches what is saved to the session store. The session was
+   * last saved `renewedAgoMs` ago: 2 minutes by default, so the next accepted
+   * request saves it again.
+   */
+  async function signedIn({ renewedAgoMs = 2 * oneMinuteMs } = {}) {
     const saveSession = vi.spyOn(server.userSessionCache, 'set')
     const { jar } = await signIn(server)
     const [sessionId] = saveSession.mock.calls[0]
+    const session = await server.userSessionCache.get(sessionId)
+    await server.userSessionCache.set(sessionId, {
+      ...session,
+      renewedAt: Date.now() - renewedAgoMs
+    })
     saveSession.mockClear()
 
     return { jar, sessionId, saveSession }
@@ -88,7 +97,56 @@ describe('Starting the idle time again (session renewal)', () => {
       const response = await post(jar, '/auth/stay-signed-in', { crumb })
 
       expect(response.statusCode).toBe(statusCodes.noContent)
+      expect(saveSession).toHaveBeenCalled()
+    })
+
+    test('does not save the session again within a minute, to spare Redis a write', async () => {
+      const { jar, saveSession } = await signedIn({ renewedAgoMs: 0 })
+
+      await get(jar, '/')
+      await get(jar, '/')
+
+      expect(saveSession).not.toHaveBeenCalled()
+    })
+
+    test('saves it once, and not again for the next request a moment later', async () => {
+      const { jar, saveSession } = await signedIn()
+
+      await get(jar, '/')
+      await get(jar, '/')
+      await get(jar, '/')
+
       expect(saveSession).toHaveBeenCalledTimes(1)
+    })
+
+    test('saves it again once a minute has passed', async () => {
+      const { jar, saveSession } = await signedIn({
+        renewedAgoMs: oneMinuteMs + 1000
+      })
+
+      await get(jar, '/')
+
+      expect(saveSession).toHaveBeenCalledTimes(1)
+    })
+
+    test('does not bring back a session that was ended after the request began, as when the user signed out in another tab', async () => {
+      const { jar, sessionId, saveSession } = await signedIn()
+      const readSession = server.userSessionCache.get.bind(
+        server.userSessionCache
+      )
+      // The first read checks the session, the second is just before the write
+      vi.spyOn(server.userSessionCache, 'get')
+        .mockImplementationOnce((id) => readSession(id))
+        .mockImplementationOnce(async (id) => {
+          await server.userSessionCache.drop(id)
+          return readSession(id)
+        })
+
+      const response = await get(jar, '/')
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(saveSession).not.toHaveBeenCalled()
+      expect(await readSession(sessionId)).toBeNull()
     })
 
     test('keeps it only for the time left before the absolute end, when that is nearer', async () => {

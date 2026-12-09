@@ -169,6 +169,28 @@ describe('Staying signed in', () => {
     expect(await server.userSessionCache.get(sessionId)).toBeNull()
   })
 
+  test('answers 401 when the session has been ended since the request began, and does not bring it back', async () => {
+    const { jar, sessionId, saveSession } = await signInAgo(0)
+    const { crumb } = await loadCrumb(server, '/', jar)
+    saveSession.mockClear()
+    const readSession = server.userSessionCache.get.bind(
+      server.userSessionCache
+    )
+    // The first read checks the session, the second is just before the write
+    vi.spyOn(server.userSessionCache, 'get')
+      .mockImplementationOnce((id) => readSession(id))
+      .mockImplementationOnce(async (id) => {
+        await server.userSessionCache.drop(id)
+        return readSession(id)
+      })
+
+    const response = await post(jar, new URLSearchParams({ crumb }).toString())
+
+    expect(response.statusCode).toBe(statusCodes.unauthorized)
+    expect(saveSession).not.toHaveBeenCalled()
+    expect(await readSession(sessionId)).toBeNull()
+  })
+
   test('answers 401, so the page goes to the signed out page, when there is no session', async () => {
     const jar = {}
     const { crumb } = await loadCrumb(server, '/auth/sign-out', jar)

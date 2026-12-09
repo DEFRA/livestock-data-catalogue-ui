@@ -18,7 +18,9 @@ import { signOutRedirectUrl } from '#/server/common/helpers/auth/sign-out-redire
 import { timedOutPage } from '#/server/common/helpers/auth/timed-out-page.js'
 import {
   createUserSession,
-  dropUserSession
+  dropUserSession,
+  renewal,
+  renewUserSession
 } from '#/server/common/helpers/auth/user-session.js'
 import {
   absoluteTimeLeftMs,
@@ -197,9 +199,10 @@ export const signOutController = {
 
 // "Stay signed in" in the timeout warning (WCAG 2.2.1). It changes state, so it
 // is a POST with a CSRF token (the crumb plugin checks it), sent by the page's
-// script. It has no work of its own: checking the session starts the idle time
-// again, never past the absolute limit (validateUserSession), so the user can
-// do it as often as they like until then.
+// script. Every accepted request starts the idle time again (plugins/session-
+// renewal.js), but at most once a minute, so this saves the session at once
+// (never past the absolute limit), and the user can do it as often as they
+// like until then.
 export const staySignedInController = {
   // 'try', not the default: a session that has ended answers 401 with nothing in
   // it, which sends the page to the signed out page, not a redirect to sign in
@@ -216,12 +219,22 @@ export const staySignedInController = {
       payload: Joi.object({})
     }
   },
-  handler(request, h) {
-    const statusCode = request.auth.isAuthenticated
-      ? statusCodes.noContent
-      : statusCodes.unauthorized
+  async handler(request, h) {
+    if (!request.auth.isAuthenticated) {
+      return h.response().code(statusCodes.unauthorized)
+    }
 
-    return h.response().code(statusCode)
+    // "Stay signed in" is the user's own choice, so it saves the session now,
+    // whatever the accepted request before it did
+    const result = await renewUserSession(request, { force: true })
+
+    return h
+      .response()
+      .code(
+        result === renewal.gone
+          ? statusCodes.unauthorized
+          : statusCodes.noContent
+      )
   }
 }
 
