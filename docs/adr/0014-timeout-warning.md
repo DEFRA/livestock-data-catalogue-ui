@@ -62,7 +62,7 @@ Build **Option B**: no new package.
 - "Sign out" is a secondary `govukButton` in a POST form with the crumb to `POST /auth/sign-out` (ADR 0004).
 - When the countdown ends the script goes to `/auth/timed-out`. It sends no form data.
 - Another tab of the same browser that is used tells the others (a `BroadcastChannel`), so a tab left open doesn't warn or sign the user out of a session that is still alive.
-- **The server renews the session on every request.** Until now the cookie's idle time restarted on every request (`keepAlive`), but the copy in Redis was saved only at sign-in and when the access token was refreshed, so the idle limit didn't count from the last request and the page couldn't know when the session would end. Now each valid request saves the session again, for the idle limit or the time left before the absolute end, whichever is shorter. So `POST /auth/stay-signed-in` has no work of its own: it answers 204 when the session was valid, and 401 when it wasn't.
+- **The server renews the session after each accepted request.** Until now the cookie's idle time restarted on every request (`keepAlive`), but the copy in Redis was saved only at sign-in and when the access token was refreshed, so the idle limit didn't count from the last request and the page couldn't know when the session would end. Now an `onPreHandler` extension (`plugins/session-renewal.js`) saves the session again, for the idle limit or the time left before the absolute end, whichever is shorter. It runs after the CSRF token, the capability check and the validation of the address and form, so a refused request never keeps a session alive. A token refresh is still saved when the session is checked, and fails closed. `POST /auth/stay-signed-in` has no work of its own: it answers 204 when the session was valid, and 401 when it wasn't.
 - A POST that arrives with no valid session shows `/auth/timed-out`'s page with "We did not save your answer." (status 401, nothing sent to the API), and its "Sign in" button returns to the form's address.
 - The 21-hour absolute limit still applies, with no warning before it (ADR 0002). A user who stays signed in near it is signed out at the absolute end.
 
@@ -87,9 +87,8 @@ Good:
 Bad:
 
 - The service owns a component that isn't in the GOV.UK Design System, so it needs the exception above and manual checks with assistive technology that can't be automated.
-- Each request writes the session to Redis, one write more than before for requests that didn't refresh the token. Two requests at the same moment can save the same session twice; they save the same data, except when one has refreshed the token, and the other refresh then happens at the next request that needs it.
+- Each accepted request writes the session to Redis, one write more than before for requests that didn't refresh the token. Two requests at the same moment can save the same session twice; they save the same data, except when one has refreshed the token, and the other refresh then happens at the next request that needs it.
 - A user whose browser has no `<dialog>` support, or has JavaScript turned off, gets no warning. The limits still apply and the signed out page explains what happened. The accessibility statement says so.
-- Any request, including one refused for a missing CSRF token, starts the idle time again, because the session is checked before the token.
 
 ## Alternatives considered
 

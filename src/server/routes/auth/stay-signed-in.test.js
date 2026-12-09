@@ -78,17 +78,19 @@ describe('Staying signed in', () => {
     return { jar, sessionId, saveSession }
   }
 
-  test('needs the CSRF token: without it the request is refused', async () => {
-    const { jar } = await signInAgo(0)
+  test('needs the CSRF token: without it the request is refused, and the session is not extended', async () => {
+    const { jar, saveSession } = await signInAgo(0)
 
     const response = await post(jar)
 
     expect(response.statusCode).toBe(statusCodes.forbidden)
+    expect(saveSession).not.toHaveBeenCalled()
   })
 
-  test('refuses a CSRF token that is not the one in the cookie', async () => {
-    const { jar } = await signInAgo(0)
+  test('refuses a CSRF token that is not the one in the cookie, and does not extend the session', async () => {
+    const { jar, saveSession } = await signInAgo(0)
     await loadCrumb(server, '/', jar)
+    saveSession.mockClear()
 
     const response = await post(
       jar,
@@ -96,6 +98,7 @@ describe('Staying signed in', () => {
     )
 
     expect(response.statusCode).toBe(statusCodes.forbidden)
+    expect(saveSession).not.toHaveBeenCalled()
   })
 
   test('with the token, answers 204 with nothing in it, and starts the idle time again', async () => {
@@ -176,9 +179,10 @@ describe('Staying signed in', () => {
     expect(response.payload).toBe('')
   })
 
-  test('refuses a form with any other field, so nothing is read from it', async () => {
-    const { jar } = await signInAgo(0)
+  test('refuses a form with any other field, so nothing is read from it, and does not extend the session', async () => {
+    const { jar, saveSession } = await signInAgo(0)
     const { crumb } = await loadCrumb(server, '/', jar)
+    saveSession.mockClear()
 
     const response = await post(
       jar,
@@ -186,10 +190,11 @@ describe('Staying signed in', () => {
     )
 
     expect(response.statusCode).toBe(statusCodes.badRequest)
+    expect(saveSession).not.toHaveBeenCalled()
   })
 
   test('is a POST only: a GET is not found, so a link or an image from another site cannot extend a session', async () => {
-    const { jar } = await signInAgo(0)
+    const { jar, saveSession } = await signInAgo(0)
 
     const response = await server.inject({
       method: 'GET',
@@ -198,5 +203,6 @@ describe('Staying signed in', () => {
     })
 
     expect(response.statusCode).toBe(statusCodes.notFound)
+    expect(saveSession).not.toHaveBeenCalled()
   })
 })

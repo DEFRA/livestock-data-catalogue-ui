@@ -132,25 +132,50 @@ export async function validateUserSession(request, cookieSession) {
 
   try {
     const { token, refreshed } = await request.ensureValidToken(userSession)
-    const currentSession = refreshed
-      ? refreshUserSession(userSession, token)
-      : userSession
+    if (!refreshed) {
+      return { isValid: true, credentials: userSession }
+    }
 
-    // Every request saves the session again, so the idle limit counts from the
-    // user's last request (as the cookie's does) and the timeout warning, which
-    // tells the page when the session will end, is true. This is also what
-    // "Stay signed in" does (POST /auth/stay-signed-in).
+    // New tokens must be kept, or the next request would use the old ones,
+    // so this save happens here, and fails closed
+    const refreshedSession = refreshUserSession(userSession, token)
     await request.server.userSessionCache.set(
       sessionId,
-      currentSession,
+      refreshedSession,
       sessionCacheTtlMs(absoluteTimeLeft)
     )
-    return { isValid: true, credentials: currentSession }
+    return { isValid: true, credentials: refreshedSession }
   } catch (error) {
     request.logger.warn(
-      `The session could not be renewed, so the user has been signed out (code: ${errorCode(error)})`
+      `Access token refresh failed, so the user has been signed out (code: ${errorCode(error)})`
     )
     await dropUserSession(request, sessionId)
     return { isValid: false }
   }
+}
+
+/**
+ * Starts the idle time of the user's session again, from now, so the idle
+ * limit counts from the user's last accepted request (as the cookie's does)
+ * and the timeout warning, which tells the page when the session will end, is
+ * true. It is saved for the idle limit, or the time left before the absolute
+ * end if that is shorter.
+ *
+ * It runs after a request is accepted (plugins/session-renewal.js), not when the
+ * session is checked, so a request that is refused, such as a form with no CSRF
+ * token or with fields the page doesn't have, never keeps a session alive.
+ * @param {import('@hapi/hapi').Request} request
+ */
+export async function renewUserSession(request) {
+  const sessionId = request.auth.artifacts?.sessionId
+  const userSession = request.auth.credentials
+  if (!sessionId || !userSession) {
+    return
+  }
+
+  await request.server.userSessionCache.set(
+    sessionId,
+    userSession,
+    sessionCacheTtlMs(absoluteTimeLeftMs(userSession.signedInAt))
+  )
 }

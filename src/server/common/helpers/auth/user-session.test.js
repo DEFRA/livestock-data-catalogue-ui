@@ -1,7 +1,11 @@
 import { vi } from 'vitest'
 
 import { config } from '#/config/config.js'
-import { createUserSession, validateUserSession } from './user-session.js'
+import {
+  createUserSession,
+  renewUserSession,
+  validateUserSession
+} from './user-session.js'
 
 const absoluteTtl = config.get('session.absoluteTtl')
 const idleTtl = config.get('session.cache.ttl')
@@ -72,7 +76,7 @@ describe('#validateUserSession', () => {
       }
     }
 
-    test('starts the idle time again on every request, so the idle limit counts from the last one', async () => {
+    test('does not save a session that needs no new token, because only an accepted request starts the idle time again', async () => {
       const { request, saved } = usedRequest(new Date().toISOString())
 
       const result = await validateUserSession(request, {
@@ -80,18 +84,14 @@ describe('#validateUserSession', () => {
       })
 
       expect(result).toEqual({ isValid: true, credentials: saved })
-      expect(request.server.userSessionCache.set).toHaveBeenCalledTimes(1)
-      expect(request.server.userSessionCache.set).toHaveBeenCalledWith(
-        'fake-session-id',
-        saved,
-        idleTtl
-      )
+      expect(request.server.userSessionCache.set).not.toHaveBeenCalled()
     })
 
-    test('never keeps it past the absolute end, when that is nearer than the idle limit', async () => {
+    test('never keeps a session whose token was refreshed past the absolute end, when that is nearer than the idle limit', async () => {
       const timeLeftMs = 30 * 60 * 1000
       const { request } = usedRequest(
-        new Date(Date.now() - absoluteTtl + timeLeftMs).toISOString()
+        new Date(Date.now() - absoluteTtl + timeLeftMs).toISOString(),
+        { refreshed: true }
       )
 
       await validateUserSession(request, { sessionId: 'fake-session-id' })
@@ -101,7 +101,7 @@ describe('#validateUserSession', () => {
       expect(ttl).toBeLessThanOrEqual(timeLeftMs)
     })
 
-    test('saves a session whose token was refreshed once, with the new tokens', async () => {
+    test('saves a session whose token was refreshed once, with the new tokens, for the idle limit', async () => {
       const { request } = usedRequest(new Date().toISOString(), {
         refreshed: true
       })
@@ -112,13 +112,17 @@ describe('#validateUserSession', () => {
 
       expect(request.server.userSessionCache.set).toHaveBeenCalledTimes(1)
       expect(result.credentials.accessToken).toBe('fake-new-access-token')
-      expect(request.server.userSessionCache.set.mock.calls[0][1]).toBe(
-        result.credentials
+      expect(request.server.userSessionCache.set).toHaveBeenCalledWith(
+        'fake-session-id',
+        result.credentials,
+        idleTtl
       )
     })
 
-    test('signs the user out when the session cannot be saved, because the idle limit could not be kept', async () => {
-      const { request } = usedRequest(new Date().toISOString())
+    test('signs the user out when a refreshed token cannot be saved, because the next request would use the old one', async () => {
+      const { request } = usedRequest(new Date().toISOString(), {
+        refreshed: true
+      })
       request.server.userSessionCache.set.mockRejectedValue(
         Object.assign(new Error('fake-secret-detail'), { code: 'ECONNRESET' })
       )
@@ -129,8 +133,70 @@ describe('#validateUserSession', () => {
 
       expect(result).toEqual({ isValid: false })
       expect(request.logger.warn).toHaveBeenCalledWith(
-        'The session could not be renewed, so the user has been signed out (code: ECONNRESET)'
+        'Access token refresh failed, so the user has been signed out (code: ECONNRESET)'
       )
+    })
+  })
+
+  describe('Starting the idle time again after an accepted request', () => {
+    function acceptedRequest(signedInAt) {
+      const session = { id: 'fake-user-id', signedInAt }
+      return {
+        session,
+        request: {
+          auth: {
+            credentials: session,
+            artifacts: { sessionId: 'fake-session-id' }
+          },
+          server: {
+            userSessionCache: { set: vi.fn().mockResolvedValue(undefined) }
+          },
+          logger: { warn: vi.fn() }
+        }
+      }
+    }
+
+    test('saves the session for the idle limit', async () => {
+      const { request, session } = acceptedRequest(new Date().toISOString())
+
+      await renewUserSession(request)
+
+      expect(request.server.userSessionCache.set).toHaveBeenCalledWith(
+        'fake-session-id',
+        session,
+        idleTtl
+      )
+    })
+
+    test('never keeps it past the absolute end, when that is nearer than the idle limit', async () => {
+      const timeLeftMs = 30 * 60 * 1000
+      const { request } = acceptedRequest(
+        new Date(Date.now() - absoluteTtl + timeLeftMs).toISOString()
+      )
+
+      await renewUserSession(request)
+
+      const [, , ttl] = request.server.userSessionCache.set.mock.calls[0]
+      expect(ttl).toBeGreaterThan(timeLeftMs - 5000)
+      expect(ttl).toBeLessThanOrEqual(timeLeftMs)
+    })
+
+    test.each([
+      [
+        'credentials injected in a test, with no session ID',
+        { credentials: {} }
+      ],
+      [
+        'no credentials',
+        { credentials: null, artifacts: { sessionId: 'fake-session-id' } }
+      ]
+    ])('does nothing with %s', async (_scenario, auth) => {
+      const { request } = acceptedRequest(new Date().toISOString())
+      request.auth = auth
+
+      await renewUserSession(request)
+
+      expect(request.server.userSessionCache.set).not.toHaveBeenCalled()
     })
   })
 
@@ -168,7 +234,7 @@ describe('#validateUserSession', () => {
         'fake-session-id'
       )
       expect(request.logger.warn).toHaveBeenCalledWith(
-        'The session could not be renewed, so the user has been signed out (code: invalid_grant)'
+        'Access token refresh failed, so the user has been signed out (code: invalid_grant)'
       )
     })
 
@@ -183,7 +249,7 @@ describe('#validateUserSession', () => {
       await validateUserSession(request, { sessionId: 'fake-session-id' })
 
       expect(request.logger.warn).toHaveBeenCalledWith(
-        'The session could not be renewed, so the user has been signed out (code: unknown)'
+        'Access token refresh failed, so the user has been signed out (code: unknown)'
       )
     })
   })
