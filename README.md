@@ -1210,6 +1210,11 @@ one already withdrawn). One added by mistake that is still current is withdrawn 
 from the table. A published data asset gets the UD15 warning: "some of these answers", because the delivery
 group isn't material and the assignments and custodians are.
 
+**A data asset with no data steward** (LDATSPR-68). The service seeds a starting record as a Draft with no governance
+assignments, so only a catalogue administrator can manage it. Nothing in the UI assumes there is a data steward or a data
+owner: the overview, this summary ("None added" with "Add a data owner" and "Add a data steward"), "Check before you
+publish" (which lists "add a data owner" and "add a data steward" for an administrator) and the public page (which
+leaves out a row with no one in it) all work with none, as `no-steward.test.js` checks.
 The pages are question pages (ADR 8) with what [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
 added. **Delivery group** (`delivery-group`): radios of every delivery group (UD24, read to the end of its pages), each
 with its organisation as the hint, then "or" and "None" (which sends no delivery group); a manager may use it. **Add a

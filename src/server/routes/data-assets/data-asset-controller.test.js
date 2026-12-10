@@ -711,6 +711,24 @@ describe('#dataAssetController', () => {
       expect(response.payload).not.toContain('Example Future Steward')
     })
 
+    test('Should leave out the data owner and data steward rows of a data asset that has no one responsible, and still pass the accessibility checks', async () => {
+      const document = dataAssetDocument()
+      document.data.relationships.governanceAssignments = { data: [] }
+      document.included = document.included.filter(
+        ({ type }) => type !== 'dataAssetGovernanceAssignments'
+      )
+      stubDataAsset(document)
+
+      const { response, $ } = await load()
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      const keys = rowsUnder($, 'responsibility').map(([key]) => key)
+      expect(keys).not.toContain('Data owner')
+      expect(keys).not.toContain('Data stewards')
+      expect(keys).not.toContain('Data steward')
+      await expectNoAccessibilityViolations(response.payload)
+    })
+
     test('Should show several current stewards and custodians as lists, with the plural row names', async () => {
       const document = dataAssetDocument()
       const second = {
