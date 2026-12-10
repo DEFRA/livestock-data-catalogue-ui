@@ -12,7 +12,7 @@ The idle limit also needs a timeout warning that lets people stay signed in. WCA
 
 ## Decision
 
-- **Idle limit: 4 hours** (`SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`), as before. A timeout warning that lets the user stay signed in is built in a later pull request, because this limit is under 20 hours.
+- **Idle limit: 4 hours** (`SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`), as before. A timeout warning that lets the user stay signed in is built in a later pull request, because this limit is under 20 hours ([ADR 0014](0014-timeout-warning.md), which also makes every valid request save the session again, so the idle limit counts from the user's last request in Redis too).
 - **Absolute limit: 21 hours** (`SESSION_ABSOLUTE_TTL`), counted from sign-in, however active the user is. After it, the user must sign in again. 21 hours is the shortest limit that WCAG 2.2.1 doesn't ask to be extendable (more than 20 hours), which covers a working day and an evening.
 - The session records when the user signed in (`signedInAt`). Each check of a session compares it with the limit and **fails closed**: a session with no usable sign-in time, or one at or past the limit, is dropped and the user is treated as signed out. Sessions saved before this change have no sign-in time, so those users sign in once more.
 - **Redis never keeps a session past its end.** Each write sets a time-to-live of the idle limit or the time left before the absolute end, whichever is smaller.

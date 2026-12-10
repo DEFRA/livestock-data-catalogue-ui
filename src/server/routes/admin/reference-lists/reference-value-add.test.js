@@ -236,7 +236,9 @@ describe('Add a reference value (S02, S08 to S13, S15 to S17, S19 to S23, S25)',
             .toArray()
             .map((label) => normalise($(label).text()))
         ).toEqual(questionsOf[slug] ?? plainQuestions)
-        expect(normalise($('button.govuk-button').text())).toBe('Save value')
+        expect(normalise($('main button.govuk-button').text())).toBe(
+          'Save value'
+        )
         expect($('.govuk-back-link').attr('href')).toBe(
           `${listAddress}/${slug}`
         )

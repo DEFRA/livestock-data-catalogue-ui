@@ -1,0 +1,58 @@
+{#
+  The timeout warning (WCAG 2.2.1, UI-PAGES.md section 7.1, ADR 0014), for
+  someone who is signed in. It is a closed native <dialog>: a closed dialog is
+  not shown, so with no JavaScript nothing changes. The browser script
+  (src/client/javascripts/components/timeout-warning.js) opens it shortly
+  before the session's idle limit ends, using the times below, which come from
+  configuration. Every setting is in a data attribute, so no inline script is
+  needed and the content security policy is unchanged.
+
+  Both buttons are in one POST form with the CSRF token. "Stay signed in" is
+  sent by the script (POST to the form's address, answered 204). "Sign out"
+  is the same form sent to the sign out address with the button's formaction,
+  so signing out is a POST with the token too (ADR 0004).
+
+  The visible countdown is hidden from screen readers (aria-hidden), because it
+  changes every second in the last minute. A separate, visually hidden polite
+  status says the time left only at set times.
+#}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+
+{% if sessionTimeout and crumb %}
+  <dialog class="app-timeout-warning"
+          data-module="app-timeout-warning"
+          data-idle-seconds="{{ sessionTimeout.idleSeconds }}"
+          data-warning-seconds="{{ sessionTimeout.warningSeconds }}"
+          data-timed-out-url="{{ sessionTimeout.timedOutPath }}"
+          data-signed-out-url="{{ sessionTimeout.signedOutPath }}"
+          aria-labelledby="app-timeout-warning-title"
+          aria-describedby="app-timeout-warning-status">
+    <h2 class="govuk-heading-m" id="app-timeout-warning-title">You are about to be signed out</h2>
+
+    <p class="govuk-body" aria-hidden="true">For your security, we will sign you out in <span class="app-timeout-warning__countdown" data-app-timeout-warning-countdown>{{ sessionTimeout.warningText }}</span>.</p>
+
+    <p class="govuk-visually-hidden" id="app-timeout-warning-status" role="status" data-app-timeout-warning-status></p>
+
+    <p class="govuk-error-message app-timeout-warning__error" role="alert" hidden data-app-timeout-warning-error>
+      <span class="govuk-visually-hidden">Error:</span> We could not keep you signed in. Try again, or sign out.
+    </p>
+
+    <form method="post" action="{{ sessionTimeout.staySignedInPath }}" novalidate data-app-timeout-warning-form>
+      <input type="hidden" name="crumb" value="{{ crumb }}">
+
+      <div class="govuk-button-group">
+        {{ govukButton({
+          text: "Stay signed in",
+          attributes: { "data-app-timeout-warning-stay": "" }
+        }) }}
+
+        {{ govukButton({
+          text: "Sign out",
+          classes: "govuk-button--secondary",
+          preventDoubleClick: true,
+          attributes: { formaction: sessionTimeout.signOutPath }
+        }) }}
+      </div>
+    </form>
+  </dialog>
+{% endif %}

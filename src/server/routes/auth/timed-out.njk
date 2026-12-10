@@ -12,6 +12,10 @@
     <div class="govuk-grid-column-two-thirds">
       <h1 class="govuk-heading-xl">For your security, we signed you out</h1>
 
+      {% if answerNotSaved %}
+        <p class="govuk-body">We did not save your answer.</p>
+      {% endif %}
+
       <p class="govuk-body">We sign you out if you do not use the service for {{ idleTime }}, and {{ absoluteTime }} after you sign in, however much you use it.</p>
 
       {{ govukButton({

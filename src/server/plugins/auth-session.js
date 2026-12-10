@@ -26,12 +26,25 @@ export function signInAddressFor(request) {
 }
 
 /**
+ * Where a user who isn't signed in goes to sign in, for a request that asks
+ * for a page. A form posted after the session ended is not sent there: the
+ * answer in it would be lost on the way, and the user wouldn't know. It gets
+ * the "We did not save your answer" page instead (error-pages.js).
+ * @param {import('@hapi/hapi').Request} request
+ * @returns {string|undefined} no address for a POST, so the request fails
+ */
+function signInRedirect(request) {
+  return request.method === 'post' ? undefined : signInAddressFor(request)
+}
+
+/**
  * Keeps staff signed in. The cookie holds only a random session ID; the user's
  * details and tokens stay on the server in the session cache, in their own
  * segment. Every route needs a signed-in user unless it opts out with
  * `auth: false` (or `auth: { mode: 'try' }`). Anyone not signed in is sent to
  * sign in, with the page they asked for kept in the `next` query parameter
- * (`signInAddressFor`).
+ * (`signInAddressFor`), unless they posted a form, when they are told the
+ * answer was not saved.
  */
 export const authSession = {
   plugin: {
@@ -70,7 +83,7 @@ export const authSession = {
         keepAlive: true,
         // The address is made here, rather than by the cookie scheme's
         // `appendNext`, which always keeps the query
-        redirectTo: signInAddressFor,
+        redirectTo: signInRedirect,
         requestDecoratorName: 'sessionCookie',
         validate: validateUserSession
       })

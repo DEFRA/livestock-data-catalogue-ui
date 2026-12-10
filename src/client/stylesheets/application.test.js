@@ -79,6 +79,29 @@ describe('The compiled stylesheet', () => {
     )
   })
 
+  test('Should style the timeout warning as a bordered dialog in GOV.UK colours that never goes off a narrow screen, with a darkened page behind it (WCAG 1.4.10)', () => {
+    const declarations = declarationsOf('\\.app-timeout-warning')
+
+    expect(declarations).toMatch(
+      /(?:^|;)\s*border:\s*5px solid var\(--govuk-text-colour, #0b0c0c\)\s*(?:;|$)/
+    )
+    expect(declarations).toMatch(/(?:^|;)\s*background-color:\s*#ffffff\s*;/)
+    expect(declarations).toMatch(/(?:^|;)\s*max-width:\s*calc\(100% - 20px\)/)
+    expect(declarations).toMatch(/(?:^|;)\s*overflow:\s*auto\s*(?:;|$)/)
+    expect(declarationsOf('\\.app-timeout-warning::backdrop')).toMatch(
+      /(?:^|;)\s*background-color:\s*rgba\(11, 12, 12, 0\.8\)\s*;/
+    )
+    expect(declarationsOf('\\.app-timeout-warning__countdown')).toMatch(
+      /(?:^|;)\s*white-space:\s*nowrap\s*;/
+    )
+  })
+
+  test('Should keep the timeout warning error hidden until it is needed, although GOV.UK Frontend sets the error message to show', () => {
+    expect(declarationsOf('\\.app-timeout-warning__error\\[hidden\\]')).toMatch(
+      /(?:^|;)\s*display:\s*none\s*;/
+    )
+  })
+
   test("Should rule the related items off in Defra's brand colour", () => {
     const declarations = declarationsOf('\\.app-related-items')
 

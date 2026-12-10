@@ -550,16 +550,16 @@ describe('Publishing a data asset (UI-PAGES.md section 5.10, journeys 2 and 3 cr
       }
     )
 
-    test('Should send someone who is not signed in to sign in, and send nothing', async () => {
+    test('Should say the answer was not saved to someone who is not signed in, and send nothing', async () => {
       const state = stubPublishApi()
       const browser = createBrowser(server, null)
 
-      const { response } = await browser.post(publishAddress, { revision: '3' })
+      const { response, $ } = await browser.post(publishAddress, {
+        revision: '3'
+      })
 
-      expect([statusCodes.found, statusCodes.seeOther]).toContain(
-        response.statusCode
-      )
-      expect(response.headers.location).toContain('/auth/sign-in')
+      expect(response.statusCode).toBe(statusCodes.unauthorized)
+      expect($('main h1 + p').text()).toContain('We did not save your answer.')
       expect(state.posts).toBe(0)
     })
 

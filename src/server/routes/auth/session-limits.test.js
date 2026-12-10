@@ -115,6 +115,8 @@ describe('Session limits', () => {
     })
 
     expect(response.statusCode).toBe(statusCodes.ok)
+    // Once, when the token is refreshed, which is also the renewal: a request
+    // that refreshed the token isn't saved a second time
     expect(saveSession).toHaveBeenCalledTimes(1)
     const [savedId, , ttl] = saveSession.mock.calls[0]
     expect(savedId).toBe(sessionId)

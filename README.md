@@ -126,10 +126,17 @@ There is no client secret: the service proves who it is to Entra ID with a short
    `/auth/signed-in`. That route reads the return path once (if it is still there), starts a new session store (to
    prevent session fixation) and sends the user to the page they asked for, or to `/` if the 10 minutes have passed.
 5. On each request the session is looked up in Redis. If the access token is close to expiry it is refreshed. If the
-   refresh fails, the session is deleted and the user has to sign in again. A session also ends 21 hours after sign-in
-   (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one with no
-   usable sign-in time is ended too (it fails closed). Redis keeps a session for the idle limit or the time left
+   refresh fails, or the refreshed token can't be saved, the session is deleted and the user has to sign in again. A
+   request that is accepted (its CSRF token, capability, address and form all passed) saves the session again, at
+   most once a minute (`renewedAt`), so the idle limit counts from the user's last accepted request, as the cookie's
+   does; a refused request never does. If that save fails the user stays signed in and a warning is logged. A session
+   also ends 21 hours after
+   sign-in (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one
+   with no usable sign-in time is ended too (it fails closed). Redis keeps a session for the idle limit or the time left
    before the absolute end, whichever is shorter, so it never keeps one past its end ([ADR 0002](docs/adr/0002-session-limits.md)).
+   `POST /auth/stay-signed-in` (with the CSRF token) is what the timeout warning's "Stay signed in" button calls: it
+   saves the session at once, not once a minute, and answers 204, or 401 when the session has gone, or 503 when it can't
+   be saved. It can be done as often as the user likes until the absolute end ([ADR 0014](docs/adr/0014-timeout-warning.md)).
 6. The "Sign out" link in the service navigation opens `GET /auth/sign-out`, a page with a "Sign out" button in a form.
    A GET never signs anyone out. The button does `POST /auth/sign-out` with the CSRF token (`crumb`), which deletes the
    session and cookie, then sends the user to Entra ID's sign-out page, which returns them to `/auth/signed-out`. A
@@ -153,37 +160,105 @@ pages (`/report-a-problem`, `/accessibility-statement`, `/cookies` and `/privacy
 error pages. The footer links to the four support pages on every page, so they must work without signing in.
 
 `/auth/timed-out` says "For your security, we signed you out" and why (the idle and absolute limits), and has a
-"Sign in" button. Nothing links to it or redirects to it yet: it is linked from the timeout warning in U24 (the script
-that goes to it when the countdown ends), which also adds the "We did not save your answer" version for a form posted
-after the limit. Until then a user whose session has ended is sent to sign in again, as before, and the page is only
-reached by its address.
+"Sign in" button. The timeout warning's script goes to it when the countdown ends (see "The timeout warning" below).
+A form posted when the session has ended (a POST that needs sign in and has no valid session) isn't sent to sign in, as
+a page is, because the answer in it would be lost on the way: it gets the same page, with status 401 and "We did not
+save your answer." under the heading. Nothing is sent to the API, none of the answer is shown or logged, and "Sign in"
+returns the user to the form's address (its path, without a query). A page asked for with a GET and no valid session
+still goes to sign in and then back to the page.
+
+`/auth/stay-signed-in` (a POST with the CSRF token) is open too, so a session that has ended gets 401 with nothing in it
+instead of a redirect to sign in (see "The timeout warning" below).
+
+### The timeout warning
+
+WCAG 2.2.1 (Timing Adjustable) says a time limit of 20 hours or less must be warned about, with at least 20 seconds to
+respond, and the user must be able to extend it at least 10 times. The idle limit is 4 hours, so every page for a
+signed-in user has a warning ([ADR 0014](docs/adr/0014-timeout-warning.md), LDATSPR-53). The decisions it records:
+
+- **Why not HMRC's timeout dialog.** It was vetted (`hmrc-frontend` 7.48.0, Apache-2.0, 3 maintainers, no advisories,
+  no install scripts), but its source sends "Stay signed in" as a `GET` with no CSRF token, signs out with a link and
+  announces with `aria-live="assertive"`, which breaks the rules in the interim decisions, so the service has its own
+  component and no new dependency.
+- **The markup** is `src/server/common/templates/partials/app-timeout-warning.njk`, included by the layout for a
+  signed-in user who has a CSRF token (not for anyone else). It is a closed native `<dialog>`, so with no JavaScript
+  nothing is shown. The idle time (the shorter of `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`, less a minute, because a
+  session is saved at most once a minute), the warning time (`SESSION_WARNING_SECONDS`, 2 minutes by default) and the
+  signed out address are in `data-` attributes, so no inline script is needed and the content security policy is
+  unchanged. A user whose absolute limit (21 hours) comes before the idle time could end gets no warning, because the
+  session ends then whatever they do and "Stay signed in" couldn't extend it (UD12).
+- **The script** is `src/client/javascripts/components/timeout-warning.js`, a GOV.UK Frontend `ConfigurableComponent`
+  started by `createAll`. It counts from when the page loads, because loading a page starts the idle time again on the
+  server. At the warning time it opens the dialog with `showModal()` (focus moves into it, the page behind is inert and
+  Tab stays inside), says "For your security, we will sign you out in 2 minutes." in a visually hidden `role="status"`
+  (polite), and counts down on screen: whole minutes, then every second in the last minute. The status says the time
+  again only at each whole minute, 30 seconds and 10 seconds, so a screen reader isn't interrupted every second.
+- **Stay signed in** is a `govukButton` in a POST form with the CSRF token. The script sends it with `fetch` to
+  `POST /auth/stay-signed-in`, and on 204 closes the dialog, returns focus to where it was and starts counting again, as
+  often as the user likes until the absolute limit. Escape does the same. On 401 (the session has ended) it goes to
+  `/auth/timed-out`. On any other failure the dialog stays open and says "We could not keep you signed in. Try again, or
+  sign out."
+- **Sign out** is a secondary `govukButton` in the same form, with `formaction="/auth/sign-out"`, so it is a native POST
+  with the CSRF token ([ADR 0004](docs/adr/0004-sign-out-by-post.md)).
+- **When the time runs out** the script goes to `/auth/timed-out` and sends nothing.
+- **Other tabs.** A `BroadcastChannel` tells the tabs of the same browser when one is used (`{ type: 'activity', at }`),
+  so a tab left open doesn't warn about, or sign the user out of, a session that is still alive, and when the user is
+  signed out (`{ type: 'signed-out', reason, at }`, because the time ran out or because they chose to), so the other tabs
+  go to the signed out page too. A message more than 5 seconds old, or of any other shape, is ignored, and a tab goes
+  only to its own addresses, never one from a message.
+- **Without JavaScript**, or in a browser with no `<dialog>`, there is no warning. The limits still apply on the server,
+  and `/auth/timed-out` and "We did not save your answer." say what happened. The accessibility statement says so.
+
+**Follow-up: a 401 from the catalogue API on a POST.** A form posted with a valid session can still get a 401 from the
+catalogue API, for example when its access token has been withdrawn. The UI then drops the session and sends the user
+to sign in again (a 303 to `/auth/sign-in`, `src/server/common/helpers/catalogue-api/error-response.js`), without
+saying "We did not save your answer.", which only a POST with no valid session says. The answer is lost on the way, as
+it was before. A later pull request should show the same page for this case.
+
+**Request for a Defra exception.** The warning is a component that isn't in the GOV.UK Design System. The team has yet to
+ask Defra's design and standards contacts for an exception, and has yet to have the warning tested with assistive
+technology: see the request in [ADR 0014](docs/adr/0014-timeout-warning.md). It uses only GOV.UK Frontend's styles and the
+browser's own `<dialog>`, follows HMRC's published service timeout pattern, and adds no dependency.
+
+**Manual checks** (they can't be automated; do them for each release that changes the warning, with a short idle time
+such as `SESSION_COOKIE_TTL=300000 SESSION_CACHE_TTL=300000 SESSION_WARNING_SECONDS=60`):
+
+1. With a keyboard only: the warning opens, focus is on "Stay signed in", Tab and Shift+Tab stay inside it, Enter on
+   "Stay signed in" closes it and returns focus to where it was, Escape does the same, and "Sign out" signs you out.
+2. With VoiceOver on macOS with Safari, and NVDA with Firefox or Chrome on Windows: the dialog is announced with its
+   heading and the time, the time is said again only at whole minutes, 30 seconds and 10 seconds, and a failure
+   (stop the service, then press "Stay signed in") is announced.
+3. At 320 px wide and at 200% zoom the dialog fits without scrolling sideways (`node scripts/check-reflow.mjs` checks
+   the markup; look at it open in a browser too).
+4. Turn JavaScript off: every page works, there is no warning, and when the session ends the user is sent to sign in.
 
 ### Environment variables
 
-| Name                                  | Purpose                                                                                                                                                                                                                                                                 | Default                                              | Required      |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------- |
-| `ENTRA_TENANT_ID`                     | Entra ID tenant (directory) ID. Used to find Entra ID at `https://login.microsoftonline.com/<tenant>/v2.0/.well-known/openid-configuration`                                                                                                                             | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_CLIENT_ID`                     | Application (client) ID of this service's own App Registration. The backend checks it as the token's `azp` claim                                                                                                                                                        | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_API_CLIENT_ID`                 | Application (client) ID of the backend API's App Registration, which exposes the API scope the UI asks for                                                                                                                                                              | Placeholder GUID locally, none in production         | In production |
-| `ENTRA_API_SCOPE`                     | Name of the API scope the backend API's App Registration exposes, requested as `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE>`                                                                                                                                          | `access_as_user`                                     | No            |
-| `APP_BASE_URL`                        | Public address of this service, used for the callback and signed-out addresses. Must use `https://` in production                                                                                                                                                       | `http://localhost:3000` locally, none in production  | In production |
-| `ENTRA_RESPONSE_MODE`                 | How Entra ID returns the sign-in response: `form_post` or `query`                                                                                                                                                                                                       | `form_post` in production, `query` locally           | No            |
-| `ENTRA_TOKEN_PROVIDER`                | Where the federated credential token comes from: `web-identity` or `mock`. Production refuses `mock`                                                                                                                                                                    | `web-identity` in production, `mock` locally         | No            |
-| `ENTRA_FEDERATED_CREDENTIAL_AUDIENCE` | Audience of the AWS STS token. Must match the federated credential                                                                                                                                                                                                      | `api://AzureADTokenExchange`                         | No            |
-| `ENTRA_STATE_COOKIE_SECURE`           | Only send the sign-in state cookie over HTTPS. Production refuses `false`                                                                                                                                                                                               | `true` in production, `false` locally                | No            |
-| `ENTRA_STATE_COOKIE_SAME_SITE`        | SameSite setting of the sign-in state cookie: `None` (needed for `form_post`) or `Lax`                                                                                                                                                                                  | `None` in production, `Lax` locally                  | No            |
-| `SESSION_COOKIE_PASSWORD`             | Secret that encrypts the session, sign-in and sign-in state cookies. At least 32 characters. Set it as a secret in the CDP Portal                                                                                                                                       | A development-only value locally, none in production | In production |
-| `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                                                                                                                                                        | `true` in production, `false` locally                | No            |
-| `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                                                                                                                                            | 4 hours                                              | No            |
-| `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after it was last saved, in milliseconds                                                                                                                                                  | 4 hours                                              | No            |
-| `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number of seconds above 0, and at most 21 hours, so it can't be turned off or lengthened                                                                                   | 21 hours                                             | No            |
-| `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. A whole number of seconds above 0, and at most 1 hour                                                                                          | 10 minutes                                           | No            |
-| `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                                                                                                                                         | `feedback@example.gov.uk` (a placeholder) locally    | In production |
-| `BACKEND_API_URL`                     | The catalogue backend's address. Outside `local` it must be the backend's CDP address, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`; when `local`, a host on this machine (`localhost`, `127.0.0.1`, `[::1]` or `host.docker.internal`) | `http://localhost:3001` locally, none in production  | In production |
-| `BACKEND_API_TIMEOUT_MILLISECONDS`    | How long to wait for each call to the backend, in milliseconds, from 1 to 60000                                                                                                                                                                                         | 5000                                                 | No            |
-| `REFERENCE_DATA_CACHE_SECONDS`        | How long the reference lists, and the names of organisations and delivery groups, stay in each instance's memory, in seconds, from 1 to 3600                                                                                                                            | 300                                                  | No            |
-| `USER_PERMISSIONS_CACHE_SECONDS`      | How long a user's catalogue roles stay in their server-side session, in seconds, from 1 to 3600                                                                                                                                                                         | 300                                                  | No            |
-| `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                                                                                                                                                      | None. The dev scripts and `compose.yml` set `local`  | Always        |
+| Name                                  | Purpose                                                                                                                                                                                                                                                                      | Default                                              | Required      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------- |
+| `ENTRA_TENANT_ID`                     | Entra ID tenant (directory) ID. Used to find Entra ID at `https://login.microsoftonline.com/<tenant>/v2.0/.well-known/openid-configuration`                                                                                                                                  | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_CLIENT_ID`                     | Application (client) ID of this service's own App Registration. The backend checks it as the token's `azp` claim                                                                                                                                                             | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_API_CLIENT_ID`                 | Application (client) ID of the backend API's App Registration, which exposes the API scope the UI asks for                                                                                                                                                                   | Placeholder GUID locally, none in production         | In production |
+| `ENTRA_API_SCOPE`                     | Name of the API scope the backend API's App Registration exposes, requested as `api://<ENTRA_API_CLIENT_ID>/<ENTRA_API_SCOPE>`                                                                                                                                               | `access_as_user`                                     | No            |
+| `APP_BASE_URL`                        | Public address of this service, used for the callback and signed-out addresses. Must use `https://` in production                                                                                                                                                            | `http://localhost:3000` locally, none in production  | In production |
+| `ENTRA_RESPONSE_MODE`                 | How Entra ID returns the sign-in response: `form_post` or `query`                                                                                                                                                                                                            | `form_post` in production, `query` locally           | No            |
+| `ENTRA_TOKEN_PROVIDER`                | Where the federated credential token comes from: `web-identity` or `mock`. Production refuses `mock`                                                                                                                                                                         | `web-identity` in production, `mock` locally         | No            |
+| `ENTRA_FEDERATED_CREDENTIAL_AUDIENCE` | Audience of the AWS STS token. Must match the federated credential                                                                                                                                                                                                           | `api://AzureADTokenExchange`                         | No            |
+| `ENTRA_STATE_COOKIE_SECURE`           | Only send the sign-in state cookie over HTTPS. Production refuses `false`                                                                                                                                                                                                    | `true` in production, `false` locally                | No            |
+| `ENTRA_STATE_COOKIE_SAME_SITE`        | SameSite setting of the sign-in state cookie: `None` (needed for `form_post`) or `Lax`                                                                                                                                                                                       | `None` in production, `Lax` locally                  | No            |
+| `SESSION_COOKIE_PASSWORD`             | Secret that encrypts the session, sign-in and sign-in state cookies. At least 32 characters. Set it as a secret in the CDP Portal                                                                                                                                            | A development-only value locally, none in production | In production |
+| `SESSION_COOKIE_SECURE`               | Only send the session and sign-in cookies over HTTPS. Production refuses `false`                                                                                                                                                                                             | `true` in production, `false` locally                | No            |
+| `SESSION_COOKIE_TTL`                  | How long the session and sign-in cookies last after the user's last request, in milliseconds                                                                                                                                                                                 | 4 hours                                              | No            |
+| `SESSION_CACHE_TTL`                   | How long a session (including the user's details and tokens) is kept in Redis after the user's last accepted request, in milliseconds. An accepted request saves the session again, at most once a minute                                                                    | 4 hours                                              | No            |
+| `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. A whole number of seconds above 0, and at most 21 hours, so it can't be turned off or lengthened                                                                                        | 21 hours                                             | No            |
+| `SESSION_WARNING_SECONDS`             | How long before the idle limit (the shorter of `SESSION_COOKIE_TTL` and `SESSION_CACHE_TTL`) the timeout warning opens, in seconds, and so how long the user has to answer it. A whole number from 20 (WCAG 2.2.1) to 600, and at least a minute shorter than the idle limit | 120 (2 minutes)                                      | No            |
+| `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds: the sign-in state cookie and the page the user asked for. A whole number of seconds above 0, and at most 1 hour                                                                                               | 10 minutes                                           | No            |
+| `FEEDBACK_EMAIL`                      | The team mailbox for feedback and for reporting a problem, shown on the support pages. A team mailbox, never a person's address                                                                                                                                              | `feedback@example.gov.uk` (a placeholder) locally    | In production |
+| `BACKEND_API_URL`                     | The catalogue backend's address. Outside `local` it must be the backend's CDP address, `https://livestock-data-catalogue-backend.<ENVIRONMENT>.cdp-int.defra.cloud`; when `local`, a host on this machine (`localhost`, `127.0.0.1`, `[::1]` or `host.docker.internal`)      | `http://localhost:3001` locally, none in production  | In production |
+| `BACKEND_API_TIMEOUT_MILLISECONDS`    | How long to wait for each call to the backend, in milliseconds, from 1 to 60000                                                                                                                                                                                              | 5000                                                 | No            |
+| `REFERENCE_DATA_CACHE_SECONDS`        | How long the reference lists, and the names of organisations and delivery groups, stay in each instance's memory, in seconds, from 1 to 3600                                                                                                                                 | 300                                                  | No            |
+| `USER_PERMISSIONS_CACHE_SECONDS`      | How long a user's catalogue roles stay in their server-side session, in seconds, from 1 to 3600                                                                                                                                                                              | 300                                                  | No            |
+| `ENVIRONMENT`                         | The environment: `local`, or a CDP environment such as `dev`. CDP sets it. The service refuses to start without it                                                                                                                                                           | None. The dev scripts and `compose.yml` set `local`  | Always        |
 
 Whenever `ENVIRONMENT` isn't exactly `local` (every CDP environment), the service also refuses to start unless
 `NODE_ENV` is `production`, `LOG_FORMAT` is `ecs`, `LOG_ENABLED` isn't `false` and `LOG_LEVEL` is `warn`, `info`, `debug`
@@ -271,7 +346,7 @@ Vite development server's asset route also needs sign-in.
 ### Personal data
 
 While a user is signed in, Redis holds their Entra ID object ID, name, email address, login hint, and
-access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the session was last saved, and deleted when
+access and refresh tokens. They are kept for `SESSION_CACHE_TTL` after the user's last accepted request (saved again at most once a minute), and deleted when
 the user signs out. The session store (yar) also holds, for at most `USER_PERMISSIONS_CACHE_SECONDS`, the user's
 catalogue roles and registered person ID, read from the backend, tied to their user ID and emptied when they sign in or
 out. The user's access token goes only to the backend (`BACKEND_API_URL`, checked at start-up) and never to the browser.
@@ -781,7 +856,7 @@ questions, their words and their checks are in `organisation-fields.js`. The del
 
   It writes the lists with long names and emails (`src/server/routes/admin/reflow-pages.test.js`,
   `src/server/routes/manage/reflow-pages.test.js`, `src/server/routes/manage/publish/reflow-pages.test.js`, `src/server/routes/manage/actions/reflow-pages.test.js`, `src/server/routes/manage/history/reflow-pages.test.js`, `src/server/routes/home/reflow-pages.test.js`,
-  `src/server/routes/data-assets/reflow-pages.test.js` and `src/server/routes/cookies/reflow-pages.test.js`, which do
+  `src/server/routes/data-assets/reflow-pages.test.js`, `src/server/routes/cookies/reflow-pages.test.js` and `src/server/routes/auth/reflow-pages.test.js`, which do
   nothing unless `REFLOW_OUT_DIR` is set), shows each in a 320 px wide frame, and fails if the content is wider than the
   frame. If the headless browser itself exits with an error (it sometimes does before it has drawn the page), the script asks it again, up to 3 times, before it fails.
   Result on 8 December 2026: `organisations.html`, `delivery-groups.html`, `delivery-group.html`,
@@ -853,6 +928,11 @@ px`): too wide. With `govuk-!-text-break-word` on the search result, the filter 
   `room 320 px`: fits. They needed no change to the stylesheet: the heading and the actions have
   `govuk-!-text-break-word`, the GOV.UK utility, a summary list wraps its own keys and values, and the summary cards are
   not tables.
+  Measured on 9 December 2026 for U24 (the timeout warning in `src/server/routes/auth/reflow-pages.test.js`):
+  `timeout-warning.html` (a page for someone who is signed in, with the warning open and its error showing),
+  `timed-out.html` and `timed-out-not-saved.html` each measured `content 320 px` in a frame with `room 320 px`: fits.
+  The warning was also opened as a modal in Microsoft Edge at 320 px wide (it was 300 px wide, with the page 320 px wide
+  and no horizontal scroll in the dialog) and at 1280 px wide.
 
 - **Registering a person (`people/`).** No name or email address is in an address or a log (UD10, threat model T17). The
   name is sent to the UI in a POST form, and from the UI to the API in `POST /v1/directory-users/searches`, which finds at

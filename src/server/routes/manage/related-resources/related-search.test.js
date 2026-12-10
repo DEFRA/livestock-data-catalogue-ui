@@ -124,7 +124,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       expect(normalise(form.find('button').text())).toBe('Search')
       expect(form.find('button').hasClass('govuk-button--secondary')).toBe(true)
       expect($('.govuk-radios')).toHaveLength(0)
-      expect($('form[method="post"]')).toHaveLength(0)
+      expect($('main form[method="post"]')).toHaveLength(0)
       expect($('textarea')).toHaveLength(0)
       expect($('.govuk-error-summary')).toHaveLength(0)
       expect($('.govuk-back-link').attr('href')).toBe(addAddress)
@@ -171,7 +171,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
         expect(normalise($('#q-error').text())).toBe(`Error: ${noWords}`)
         expect($('#q').val()).toBe('')
         expect($('.govuk-radios')).toHaveLength(0)
-        expect($('form[method="post"]')).toHaveLength(0)
+        expect($('main form[method="post"]')).toHaveLength(0)
         expect(state.searches).toHaveLength(0)
         await expectNoAccessibilityViolations(response.payload)
       }
@@ -251,7 +251,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       )
       expect($('#q').val()).toBe('llama')
       expect($('.govuk-radios')).toHaveLength(0)
-      expect($('form[method="post"]')).toHaveLength(0)
+      expect($('main form[method="post"]')).toHaveLength(0)
       expect($('.govuk-error-summary')).toHaveLength(0)
       expect(state.searches).toEqual([
         { 'filter[search]': 'llama', 'page[size]': '11' }
@@ -311,7 +311,7 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       expect(normalise($('label[for="description"]').text())).toBe(
         'Describe the relationship (optional)'
       )
-      expect(normalise($('form[method="post"] button').text())).toBe(
+      expect(normalise($('main form[method="post"] button').text())).toBe(
         'Add related resource'
       )
       expect($('.govuk-error-summary')).toHaveLength(0)
@@ -579,16 +579,21 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       expect(logs.text()).not.toContain('confidential')
     })
 
-    test('Should be returned to the page without the words when the form that saves is sent', async () => {
+    test('Should be told the answer was not saved, with a sign in that returns to the page without the words, when the form that saves is sent', async () => {
       stubRelatedApi({ results: matches(2) })
       const browser = createBrowser(server, null)
 
-      const { response } = await browser.post(dataAssetAddress, {
+      const { response, $ } = await browser.post(dataAssetAddress, {
         q: 'confidential cattle',
         ...{ revision: '3', targetResourceIdentifier: 'DA2111A' }
       })
 
-      expect(response.headers.location).toBe(signIn(dataAssetAddress))
+      expect(response.statusCode).toBe(statusCodes.unauthorized)
+      expect($('main h1 + p').text()).toContain('We did not save your answer.')
+      expect($('main a.govuk-button').attr('href')).toBe(
+        signIn(dataAssetAddress)
+      )
+      expect(response.payload).not.toContain('confidential')
     })
 
     test('Should be returned with the query on every other manage page, as before', async () => {

@@ -10,15 +10,17 @@ import {
   maxReturnPathLength,
   safeReturnPath
 } from '#/server/common/helpers/auth/return-path.js'
-import { formatDuration } from '#/server/common/helpers/format-duration.js'
 import {
   keepReturnPath,
   takeReturnPath
 } from '#/server/common/helpers/auth/sign-in-state.js'
 import { signOutRedirectUrl } from '#/server/common/helpers/auth/sign-out-redirect.js'
+import { timedOutPage } from '#/server/common/helpers/auth/timed-out-page.js'
 import {
   createUserSession,
-  dropUserSession
+  dropUserSession,
+  renewal,
+  renewUserSession
 } from '#/server/common/helpers/auth/user-session.js'
 import {
   absoluteTimeLeftMs,
@@ -26,6 +28,7 @@ import {
 } from '#/server/common/helpers/auth/session-limits.js'
 
 const authConfig = config.get('auth')
+const formContentType = 'application/x-www-form-urlencoded'
 // The sign-out form has only the CSRF token
 const maxSignOutBytes = 1024
 
@@ -110,7 +113,7 @@ export const callbackFormPostController = {
     plugins: { crumb: false },
     payload: {
       parse: true,
-      allow: 'application/x-www-form-urlencoded',
+      allow: formContentType,
       maxBytes: maxCallbackBytes
     },
     validate: {
@@ -160,7 +163,7 @@ export const signOutController = {
     auth: { mode: 'try' },
     payload: {
       parse: true,
-      allow: 'application/x-www-form-urlencoded',
+      allow: formContentType,
       maxBytes: maxSignOutBytes
     },
     validate: {
@@ -195,6 +198,51 @@ export const signOutController = {
   }
 }
 
+// What "Stay signed in" answers for each result of saving the session
+const staySignedInStatus = {
+  [renewal.renewed]: statusCodes.noContent,
+  [renewal.skipped]: statusCodes.noContent,
+  [renewal.recent]: statusCodes.noContent,
+  [renewal.gone]: statusCodes.unauthorized,
+  [renewal.failed]: statusCodes.serviceUnavailable
+}
+
+// "Stay signed in" in the timeout warning (WCAG 2.2.1). It changes state, so it
+// is a POST with a CSRF token (the crumb plugin checks it), sent by the page's
+// script. Every accepted request starts the idle time again (plugins/session-
+// renewal.js), but at most once a minute, so this saves the session at once
+// (never past the absolute limit), and the user can do it as often as they
+// like until then.
+export const staySignedInController = {
+  // 'try', not the default: a session that has ended answers 401 with nothing in
+  // it, which sends the page to the signed out page, not a redirect to sign in
+  // that the page's script would follow and take for success
+  options: {
+    auth: { mode: 'try' },
+    payload: {
+      parse: true,
+      allow: formContentType,
+      maxBytes: maxSignOutBytes
+    },
+    validate: {
+      // The crumb plugin removes the CSRF token once it has checked it
+      payload: Joi.object({})
+    }
+  },
+  async handler(request, h) {
+    if (!request.auth.isAuthenticated) {
+      return h.response().code(statusCodes.unauthorized)
+    }
+
+    // "Stay signed in" is the user's own choice, so it saves the session now,
+    // whatever the accepted request before it did. If it can't, the page is
+    // told, so it doesn't say the user stayed signed in when they didn't
+    const result = await renewUserSession(request, { force: true })
+
+    return h.response().code(staySignedInStatus[result])
+  }
+}
+
 export const signedOutController = {
   options: {
     auth: false
@@ -214,11 +262,6 @@ export const timedOutController = {
     auth: false
   },
   handler(_request, h) {
-    return h.view('auth/timed-out', {
-      pageTitle: 'For your security, we signed you out',
-      signInPath: authPaths.signIn,
-      idleTime: formatDuration(config.get('session.cookie.ttl')),
-      absoluteTime: formatDuration(config.get('session.absoluteTtl'))
-    })
+    return timedOutPage(h)
   }
 }

@@ -150,7 +150,7 @@ describe('Change an organisation (S01, S02)', () => {
           $('h1 label, h1 legend, legend h1, label h1').length
         ).toBeGreaterThan(0)
         expect($('.govuk-back-link').attr('href')).toBe(address)
-        expect(normalise($('button.govuk-button').text())).toBe(
+        expect(normalise($('main button.govuk-button').text())).toBe(
           'Save organisation'
         )
       }

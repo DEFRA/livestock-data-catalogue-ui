@@ -103,7 +103,7 @@ describe('Delete a draft (UI-PAGES.md section 5.16)', () => {
           .map((input) => $(input).attr('value'))
       ).toEqual(['yes', 'no'])
       expect($('input:checked')).toHaveLength(0)
-      const button = $('form[method="post"] button')
+      const button = $('main form[method="post"] button')
       expect(normalise(button.text())).toBe('Delete data asset')
       expect(button.hasClass('govuk-button--warning')).toBe(true)
       expect($('.govuk-back-link').attr('href')).toBe(base)
@@ -486,7 +486,7 @@ describe('Delete a draft (UI-PAGES.md section 5.16)', () => {
         'Someone may have changed it since you opened the page. It is now Published.'
       )
       expect($('main a:contains("Return to")').attr('href')).toBe(base)
-      expect($('form')).toHaveLength(0)
+      expect($('main form')).toHaveLength(0)
       expect($('.govuk-error-summary')).toHaveLength(0)
       await expectNoAccessibilityViolations(response.payload)
     })
@@ -605,19 +605,21 @@ describe('Delete a draft (UI-PAGES.md section 5.16)', () => {
       expect(state.requests).toHaveLength(1)
     })
 
-    test('Should send someone who is not signed in to sign in, on GET and POST', async () => {
+    test('Should send someone who is not signed in to sign in on GET, and say the answer was not saved on POST', async () => {
       stubActionsApi({ document: draft() })
       const browser = createBrowser(server, null)
 
       const get = await browser.get(deleteAddress)
       const post = await browser.post(deleteAddress, {})
 
-      for (const { response } of [get, post]) {
-        expect([statusCodes.found, statusCodes.seeOther]).toContain(
-          response.statusCode
-        )
-        expect(response.headers.location).toContain('/auth/sign-in')
-      }
+      expect([statusCodes.found, statusCodes.seeOther]).toContain(
+        get.response.statusCode
+      )
+      expect(get.response.headers.location).toContain('/auth/sign-in')
+      expect(post.response.statusCode).toBe(statusCodes.unauthorized)
+      expect(post.$('main h1 + p').text()).toContain(
+        'We did not save your answer.'
+      )
       expect(callsExceptMe()).toHaveLength(0)
     })
 

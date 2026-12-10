@@ -1,0 +1,45 @@
+@use 'govuk-frontend' as *;
+
+// The timeout warning (ADR 0014): a native <dialog> opened as a modal, so the
+// browser keeps focus in it and makes the page behind it inert. It follows
+// HMRC's service timeout pattern, with GOV.UK Frontend's own spacing,
+// typography and colours, a black border and a darkened page behind it.
+.app-timeout-warning {
+  box-sizing: border-box;
+  // 30em is 480px at the usual text size: wide enough for the heading, the
+  // message and both buttons in a row, and, in ems, it grows with the text when
+  // a user makes it larger (WCAG 1.4.4). GOV.UK Frontend has no helper for a
+  // dialog's width, because it has no dialog; its grid columns are a share of
+  // the page, which a dialog on top of the page isn't.
+  width: 30em;
+  // The browser limits a dialog to the width of the screen less its margins,
+  // so it never needs to scroll sideways (WCAG 1.4.10, reflow)
+  max-width: calc(100% - #{govuk-spacing(4)});
+  max-height: calc(100% - #{govuk-spacing(4)});
+  padding: govuk-spacing(4);
+  overflow: auto;
+  border: $govuk-border-width solid govuk-functional-colour(text);
+  color: govuk-functional-colour(text);
+  background-color: govuk-colour('white');
+
+  @include govuk-media-query($from: tablet) {
+    padding: govuk-spacing(6);
+  }
+
+  &::backdrop {
+    background-color: rgb(govuk-colour('black'), 0.8);
+  }
+}
+
+// The time left, which stays on one line so it doesn't break while it changes
+.app-timeout-warning__countdown {
+  display: inline-block;
+  font-weight: $govuk-font-weight-bold;
+  white-space: nowrap;
+}
+
+// GOV.UK Frontend's error message sets its display, which would override the
+// hidden attribute, so the error is shown even when nothing has failed
+.app-timeout-warning__error[hidden] {
+  display: none;
+}

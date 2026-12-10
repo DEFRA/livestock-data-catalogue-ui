@@ -7,6 +7,7 @@ import {
   signInController,
   signOutController,
   signOutPageController,
+  staySignedInController,
   timedOutController
 } from './controller.js'
 
@@ -48,6 +49,11 @@ export const auth = {
           method: 'POST',
           path: authPaths.signOut,
           ...signOutController
+        },
+        {
+          method: 'POST',
+          path: authPaths.staySignedIn,
+          ...staySignedInController
         },
         {
           method: 'GET',
