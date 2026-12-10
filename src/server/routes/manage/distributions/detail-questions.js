@@ -154,20 +154,13 @@ export const addDataServiceQuestion = distributionPage({
         TITLE_NAME_IN_USE: 'A data service with this title already exists'
       }
     }),
-    {
-      ...addressQuestionField({
-        member: 'endpointReference',
-        label: 'Endpoint address',
-        name: 'Endpoint address',
-        kind: addressKinds.web,
-        example: endpointExample
-      }),
-      messages: {
-        REQUIRED: 'Enter the endpoint address',
-        INVALID_URI: `Enter the endpoint address in the correct format, like ${endpointExample}`,
-        TOO_LONG: `Endpoint address must be ${maxAddressText} characters or fewer`
-      }
-    }
+    addressQuestionField({
+      member: 'endpointReference',
+      label: 'Endpoint address (optional)',
+      name: 'Endpoint address',
+      kind: addressKinds.web,
+      example: endpointExample
+    })
   ],
   resolveMore: ({ name, id }) => ({
     refusals: {
@@ -178,6 +171,9 @@ export const addDataServiceQuestion = distributionPage({
       path: dataServicesPath,
       type: 'dataServices',
       isOutsideDataAsset: true,
+      // A new data service has no old address to remove, and the API takes
+      // `null` only to change one, so a blank address is left out
+      leavesOutBlanks: true,
       schema: dataServiceDocument,
       afterSave: ({ client, revision, saved }) =>
         addDataServiceAndLink({

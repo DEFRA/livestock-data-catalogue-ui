@@ -18,6 +18,7 @@ import {
   completeDocument,
   dataAssetPath
 } from '#/test-helpers/manage-data-asset.js'
+import { asFetchResponse, exampleResponse } from '#/test-helpers/openapi.js'
 
 /**
  * The change history (UI-PAGES.md section 5.17, journeys 2 and 3 criteria 22 and
@@ -294,6 +295,56 @@ describe('Change history (UI-PAGES.md section 5.17)', () => {
         expect(rowsOf($)[0].madeBy).toBe(expected)
       }
     )
+
+    test("Should show the contract's example of an entry the service made itself, such as adding a starting record, as made by the service, with no name and no role of a person", async () => {
+      stubHistoryApi({
+        overrides: {
+          [`GET ${changesPath}`]: () =>
+            asFetchResponse(
+              exampleResponse(
+                '/v1/data-assets/{dataAssetIdentifier}/changes',
+                'get',
+                200,
+                'madeByTheService'
+              )
+            )
+        }
+      })
+
+      const { response, $ } = await createBrowser(server).get(historyAddress)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(rowsOf($)).toEqual([
+        {
+          when: '10 December 2026, 9am',
+          lines: [
+            'Created',
+            'Title set to Example Starting Data Asset',
+            'Description set to An example data asset the service added itself',
+            'Owning organisation set to Example Agency'
+          ],
+          madeBy: 'Livestock Data Catalogue (automatic change)'
+        }
+      ])
+      expect(normalise($('main').text())).not.toContain('Name not available')
+      await expectNoAccessibilityViolations(response.payload)
+    })
+
+    test('Should name the person when an entry with the role SYSTEM comes with a name, so it never hides who made the change', async () => {
+      stubHistoryApi({
+        entries: [
+          changeEntry({
+            role: 'SYSTEM',
+            name: 'Example Steward',
+            status: 'notApplicable'
+          })
+        ]
+      })
+
+      const { $ } = await createBrowser(server).get(historyAddress)
+
+      expect(rowsOf($)[0].madeBy).toBe('Example Steward, system')
+    })
 
     test('Should say there is nothing to show when the history is empty', async () => {
       stubHistoryApi({ entries: [] })
@@ -582,6 +633,28 @@ describe('Change history (UI-PAGES.md section 5.17)', () => {
       expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
       expect(normalise($('h1').text())).toBe(problemTitle)
     })
+
+    test.each([
+      [
+        'a person with the status notApplicable',
+        'DATA_STEWARD',
+        'notApplicable'
+      ],
+      ['the service with the status found', 'SYSTEM', 'found']
+    ])(
+      'Should show the problem page when an entry says %s, which cannot both be true, rather than show who made it',
+      async (_what, role, status) => {
+        stubHistoryApi({
+          entries: [changeEntry({ role, status, name: null })]
+        })
+
+        const { response, $ } = await createBrowser(server).get(historyAddress)
+
+        expect(response.statusCode).toBe(statusCodes.badGateway)
+        expect(normalise($('h1').text())).toBe(problemTitle)
+        expect(normalise($('main').text())).not.toContain('Livestock Data')
+      }
+    )
 
     test('Should show the problem page when the history is not one the UI can read', async () => {
       const state = stubHistoryApi()

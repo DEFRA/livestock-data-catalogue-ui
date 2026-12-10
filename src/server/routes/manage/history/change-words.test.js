@@ -271,6 +271,40 @@ describe('#madeBy', () => {
     }
   )
 
+  test.each([
+    [null, 'no name'],
+    ['', 'an empty name']
+  ])(
+    'Should say the service made a change it made itself when the role is SYSTEM and there is %s, with no person and no "Name not available"',
+    (madeByName) => {
+      expect(
+        madeBy(
+          { madeByName, madeByRoleCode: 'SYSTEM' },
+          { madeByDirectoryStatus: 'notApplicable' }
+        )
+      ).toBe('Livestock Data Catalogue (automatic change)')
+    }
+  )
+
+  test('Should still say who it was when a SYSTEM entry comes with a name, so a mislabelled change cannot hide the person, with the role in words', () => {
+    const words = madeBy(
+      { madeByName: 'Example Steward', madeByRoleCode: 'SYSTEM' },
+      { madeByDirectoryStatus: 'notApplicable' }
+    )
+
+    expect(words).toBe('Example Steward, system')
+    expect(words).not.toContain('Livestock Data Catalogue')
+  })
+
+  test('Should not give the service wording to a role that is not SYSTEM, even with the status notApplicable', () => {
+    expect(
+      madeBy(
+        { madeByName: null, madeByRoleCode: 'DATA_STEWARD' },
+        { madeByDirectoryStatus: 'notApplicable' }
+      )
+    ).toBe('Name not available, data steward')
+  })
+
   test('Should treat an empty name as no name', () => {
     expect(
       madeBy(

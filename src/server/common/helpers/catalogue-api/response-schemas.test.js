@@ -3,7 +3,7 @@ import {
   ids,
   includedRecord
 } from '#/test-helpers/data-asset-fixtures.js'
-import { exampleResponse } from '#/test-helpers/openapi.js'
+import { exampleResponse, openApi } from '#/test-helpers/openapi.js'
 import {
   checkAgainst,
   dataAssetChangedDocument,
@@ -379,6 +379,23 @@ describe('#dataAssetDocument bounds on what the data asset page writes into mark
       expect(checkAgainst(dataAssetDocument, document).isValid).toBe(false)
     }
   )
+
+  test('Should accept a data service that has no address, in the data asset', () => {
+    const document = fixtureDocument()
+    delete includedRecord(document, 'dataServices', ids.dataService).attributes
+      .endpointReference
+
+    expect(checkAgainst(dataAssetDocument, document).isValid).toBe(true)
+  })
+
+  test("Should accept the contract's list of data services, which has one with no endpoint address", () => {
+    const body = example('/v1/data-services')
+
+    expect(
+      body.data.map(({ attributes }) => attributes.endpointReference)
+    ).toContain(undefined)
+    expect(checkAgainst(listDocument, body).isValid).toBe(true)
+  })
 
   test('Should accept a person the directory gave no name or email address for', () => {
     const document = fixtureDocument()
@@ -957,6 +974,25 @@ describe('#dataServiceDocument', () => {
     const { body } = exampleResponse('/v1/data-services', 'post', 201)
 
     expect(checkAgainst(dataServiceDocument, body).isValid).toBe(true)
+  })
+
+  test("Should accept the contract's example of a data service added with no endpoint, which has no endpointReference (LDATSPR-68)", () => {
+    const { body } = exampleResponse(
+      '/v1/data-services',
+      'post',
+      201,
+      'addedWithNoEndpoint'
+    )
+
+    expect(body.data.attributes).not.toHaveProperty('endpointReference')
+    expect(checkAgainst(dataServiceDocument, body).isValid).toBe(true)
+  })
+
+  test('Should agree with the contract that only the title of a data service is needed', () => {
+    const { attributes } = openApi.components.schemas.DataService.properties
+
+    expect(attributes.required).toEqual(['titleName'])
+    expect(attributes.properties).toHaveProperty('endpointReference')
   })
 
   test.each([

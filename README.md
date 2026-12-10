@@ -1210,6 +1210,12 @@ one already withdrawn). One added by mistake that is still current is withdrawn 
 from the table. A published data asset gets the UD15 warning: "some of these answers", because the delivery
 group isn't material and the assignments and custodians are.
 
+**A data asset with no data steward** (LDATSPR-68). The service seeds a starting record as a Draft with no governance
+assignments, so only a catalogue administrator can manage it. Nothing in the UI assumes there is a data steward or a data
+owner: the overview, this summary ("None added" with "Add a data owner" and "Add a data steward"), "Check before you
+publish" (which lists "add a data owner" and "add a data steward" for an administrator) and the public page (which
+leaves out a row with no one in it) all work with none, as `no-steward.test.js` checks.
+
 The pages are question pages (ADR 8) with what [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
 added. **Delivery group** (`delivery-group`): radios of every delivery group (UD24, read to the end of its pages), each
 with its organisation as the hint, then "or" and "None" (which sends no delivery group); a manager may use it. **Add a
@@ -1295,14 +1301,19 @@ this data asset.
   shown as text. A blank address removes the old one (`null`). Every address (access, download, broker and a data
   service's endpoint) has the hint "Do not include keys, tokens or passwords in the address", because an address is saved
   and shown to everyone who can see the data asset.
+  **A data service's endpoint address is optional** (LDATSPR-68): the label says "Endpoint address (optional)", a blank
+  answer sends no `endpointReference` at all (the API takes `null` only to change a record), and a given one is checked as
+  before (`https` or `http`, at most 2,048 characters, no credential). No message says it is required. A data service
+  with no address is listed by its title alone, with no hint.
   **An address with a credential in it is refused** (all of the address kinds, `hasCredentialParameter`): a parameter in
   its query, or in its fragment when that is written as parameters, named `token`, `access_token`, `key`, `api_key`,
   `apikey`, `sig`, `signature`, `sas`, `password`, `secret` or `code` (any case, ignoring `-` and `_`) gets "Remove keys,
   tokens and passwords from the address". A name that only contains one (`tokenizer`, `keyword`) and a word in the path are
   accepted. The related resource's web address has the same check.
 - **Data service** (`data-service`): radios of every data service (100 to a page, following `links.next`, UD24) with its
-  endpoint address as the hint, then "or", "None" (removes it) and "Add a new data service", which saves nothing and
-  leads to `add-data-service`. That page adds the data service with `POST /v1/data-services` (it has no revision: it is in
+  endpoint address as the hint (none when it has no address), then "or", "None" (removes it) and "Add a new data
+  service", which saves nothing and leads to `add-data-service`. That page adds the data service with
+  `POST /v1/data-services` (it has no revision: it is in
   a list of its own) and then links the distribution to it with `PATCH` and the revision the page was opened at
   (`addDataServiceAndLink` in `data-service-link.js`). The data service ID is what the log names
   (`data-service-added`, type `dataServices`). **The first call can't be undone.** If someone else changed the data asset
@@ -1515,6 +1526,11 @@ someone who doesn't manage the data asset.
   its name, so a new one reads and never breaks the page ([ADR 0013](docs/adr/0013-the-change-history-shows-what-the-api-sends.md)).
 - **Made by** is "[name], [role]", such as "Example Steward, data steward". When Microsoft Entra ID could not give the name
   the page says "Name not available" (`unavailable`) or "No longer in Microsoft Entra ID" (`notFound`), with the role.
+  A change the service made itself, such as adding a starting record, has the role `SYSTEM`, no name and the directory
+  status `notApplicable`, and says "Livestock Data Catalogue (automatic change)": no person, and never "Name not
+  available". If such an entry comes with a name, the name is shown ("Example Steward, system"). `notApplicable` goes with
+  `SYSTEM` and only with it: an entry with one and not the other fails the response check and the page is the problem page
+  (ADR 0013, amended 10 December 2026).
 - **No `If-None-Match`.** The plan says to send it when the page refreshes, but the UI keeps no copy of a history between
   requests, so it has nothing to compare with, and a copy of names would be one more place that holds them (ADR 0013).
 - **Measured at 320 px** (`src/server/routes/manage/history/reflow-pages.test.js`, with names, values and addresses of 70

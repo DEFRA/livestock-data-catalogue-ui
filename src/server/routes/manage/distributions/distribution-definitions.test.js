@@ -128,7 +128,7 @@ describe('The distribution question definitions', () => {
     }
   })
 
-  test('Should be required exactly where it has a REQUIRED message, for the name, the title and the endpoint address', () => {
+  test('Should be required exactly where it has a REQUIRED message, for the name and the title, and not the endpoint address, which is optional', () => {
     const required = fields
       .filter(({ field }) => field.isRequired)
       .map(({ question, field }) => `${question.path}:${field.member}`)
@@ -138,10 +138,12 @@ describe('The distribution question definitions', () => {
         'distributions/add:name',
         'distributions/{distributionId}/name:name',
         'distributions/{distributionId}/add-data-service:titleName',
-        'distributions/{distributionId}/add-data-service:endpointReference',
         'distributions/{distributionId}/type:distributionType',
         'distributions/{distributionId}/licence:licence'
       ])
+    )
+    expect(required).not.toContain(
+      'distributions/{distributionId}/add-data-service:endpointReference'
     )
     for (const { field } of fields) {
       expect(field.isRequired).toBe(

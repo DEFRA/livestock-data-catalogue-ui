@@ -1,3 +1,4 @@
+import { systemRoleCode } from '#/server/common/helpers/catalogue-api/change-history-schema.js'
 import {
   capitalised,
   formatCalendarDate,
@@ -26,6 +27,7 @@ const wordBoundary = /([a-z0-9])([A-Z])/g
 const changed = 'CHANGED'
 const publicationState = 'publicationState'
 const commaSpace = ', '
+const madeByService = 'Livestock Data Catalogue (automatic change)'
 
 // Members the plan has other words for than the member's own
 const memberLabels = new Map([
@@ -180,7 +182,11 @@ export function changeLines({ changeTypeCode, attributeChanges, itemChanges }) {
 /**
  * Who made the change: "[name], [role]", such as "Sam Specimen, data steward".
  * When Microsoft Entra ID could not give the name, the words say why, and the role
- * is still given.
+ * is still given. A change the service made itself (the role `SYSTEM`, such as
+ * adding a starting record) with no name has no person, so it says so:
+ * "Livestock Data Catalogue (automatic change)". An entry with that role that
+ * does have a name still names the person, with the role in words ("Sam
+ * Specimen, system"), so a mislabelled change can't hide who made it.
  * @param {{ madeByName: string|null, madeByRoleCode: string }} attributes
  * @param {{ madeByDirectoryStatus: string }} meta
  * @returns {string}
@@ -189,6 +195,10 @@ export function madeBy(
   { madeByName, madeByRoleCode },
   { madeByDirectoryStatus }
 ) {
+  if (madeByRoleCode === systemRoleCode && !madeByName) {
+    return madeByService
+  }
+
   const name =
     madeByName ||
     (madeByDirectoryStatus === 'notFound'
