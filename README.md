@@ -1295,13 +1295,17 @@ this data asset.
   shown as text. A blank address removes the old one (`null`). Every address (access, download, broker and a data
   service's endpoint) has the hint "Do not include keys, tokens or passwords in the address", because an address is saved
   and shown to everyone who can see the data asset.
+  **A data service's endpoint address is optional** (LDATSPR-68): the label says "Endpoint address (optional)", a blank
+  answer sends no `endpointReference` at all (the API takes `null` only to change a record), and a given one is checked as
+  before (`https` or `http`, at most 2,048 characters, no credential). No message says it is required. A data service
+  with no address is listed by its title alone, with no hint.
   **An address with a credential in it is refused** (all of the address kinds, `hasCredentialParameter`): a parameter in
   its query, or in its fragment when that is written as parameters, named `token`, `access_token`, `key`, `api_key`,
   `apikey`, `sig`, `signature`, `sas`, `password`, `secret` or `code` (any case, ignoring `-` and `_`) gets "Remove keys,
   tokens and passwords from the address". A name that only contains one (`tokenizer`, `keyword`) and a word in the path are
   accepted. The related resource's web address has the same check.
 - **Data service** (`data-service`): radios of every data service (100 to a page, following `links.next`, UD24) with its
-  endpoint address as the hint, then "or", "None" (removes it) and "Add a new data service", which saves nothing and
+  endpoint address as the hint (none when it has no address), then "or", "None" (removes it) and "Add a new data service", which saves nothing and
   leads to `add-data-service`. That page adds the data service with `POST /v1/data-services` (it has no revision: it is in
   a list of its own) and then links the distribution to it with `PATCH` and the revision the page was opened at
   (`addDataServiceAndLink` in `data-service-link.js`). The data service ID is what the log names

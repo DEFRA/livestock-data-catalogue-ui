@@ -380,6 +380,19 @@ describe('#dataAssetDocument bounds on what the data asset page writes into mark
     }
   )
 
+  test('Should accept a data service that has no address, in the data asset and when it is added', () => {
+    const document = fixtureDocument()
+    delete includedRecord(document, 'dataServices', ids.dataService).attributes
+      .endpointReference
+
+    expect(checkAgainst(dataAssetDocument, document).isValid).toBe(true)
+
+    const { body } = exampleResponse('/v1/data-services', 'post', 201)
+    delete body.data.attributes.endpointReference
+
+    expect(checkAgainst(dataServiceDocument, body).isValid).toBe(true)
+  })
+
   test('Should accept a person the directory gave no name or email address for', () => {
     const document = fixtureDocument()
     const owner = includedRecord(document, 'people', ids.owner)

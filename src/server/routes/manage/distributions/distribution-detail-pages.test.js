@@ -355,6 +355,31 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
       expect($('.govuk-hint').first().hasClass('app-break-anywhere')).toBe(true)
     })
 
+    test('Should offer a data service that has no endpoint address by its title alone, with no hint', async () => {
+      stubDistributionApi({
+        services: [
+          dataService({ id: ids.service, title: 'Example Quiet Service' }),
+          ...defaultServices().slice(1)
+        ]
+      })
+
+      const { $, response } = await createBrowser(server).get(address)
+
+      expect(
+        $('.govuk-radios > *')
+          .toArray()
+          .map((item) => normalise($(item).text()))
+      ).toEqual([
+        'Example Events Service amqps://events.example.gov.uk',
+        'Example Quiet Service',
+        'or',
+        'None',
+        'Add a new data service'
+      ])
+      expect($('.govuk-radios__hint')).toHaveLength(1)
+      await expectNoAccessibilityViolations(response.payload)
+    })
+
     test('Should choose nothing when the distribution has no data service', async () => {
       stubDistributionApi()
 
@@ -515,7 +540,7 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
 
       const { $ } = await createBrowser(server).get(address)
 
-      expect(labelsOf($)).toEqual(['Title', 'Endpoint address'])
+      expect(labelsOf($)).toEqual(['Title', 'Endpoint address (optional)'])
       expect(normalise($('#titleName-hint').text())).toBe(
         'For example, Livestock Movements API'
       )
@@ -561,6 +586,42 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
       })
     })
 
+    test('Should add a data service with no endpoint address, sending no endpointReference at all, then link the distribution to it', async () => {
+      const state = stubDistributionApi()
+
+      const { response } = await submitForm(server, address, {
+        titleName: typed.titleName,
+        endpointReference: ''
+      })
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(response.headers.location).toBe(distributionsAddress)
+      const [post, patch] = changes(state)
+      expect(post.document).toEqual({
+        data: {
+          type: 'dataServices',
+          attributes: { titleName: typed.titleName }
+        }
+      })
+      expect(patch.path).toBe(
+        `/v1/data-assets/DA11115/distributions/${ids.api}`
+      )
+    })
+
+    test('Should treat an endpoint address of only spaces as no address', async () => {
+      const state = stubDistributionApi()
+
+      const { response } = await submitForm(server, address, {
+        titleName: typed.titleName,
+        endpointReference: '   '
+      })
+
+      expect(response.statusCode).toBe(statusCodes.seeOther)
+      expect(changes(state)[0].document.data.attributes).toEqual({
+        titleName: typed.titleName
+      })
+    })
+
     test('Should accept an http endpoint address, as the API does', async () => {
       stubDistributionApi()
 
@@ -579,12 +640,6 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
         { titleName: 't'.repeat(201) },
         'Title must be 200 characters or fewer',
         '#titleName'
-      ],
-      [
-        'no endpoint address',
-        { endpointReference: '' },
-        'Enter the endpoint address',
-        '#endpointReference'
       ],
       [
         'an endpoint address that is not an address',

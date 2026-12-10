@@ -7,6 +7,7 @@ import { createBrowser } from '#/test-helpers/browser.js'
 import { backendRequests } from '#/test-helpers/catalogue-api.js'
 import { apiError } from '#/test-helpers/catalogue-stubs.js'
 import { checksPath } from '#/test-helpers/manage-data-asset.js'
+import { includedRecord } from '#/test-helpers/data-asset-fixtures.js'
 import {
   bareDistribution,
   base,
@@ -206,6 +207,20 @@ describe('Distributions: the summary (UI-PAGES.md section 5.7)', () => {
       ]) {
         expect(rowOf($, card, key).value, key).toBe('Not provided')
       }
+    })
+
+    test('Should show a data service that has no address by its title, with no empty link, and pass the accessibility checks', async () => {
+      const document = distributionsDocument()
+      delete includedRecord(document, 'dataServices', ids.service).attributes
+        .endpointReference
+      const { response, $ } = await open({ document })
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      const row = rowOf($, cardOf($, 'Example Movements API'), 'Data service')
+      expect(row.value).toBe('Example Movements Service')
+      expect(row.links).toEqual([])
+      expect($('a[href=""]')).toHaveLength(0)
+      await expectNoAccessibilityViolations(response.payload)
     })
 
     test('Should show a name that is made of markup as text, and never as markup', async () => {
