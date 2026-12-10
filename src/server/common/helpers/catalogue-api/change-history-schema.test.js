@@ -42,6 +42,34 @@ describe('#dataAssetChangeListDocument', () => {
     expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(true)
   })
 
+  test('Should accept an entry with the role SYSTEM that comes with a name, so the page can say who it was', () => {
+    const body = example()
+    body.data[0].attributes.madeByRoleCode = 'SYSTEM'
+    body.data[0].attributes.madeByName = 'Example Steward'
+    body.data[0].meta.madeByDirectoryStatus = 'notApplicable'
+
+    expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(true)
+  })
+
+  test.each([
+    ['DATA_STEWARD', 'notApplicable'],
+    ['CATALOGUE_ADMINISTRATOR', 'notApplicable'],
+    ['SYSTEM', 'found'],
+    ['SYSTEM', 'unavailable'],
+    ['SYSTEM', 'notFound']
+  ])(
+    'Should refuse an entry with the role %s and the directory status %s, because notApplicable goes with SYSTEM and only SYSTEM',
+    (role, status) => {
+      const body = example()
+      body.data[0].attributes.madeByRoleCode = role
+      body.data[0].meta.madeByDirectoryStatus = status
+
+      expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(
+        false
+      )
+    }
+  )
+
   test('Should accept a name of 256 characters, the longest Microsoft Entra ID gives, and refuse one of 257', () => {
     const body = example()
     body.data[0].attributes.madeByName = 'x'.repeat(256)

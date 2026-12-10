@@ -28,9 +28,7 @@ status), the kind of change, each changed member with its old and new values and
 - **The time is in London, in GOV.UK style** (`format-date-time.js`): "25 November 2026, 10:38am", "5pm", "midday" and
   "midnight", whatever the container's time zone is.
 - **"Made by" is "[name], [role]"** ("Example Steward, data steward"). When the directory could not give a name, the words
-  say why ("Name not available", "No longer in Microsoft Entra ID") and the role is still given. A change the service
-  made itself (the role `SYSTEM`, directory status `notApplicable`, no name) says "Livestock Data Catalogue (added
-  automatically)", because there is no person to name.
+  say why ("Name not available", "No longer in Microsoft Entra ID") and the role is still given.
 - **Access is checked before the history is read.** The data asset is read first, and `canManage` is checked, so the
   history, which holds people's names, is never asked for on behalf of someone who doesn't manage the data asset. It is
   "Page not found" for anyone else, and for a data asset the API refuses or doesn't know. A catalogue user is refused before
@@ -58,3 +56,18 @@ Bad:
 - The sentences are made from names the API gives, so an odd name reads oddly ("Keyword Cattle added"). The wording is for
   the designer (UQ8).
 - Without `If-None-Match`, every visit to the page makes the API read people's names from Microsoft Entra ID again.
+
+## Amended 10 December 2026 (LDATSPR-68)
+
+The backend now records some changes itself, such as adding a starting record, so a history entry can be made by the
+service and not a person. The decision above is unchanged for every entry made by a person. What is added:
+
+- **An entry made by the service has the role `SYSTEM`, no name and the directory status `notApplicable`.** With no name,
+  "Made by" says "Livestock Data Catalogue (automatic change)" (not "Name not available", which would suggest a person
+  that could not be found). The words are "automatic change", not "added automatically", because the service may make
+  changes that are not additions.
+- **A name always wins.** An entry with the role `SYSTEM` that comes with a name shows "[name], system", so a mislabelled
+  change can't hide who made it.
+- **`notApplicable` goes with `SYSTEM`, and only with it.** The response check refuses an entry that has one without the
+  other, so the page shows the problem page rather than say a person's change was the service's, or the service's was a
+  person's.

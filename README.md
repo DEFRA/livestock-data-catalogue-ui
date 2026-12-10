@@ -1525,8 +1525,10 @@ someone who doesn't manage the data asset.
 - **Made by** is "[name], [role]", such as "Example Steward, data steward". When Microsoft Entra ID could not give the name
   the page says "Name not available" (`unavailable`) or "No longer in Microsoft Entra ID" (`notFound`), with the role.
   A change the service made itself, such as adding a starting record, has the role `SYSTEM`, no name and the directory
-  status `notApplicable`, and says "Livestock Data Catalogue (added automatically)": no person, and never "Name not
-  available".
+  status `notApplicable`, and says "Livestock Data Catalogue (automatic change)": no person, and never "Name not
+  available". If such an entry comes with a name, the name is shown ("Example Steward, system"). `notApplicable` goes with
+  `SYSTEM` and only with it: an entry with one and not the other fails the response check and the page is the problem page
+  (ADR 0013, amended 10 December 2026).
 - **No `If-None-Match`.** The plan says to send it when the page refreshes, but the UI keeps no copy of a history between
   requests, so it has nothing to compare with, and a copy of names would be one more place that holds them (ADR 0013).
 - **Measured at 320 px** (`src/server/routes/manage/history/reflow-pages.test.js`, with names, values and addresses of 70

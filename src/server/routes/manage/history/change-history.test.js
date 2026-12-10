@@ -313,11 +313,27 @@ describe('Change history (UI-PAGES.md section 5.17)', () => {
 
       expect(response.statusCode).toBe(statusCodes.ok)
       expect(rowsOf($).map(({ madeBy }) => madeBy)).toEqual([
-        'Livestock Data Catalogue (added automatically)',
+        'Livestock Data Catalogue (automatic change)',
         'Example Steward, data steward'
       ])
       expect(normalise($('main').text())).not.toContain('Name not available')
       await expectNoAccessibilityViolations(response.payload)
+    })
+
+    test('Should name the person when an entry with the role SYSTEM comes with a name, so it never hides who made the change', async () => {
+      stubHistoryApi({
+        entries: [
+          changeEntry({
+            role: 'SYSTEM',
+            name: 'Example Steward',
+            status: 'notApplicable'
+          })
+        ]
+      })
+
+      const { $ } = await createBrowser(server).get(historyAddress)
+
+      expect(rowsOf($)[0].madeBy).toBe('Example Steward, system')
     })
 
     test('Should say there is nothing to show when the history is empty', async () => {
@@ -607,6 +623,28 @@ describe('Change history (UI-PAGES.md section 5.17)', () => {
       expect(response.statusCode).toBe(statusCodes.serviceUnavailable)
       expect(normalise($('h1').text())).toBe(problemTitle)
     })
+
+    test.each([
+      [
+        'a person with the status notApplicable',
+        'DATA_STEWARD',
+        'notApplicable'
+      ],
+      ['the service with the status found', 'SYSTEM', 'found']
+    ])(
+      'Should show the problem page when an entry says %s, which cannot both be true, rather than show who made it',
+      async (_what, role, status) => {
+        stubHistoryApi({
+          entries: [changeEntry({ role, status, name: null })]
+        })
+
+        const { response, $ } = await createBrowser(server).get(historyAddress)
+
+        expect(response.statusCode).toBe(statusCodes.badGateway)
+        expect(normalise($('h1').text())).toBe(problemTitle)
+        expect(normalise($('main').text())).not.toContain('Livestock Data')
+      }
+    )
 
     test('Should show the problem page when the history is not one the UI can read', async () => {
       const state = stubHistoryApi()

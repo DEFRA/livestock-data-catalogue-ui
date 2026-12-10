@@ -21,6 +21,10 @@ import {
  */
 
 const memberPattern = /^[A-Za-z][A-Za-z0-9]*$/
+// The role of a change the service made itself, which has no person to look up
+// in the directory (`madeByDirectoryStatus` is then `notApplicable`)
+export const systemRoleCode = 'SYSTEM'
+const notApplicable = 'notApplicable'
 const maxDateTimeLength = 40
 // A person's name and the role, or an organisation's, as the API writes an item
 const maxItemNameLength = maxAddressLength
@@ -87,15 +91,27 @@ const change = Joi.object({
     .required(),
   meta: Joi.object({
     systemCreatedDateTime: Joi.string().max(maxDateTimeLength).required(),
-    // `notApplicable` is an entry the service made itself (role SYSTEM), which
-    // has no person to look up
     madeByDirectoryStatus: Joi.string()
-      .valid('found', 'notFound', 'unavailable', 'notApplicable')
+      .valid('found', 'notFound', 'unavailable', notApplicable)
       .required()
   })
     .unknown(true)
     .required()
-}).unknown(true)
+})
+  .unknown(true)
+  // `notApplicable` (no person to look up) goes with the role SYSTEM and only
+  // with it. An entry that says otherwise is refused, so the page never shows
+  // a person's change as the service's, or the service's as a person's
+  .custom((entry, helpers) =>
+    (entry.attributes.madeByRoleCode === systemRoleCode) ===
+    (entry.meta.madeByDirectoryStatus === notApplicable)
+      ? entry
+      : helpers.error('change.attribution')
+  )
+  .messages({
+    'change.attribution':
+      'The directory status notApplicable goes with the role SYSTEM, and only with it'
+  })
 
 /**
  * A page of a data asset's change history, newest first, with the total and the
