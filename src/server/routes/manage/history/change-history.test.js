@@ -18,6 +18,7 @@ import {
   completeDocument,
   dataAssetPath
 } from '#/test-helpers/manage-data-asset.js'
+import { asFetchResponse, exampleResponse } from '#/test-helpers/openapi.js'
 
 /**
  * The change history (UI-PAGES.md section 5.17, journeys 2 and 3 criteria 22 and
@@ -295,26 +296,35 @@ describe('Change history (UI-PAGES.md section 5.17)', () => {
       }
     )
 
-    test('Should say the service made a change it made itself, such as adding a starting record, with no name and no role of a person', async () => {
+    test("Should show the contract's example of an entry the service made itself, such as adding a starting record, as made by the service, with no name and no role of a person", async () => {
       stubHistoryApi({
-        entries: [
-          changeEntry({
-            number: 2,
-            code: 'CREATED',
-            role: 'SYSTEM',
-            name: null,
-            status: 'notApplicable'
-          }),
-          changeEntry({ number: 1 })
-        ]
+        overrides: {
+          [`GET ${changesPath}`]: () =>
+            asFetchResponse(
+              exampleResponse(
+                '/v1/data-assets/{dataAssetIdentifier}/changes',
+                'get',
+                200,
+                'madeByTheService'
+              )
+            )
+        }
       })
 
       const { response, $ } = await createBrowser(server).get(historyAddress)
 
       expect(response.statusCode).toBe(statusCodes.ok)
-      expect(rowsOf($).map(({ madeBy }) => madeBy)).toEqual([
-        'Livestock Data Catalogue (automatic change)',
-        'Example Steward, data steward'
+      expect(rowsOf($)).toEqual([
+        {
+          when: '10 December 2026, 9am',
+          lines: [
+            'Created',
+            'Title set to Example Starting Data Asset',
+            'Description set to An example data asset the service added itself',
+            'Owning organisation set to Example Agency'
+          ],
+          madeBy: 'Livestock Data Catalogue (automatic change)'
+        }
       ])
       expect(normalise($('main').text())).not.toContain('Name not available')
       await expectNoAccessibilityViolations(response.payload)

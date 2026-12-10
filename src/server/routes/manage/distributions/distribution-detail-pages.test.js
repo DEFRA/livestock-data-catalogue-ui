@@ -6,7 +6,11 @@ import { expectNoAccessibilityViolations } from '#/test-helpers/axe.js'
 import { createBrowser } from '#/test-helpers/browser.js'
 import { backendRequests } from '#/test-helpers/catalogue-api.js'
 import { apiError, queryOf } from '#/test-helpers/catalogue-stubs.js'
-import { openApi } from '#/test-helpers/openapi.js'
+import {
+  asFetchResponse,
+  exampleResponse,
+  openApi
+} from '#/test-helpers/openapi.js'
 import {
   dataService,
   defaultServices,
@@ -356,12 +360,12 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
       expect($('.govuk-hint').first().hasClass('app-break-anywhere')).toBe(true)
     })
 
-    test('Should offer a data service that has no endpoint address by its title alone, with no hint', async () => {
+    test("Should offer the contract's data services, one of which has no endpoint address, by its title alone with no hint", async () => {
       stubDistributionApi({
-        services: [
-          dataService({ id: ids.service, title: 'Example Quiet Service' }),
-          ...defaultServices().slice(1)
-        ]
+        overrides: {
+          'GET /v1/data-services': () =>
+            asFetchResponse(exampleResponse('/v1/data-services', 'get', 200))
+        }
       })
 
       const { $, response } = await createBrowser(server).get(address)
@@ -371,8 +375,8 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
           .toArray()
           .map((item) => normalise($(item).text()))
       ).toEqual([
-        'Example Events Service amqps://events.example.gov.uk',
-        'Example Quiet Service',
+        'Example Movements Service https://api.example.gov.uk/movements-service',
+        'Example Reporting Service',
         'or',
         'None',
         'Add a new data service'

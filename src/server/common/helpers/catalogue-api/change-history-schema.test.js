@@ -90,13 +90,21 @@ describe('#dataAssetChangeListDocument', () => {
     expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(true)
   })
 
-  test('Should accept an entry the service made itself: the role SYSTEM, no name and a directory status of notApplicable', () => {
-    const body = example()
-    body.data[0].attributes.madeByRoleCode = 'SYSTEM'
-    body.data[0].attributes.madeByName = null
-    body.data[0].meta.madeByDirectoryStatus = 'notApplicable'
+  test("Should accept the contract's example of an entry the service made itself: the role SYSTEM, no name and a directory status of notApplicable", () => {
+    const { body } = exampleResponse(path, 'get', 200, 'madeByTheService')
+    const [entry] = body.data
 
+    expect(entry.attributes.madeByRoleCode).toBe('SYSTEM')
+    expect(entry.attributes.madeByName).toBeNull()
+    expect(entry.meta.madeByDirectoryStatus).toBe('notApplicable')
     expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(true)
+  })
+
+  test("Should refuse the contract's example of an entry the service made itself when it says a directory found a person", () => {
+    const { body } = exampleResponse(path, 'get', 200, 'madeByTheService')
+    body.data[0].meta.madeByDirectoryStatus = 'found'
+
+    expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(false)
   })
 
   test('Should accept an entry with the role SYSTEM that comes with a name, so the page can say who it was', () => {

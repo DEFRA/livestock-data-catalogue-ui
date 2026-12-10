@@ -380,17 +380,21 @@ describe('#dataAssetDocument bounds on what the data asset page writes into mark
     }
   )
 
-  test('Should accept a data service that has no address, in the data asset and when it is added', () => {
+  test('Should accept a data service that has no address, in the data asset', () => {
     const document = fixtureDocument()
     delete includedRecord(document, 'dataServices', ids.dataService).attributes
       .endpointReference
 
     expect(checkAgainst(dataAssetDocument, document).isValid).toBe(true)
+  })
 
-    const { body } = exampleResponse('/v1/data-services', 'post', 201)
-    delete body.data.attributes.endpointReference
+  test("Should accept the contract's list of data services, which has one with no endpoint address", () => {
+    const body = example('/v1/data-services')
 
-    expect(checkAgainst(dataServiceDocument, body).isValid).toBe(true)
+    expect(
+      body.data.map(({ attributes }) => attributes.endpointReference)
+    ).toContain(undefined)
+    expect(checkAgainst(listDocument, body).isValid).toBe(true)
   })
 
   test('Should accept a person the directory gave no name or email address for', () => {
