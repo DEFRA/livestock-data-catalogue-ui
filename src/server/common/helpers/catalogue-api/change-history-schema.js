@@ -87,8 +87,10 @@ const change = Joi.object({
     .required(),
   meta: Joi.object({
     systemCreatedDateTime: Joi.string().max(maxDateTimeLength).required(),
+    // `notApplicable` is an entry the service made itself (role SYSTEM), which
+    // has no person to look up
     madeByDirectoryStatus: Joi.string()
-      .valid('found', 'notFound', 'unavailable')
+      .valid('found', 'notFound', 'unavailable', 'notApplicable')
       .required()
   })
     .unknown(true)

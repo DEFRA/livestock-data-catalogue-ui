@@ -26,6 +26,9 @@ const wordBoundary = /([a-z0-9])([A-Z])/g
 const changed = 'CHANGED'
 const publicationState = 'publicationState'
 const commaSpace = ', '
+// The role of a change the service made itself, with no person
+const systemRole = 'SYSTEM'
+const madeByService = 'Livestock Data Catalogue (added automatically)'
 
 // Members the plan has other words for than the member's own
 const memberLabels = new Map([
@@ -180,7 +183,9 @@ export function changeLines({ changeTypeCode, attributeChanges, itemChanges }) {
 /**
  * Who made the change: "[name], [role]", such as "Sam Specimen, data steward".
  * When Microsoft Entra ID could not give the name, the words say why, and the role
- * is still given.
+ * is still given. A change the service made itself (the role `SYSTEM`, such as
+ * adding a starting record) has no person, so it says so: "Livestock Data
+ * Catalogue (added automatically)".
  * @param {{ madeByName: string|null, madeByRoleCode: string }} attributes
  * @param {{ madeByDirectoryStatus: string }} meta
  * @returns {string}
@@ -189,6 +194,10 @@ export function madeBy(
   { madeByName, madeByRoleCode },
   { madeByDirectoryStatus }
 ) {
+  if (madeByRoleCode === systemRole) {
+    return madeByService
+  }
+
   const name =
     madeByName ||
     (madeByDirectoryStatus === 'notFound'

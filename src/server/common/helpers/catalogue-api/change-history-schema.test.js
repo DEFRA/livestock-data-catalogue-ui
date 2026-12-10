@@ -33,6 +33,15 @@ describe('#dataAssetChangeListDocument', () => {
     expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(true)
   })
 
+  test('Should accept an entry the service made itself: the role SYSTEM, no name and a directory status of notApplicable', () => {
+    const body = example()
+    body.data[0].attributes.madeByRoleCode = 'SYSTEM'
+    body.data[0].attributes.madeByName = null
+    body.data[0].meta.madeByDirectoryStatus = 'notApplicable'
+
+    expect(checkAgainst(dataAssetChangeListDocument, body).isValid).toBe(true)
+  })
+
   test('Should accept a name of 256 characters, the longest Microsoft Entra ID gives, and refuse one of 257', () => {
     const body = example()
     body.data[0].attributes.madeByName = 'x'.repeat(256)

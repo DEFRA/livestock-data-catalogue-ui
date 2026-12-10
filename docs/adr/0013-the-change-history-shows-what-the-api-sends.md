@@ -28,7 +28,9 @@ status), the kind of change, each changed member with its old and new values and
 - **The time is in London, in GOV.UK style** (`format-date-time.js`): "25 November 2026, 10:38am", "5pm", "midday" and
   "midnight", whatever the container's time zone is.
 - **"Made by" is "[name], [role]"** ("Example Steward, data steward"). When the directory could not give a name, the words
-  say why ("Name not available", "No longer in Microsoft Entra ID") and the role is still given.
+  say why ("Name not available", "No longer in Microsoft Entra ID") and the role is still given. A change the service
+  made itself (the role `SYSTEM`, directory status `notApplicable`, no name) says "Livestock Data Catalogue (added
+  automatically)", because there is no person to name.
 - **Access is checked before the history is read.** The data asset is read first, and `canManage` is checked, so the
   history, which holds people's names, is never asked for on behalf of someone who doesn't manage the data asset. It is
   "Page not found" for anyone else, and for a data asset the API refuses or doesn't know. A catalogue user is refused before

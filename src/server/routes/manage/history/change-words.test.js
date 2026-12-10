@@ -271,6 +271,24 @@ describe('#madeBy', () => {
     }
   )
 
+  test.each([
+    ['notApplicable', null],
+    ['notApplicable', ''],
+    ['found', null],
+    ['unavailable', null],
+    ['notFound', null]
+  ])(
+    'Should say the service made a change it made itself (directory %s, name %j), with no person and no "Name not available"',
+    (madeByDirectoryStatus, madeByName) => {
+      expect(
+        madeBy(
+          { madeByName, madeByRoleCode: 'SYSTEM' },
+          { madeByDirectoryStatus }
+        )
+      ).toBe('Livestock Data Catalogue (added automatically)')
+    }
+  )
+
   test('Should treat an empty name as no name', () => {
     expect(
       madeBy(

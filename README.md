@@ -1519,6 +1519,9 @@ someone who doesn't manage the data asset.
   its name, so a new one reads and never breaks the page ([ADR 0013](docs/adr/0013-the-change-history-shows-what-the-api-sends.md)).
 - **Made by** is "[name], [role]", such as "Example Steward, data steward". When Microsoft Entra ID could not give the name
   the page says "Name not available" (`unavailable`) or "No longer in Microsoft Entra ID" (`notFound`), with the role.
+  A change the service made itself, such as adding a starting record, has the role `SYSTEM`, no name and the directory
+  status `notApplicable`, and says "Livestock Data Catalogue (added automatically)": no person, and never "Name not
+  available".
 - **No `If-None-Match`.** The plan says to send it when the page refreshes, but the UI keeps no copy of a history between
   requests, so it has nothing to compare with, and a copy of names would be one more place that holds them (ADR 0013).
 - **Measured at 320 px** (`src/server/routes/manage/history/reflow-pages.test.js`, with names, values and addresses of 70

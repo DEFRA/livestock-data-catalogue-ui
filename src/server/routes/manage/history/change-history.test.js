@@ -295,6 +295,31 @@ describe('Change history (UI-PAGES.md section 5.17)', () => {
       }
     )
 
+    test('Should say the service made a change it made itself, such as adding a starting record, with no name and no role of a person', async () => {
+      stubHistoryApi({
+        entries: [
+          changeEntry({
+            number: 2,
+            code: 'CREATED',
+            role: 'SYSTEM',
+            name: null,
+            status: 'notApplicable'
+          }),
+          changeEntry({ number: 1 })
+        ]
+      })
+
+      const { response, $ } = await createBrowser(server).get(historyAddress)
+
+      expect(response.statusCode).toBe(statusCodes.ok)
+      expect(rowsOf($).map(({ madeBy }) => madeBy)).toEqual([
+        'Livestock Data Catalogue (added automatically)',
+        'Example Steward, data steward'
+      ])
+      expect(normalise($('main').text())).not.toContain('Name not available')
+      await expectNoAccessibilityViolations(response.payload)
+    })
+
     test('Should say there is nothing to show when the history is empty', async () => {
       stubHistoryApi({ entries: [] })
 
