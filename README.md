@@ -1215,6 +1215,7 @@ assignments, so only a catalogue administrator can manage it. Nothing in the UI 
 owner: the overview, this summary ("None added" with "Add a data owner" and "Add a data steward"), "Check before you
 publish" (which lists "add a data owner" and "add a data steward" for an administrator) and the public page (which
 leaves out a row with no one in it) all work with none, as `no-steward.test.js` checks.
+
 The pages are question pages (ADR 8) with what [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
 added. **Delivery group** (`delivery-group`): radios of every delivery group (UD24, read to the end of its pages), each
 with its organisation as the hint, then "or" and "None" (which sends no delivery group); a manager may use it. **Add a
@@ -1310,8 +1311,9 @@ this data asset.
   tokens and passwords from the address". A name that only contains one (`tokenizer`, `keyword`) and a word in the path are
   accepted. The related resource's web address has the same check.
 - **Data service** (`data-service`): radios of every data service (100 to a page, following `links.next`, UD24) with its
-  endpoint address as the hint (none when it has no address), then "or", "None" (removes it) and "Add a new data service", which saves nothing and
-  leads to `add-data-service`. That page adds the data service with `POST /v1/data-services` (it has no revision: it is in
+  endpoint address as the hint (none when it has no address), then "or", "None" (removes it) and "Add a new data
+  service", which saves nothing and leads to `add-data-service`. That page adds the data service with
+  `POST /v1/data-services` (it has no revision: it is in
   a list of its own) and then links the distribution to it with `PATCH` and the revision the page was opened at
   (`addDataServiceAndLink` in `data-service-link.js`). The data service ID is what the log names
   (`data-service-added`, type `dataServices`). **The first call can't be undone.** If someone else changed the data asset
