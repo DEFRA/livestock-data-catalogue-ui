@@ -3,7 +3,7 @@ import {
   ids,
   includedRecord
 } from '#/test-helpers/data-asset-fixtures.js'
-import { exampleResponse } from '#/test-helpers/openapi.js'
+import { exampleResponse, openApi } from '#/test-helpers/openapi.js'
 import {
   checkAgainst,
   dataAssetChangedDocument,
@@ -970,6 +970,25 @@ describe('#dataServiceDocument', () => {
     const { body } = exampleResponse('/v1/data-services', 'post', 201)
 
     expect(checkAgainst(dataServiceDocument, body).isValid).toBe(true)
+  })
+
+  test("Should accept the contract's example of a data service added with no endpoint, which has no endpointReference (LDATSPR-68)", () => {
+    const { body } = exampleResponse(
+      '/v1/data-services',
+      'post',
+      201,
+      'addedWithNoEndpoint'
+    )
+
+    expect(body.data.attributes).not.toHaveProperty('endpointReference')
+    expect(checkAgainst(dataServiceDocument, body).isValid).toBe(true)
+  })
+
+  test('Should agree with the contract that only the title of a data service is needed', () => {
+    const { attributes } = openApi.components.schemas.DataService.properties
+
+    expect(attributes.required).toEqual(['titleName'])
+    expect(attributes.properties).toHaveProperty('endpointReference')
   })
 
   test.each([

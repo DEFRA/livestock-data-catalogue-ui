@@ -1,8 +1,65 @@
-import { exampleResponse } from '#/test-helpers/openapi.js'
+import { exampleResponse, openApi } from '#/test-helpers/openapi.js'
 import { dataAssetChangeListDocument } from './change-history-schema.js'
 import { checkAgainst } from './response-schemas.js'
 
 const path = '/v1/data-assets/{dataAssetIdentifier}/changes'
+
+describe('The change history, as the pinned contract has it (LDATSPR-68)', () => {
+  const changeSchema = openApi.components.schemas.DataAssetChange
+  const example = () => exampleResponse(path, 'get', 200).body
+
+  test('Should accept every directory status the contract gives for who made a change, each with the role the contract says it goes with', () => {
+    const statuses = openApi.components.schemas.MadeByDirectoryStatus.enum
+
+    expect(statuses).toEqual([
+      'found',
+      'notFound',
+      'unavailable',
+      'notApplicable'
+    ])
+    for (const status of statuses) {
+      const body = example()
+      const isService = status === 'notApplicable'
+      body.data[0].attributes.madeByRoleCode = isService
+        ? 'SYSTEM'
+        : 'DATA_STEWARD'
+      body.data[0].attributes.madeByName = isService ? null : 'Example Steward'
+      body.data[0].meta.madeByDirectoryStatus = status
+
+      expect(
+        checkAgainst(dataAssetChangeListDocument, body).isValid,
+        status
+      ).toBe(true)
+    }
+  })
+
+  test('Should accept every role the contract gives, with the status that goes with it', () => {
+    const roles =
+      changeSchema.properties.attributes.properties.madeByRoleCode.enum
+
+    expect(roles).toContain('SYSTEM')
+    for (const role of roles) {
+      const body = example()
+      body.data[0].attributes.madeByRoleCode = role
+      body.data[0].meta.madeByDirectoryStatus =
+        role === 'SYSTEM' ? 'notApplicable' : 'found'
+
+      expect(
+        checkAgainst(dataAssetChangeListDocument, body).isValid,
+        role
+      ).toBe(true)
+    }
+  })
+
+  test('Should keep notApplicable in the entry’s meta, where the contract puts it', () => {
+    expect(
+      changeSchema.properties.meta.properties.madeByDirectoryStatus.$ref
+    ).toBe('#/components/schemas/MadeByDirectoryStatus')
+    expect(openApi.components.schemas.DirectoryStatus.enum).not.toContain(
+      'notApplicable'
+    )
+  })
+})
 
 describe('#dataAssetChangeListDocument', () => {
   const example = () => exampleResponse(path, 'get', 200).body

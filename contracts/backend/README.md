@@ -3,11 +3,11 @@
 `openapi.yaml` is a copy of the backend's OpenAPI document, kept here on purpose (UD17 in the UI plan). The UI's tests stub the backend at the `fetch` boundary with the examples in this copy, so a test never calls a real backend and the stubbed answers are the ones the backend's own tests keep in step with its routes.
 
 - Source: `openapi/openapi.yaml` in [livestock-data-catalogue-backend](https://github.com/DEFRA/livestock-data-catalogue-backend)
-- Backend release: 0.18.0
-- Source commit: `022f96f`, "Publish, deprecate and retire data assets (#17)", on the backend's `main`. The 0.18.0 release does not change `openapi.yaml`
+- Backend release: 0.19.0
+- Source commit: `5bc1bd7`, "Document the starting records and release 0.19.0", on the backend's `seed-starting-records` branch (pull request #20, not yet merged to `main` when this was pinned). It adds an optional data service `endpointReference`, the change history role `SYSTEM` and the `MadeByDirectoryStatus` value `notApplicable`, and makes small example and wording changes to the relationship types and the keyword example
 - Document version (`info.version`): 0.1.0
-- SHA-256 of `openapi.yaml`: `c1e180c0f6bbe2631c61264fb6b8d59a147f3a9d345400e94fde880c3bfa6f60`
-- Pinned in: UI 0.7.0 (U7, [LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36))
+- SHA-256 of `openapi.yaml`: `fadf43566f431e3dd46ba5cc27621c67c8e5d5c5900f5101ab609787bbdf8db1`
+- Pinned in: UI 0.7.0 (U7, [LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36)); updated in UI 0.19.0 ([LDATSPR-68](https://eaflood.atlassian.net/browse/LDATSPR-68))
 
 ## Updating it
 

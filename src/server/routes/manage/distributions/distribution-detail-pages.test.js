@@ -6,6 +6,7 @@ import { expectNoAccessibilityViolations } from '#/test-helpers/axe.js'
 import { createBrowser } from '#/test-helpers/browser.js'
 import { backendRequests } from '#/test-helpers/catalogue-api.js'
 import { apiError, queryOf } from '#/test-helpers/catalogue-stubs.js'
+import { openApi } from '#/test-helpers/openapi.js'
 import {
   dataService,
   defaultServices,
@@ -603,6 +604,17 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
           attributes: { titleName: typed.titleName }
         }
       })
+      // The same shape as the contract's own example of adding one with no endpoint
+      const { data: contractExample } =
+        openApi.paths['/v1/data-services'].post.requestBody.content[
+          'application/vnd.api+json'
+        ].examples.addWithNoEndpoint.value
+      expect(Object.keys(post.document.data)).toEqual(
+        Object.keys(contractExample)
+      )
+      expect(Object.keys(post.document.data.attributes)).toEqual(
+        Object.keys(contractExample.attributes)
+      )
       expect(patch.path).toBe(
         `/v1/data-assets/DA11115/distributions/${ids.api}`
       )

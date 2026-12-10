@@ -18,7 +18,7 @@ describe('#pinned backend contract', () => {
       .digest('hex')
 
     expect(readme).toContain(checksum)
-    expect(readme).toContain('- Backend release: 0.18.0')
+    expect(readme).toContain('- Backend release: 0.19.0')
     expect(readme).toContain(
       `- Document version (\`info.version\`): ${openApi.info.version}`
     )
