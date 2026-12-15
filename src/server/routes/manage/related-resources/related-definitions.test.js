@@ -129,7 +129,7 @@ describe('The related resource question definitions', () => {
     )
 
     expect(httpsAddressPattern.source).toBe(
-      new RegExp(`^${httpsAlternative}$`).source
+      new RegExp(`^${httpsAlternative}$`.replaceAll('[0-9]', '\\d')).source
     )
   })
 

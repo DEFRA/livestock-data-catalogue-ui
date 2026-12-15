@@ -3,13 +3,13 @@ import Joi from 'joi'
 export const formField = Joi.string().allow('')
 
 export const webAddressPattern =
-  /^https?:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?([/?#][\x21-\x7E]*)?$/
+  /^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?([/?#][\x21-\x7E]*)?$/
 
 export const httpsAddressPattern =
-  /^https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?([/?#][\x21-\x7E]*)?$/
+  /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?([/?#][\x21-\x7E]*)?$/
 
 export const brokerAddressPattern =
-  /^(https?|amqps?|mqtts?|kafka):\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?([/?#][\x21-\x7E]*)?$/
+  /^(https?|amqps?|mqtts?|kafka):\/\/[A-Za-z0-9.-]+(:\d{1,5})?([/?#][\x21-\x7E]*)?$/
 
 export const revisionField = Joi.string()
   .pattern(/^[1-9]\d{0,14}$/)

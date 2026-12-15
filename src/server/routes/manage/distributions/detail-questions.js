@@ -230,7 +230,7 @@ export const removeQuestion = distributionPage({
   submitText: 'Remove distribution',
   savedAction: 'distribution-removed',
   hasSavedAnswers: false,
-  steps: undefined,
+  hasSteps: false,
   isSaveNeeded: ({ confirm }) => confirm === yes,
   resolveMore: ({ name, id }) => ({
     ...removeWords(name),
