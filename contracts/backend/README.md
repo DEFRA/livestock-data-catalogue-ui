@@ -3,11 +3,11 @@
 `openapi.yaml` is a copy of the backend's OpenAPI document, kept here on purpose (UD17 in the UI plan). The UI's tests stub the backend at the `fetch` boundary with the examples in this copy, so a test never calls a real backend and the stubbed answers are the ones the backend's own tests keep in step with its routes.
 
 - Source: `openapi/openapi.yaml` in [livestock-data-catalogue-backend](https://github.com/DEFRA/livestock-data-catalogue-backend)
-- Backend release: 0.19.0
-- Source commit: `a22fa6e`, "Address review findings: API test, examples, docs", on the backend's `seed-starting-records` branch (pull request #20, not yet merged to `main` when this was pinned). It adds an optional data service `endpointReference`, the change history role `SYSTEM` and the `MadeByDirectoryStatus` value `notApplicable`, with examples of a data service with no endpoint and of a change the service made itself, and makes small example and wording changes to the relationship types and the keyword example
+- Backend release: 0.20.1
+- Source commit: `04de754`, "Remove code comments and design records (#22)", on the backend's `main` branch. It removes the design record references and shortens comments in the document, with no change to the contract
 - Document version (`info.version`): 0.1.0
-- SHA-256 of `openapi.yaml`: `d8633d881e62d94932872ce519dd880f02ce89ec7940cda96d9b098e7b57dd6b`
-- Pinned in: UI 0.7.0 (U7, [LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36)); updated in UI 0.19.0 ([LDATSPR-68](https://eaflood.atlassian.net/browse/LDATSPR-68))
+- SHA-256 of `openapi.yaml`: `29bbae50838d241e7ef5c7cfad1dd9f2427552d8709d90a253729f784fac9705`
+- Pinned in: UI 0.7.0 (U7, [LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36)); updated in UI 0.20.0
 
 ## Updating it
 
