@@ -14,20 +14,6 @@ import {
 import { stateRefusal } from './action-refusals.js'
 import { outcomeKinds, rememberOutcome } from './outcome-state.js'
 
-/**
- * Deprecating a data asset (UI-PAGES.md section 5.14, journeys 2 and 3 criterion
- * 20): it stays in the catalogue with a label saying it is being replaced, by the
- * data asset the user finds with a search (the same search and states as the
- * related resources, interim decision 4), or by none. The lifecycle state isn't
- * changed. It ends on its outcome page.
- *
- * The replacement is a relationship, so its radios are the plain kind. Their
- * choices are what the page's search found (`isFoundBySearch`), and "No data
- * asset replaces it" is the "or" choice. When there is nothing to choose from,
- * a button of its own deprecates with no replacement, because a single radio
- * can't be a choice.
- */
-
 const replacementMember = 'replacement'
 const selectMessage =
   'Select the data asset that replaces it, or select that none does'
@@ -38,12 +24,6 @@ const replaceable = new Set([
   publicationStates.deprecated
 ])
 
-/**
- * A data asset found by its identifier may replace this one only if it is
- * published or deprecated: the API's search finds only those, but asking for a
- * data asset by its identifier also gives a draft or retired one the user
- * manages (`INVALID_REPLACEMENT`).
- */
 function canReplace(dataAsset) {
   return replaceable.has(relatedId(dataAsset, 'publicationState'))
 }
@@ -81,7 +61,6 @@ export const deprecateQuestion = defineQuestion({
   pageMessages: { LIST_FULL: { text: fullMessage } },
   refusals: {
     INVALID_STATE_CHANGE: stateRefusal('deprecate'),
-    // No saved answers to name, so a change someone else made is a page
     REVISION_MISMATCH: stateRefusal('deprecate')
   },
   fields: [
@@ -89,8 +68,6 @@ export const deprecateQuestion = defineQuestion({
       type: 'radios',
       member: replacementMember,
       label: 'Which data asset replaces it?',
-      // A data asset is the type of the link, and the choices are what the
-      // search found, not a list to read
       list: 'dataAssets',
       isFoundBySearch: true,
       noneText: 'No data asset replaces it',
@@ -110,7 +87,6 @@ export const deprecateQuestion = defineQuestion({
     type: 'deprecations',
     schema: dataAssetActionDocument
   }),
-  // The panel says what replaces it, by the title the search showed
   afterSaved({ request, context, answers }) {
     const chosen = context.choices[replacementMember]?.find(
       ({ value }) => value === answers[replacementMember]

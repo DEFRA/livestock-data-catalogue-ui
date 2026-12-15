@@ -14,13 +14,6 @@ import {
 import { buildManageActions } from './overview-actions.js'
 import { taskStatuses } from './task-list.js'
 
-/**
- * What the overview shows (UI-PAGES.md section 5.3): who the data asset is,
- * what its publication state means for the user, the task list with each
- * task's status, and the links to manage it. Names come from the lists the API
- * keeps, never codes.
- */
-
 const { draft, published, deprecated, retired } = publicationStates
 const dataOwnerRole = 'DATA_OWNER'
 const publishGroup = 'Publish'
@@ -36,10 +29,6 @@ const deprecatedParagraphs = [
   'You can still change it. It stays deprecated, and catalogue users see your changes straight away. You cannot publish it again, but you can retire it.'
 ]
 
-/**
- * Whether a person is the data owner today. A manager's answer also holds
- * previous, future and withdrawn assignments, so each one's dates are checked.
- */
 function hasCurrentDataOwner(document, today) {
   return relatedResources(
     document.data,
@@ -53,8 +42,6 @@ function hasCurrentDataOwner(document, today) {
 }
 
 function draftIntro({ progress, document, permissions, today }) {
-  // Only a catalogue administrator can add a data owner, so a data steward is
-  // told to ask for one (UI-PAGES.md section 3.3)
   const needsDataOwner =
     permissions.canAssignRoles !== true && !hasCurrentDataOwner(document, today)
 
@@ -112,7 +99,6 @@ function taskItem(section, status, links) {
   }
 }
 
-// "Check and publish" can't start until every required task is completed
 function publishItem({ progress, links }) {
   const href = links('publish')
   const isReady = progress.completedCount === progress.requiredCount
@@ -141,7 +127,6 @@ function buildTaskGroups({ progress, state, links }) {
     items.push(taskItem(section, progress.statuses.get(section.path), links))
     groups.set(section.group, items)
   }
-  // A published, deprecated or retired data asset has nothing to publish
   if (state === draft) {
     groups.set(publishGroup, [publishItem({ progress, links })])
   }
@@ -153,18 +138,6 @@ function buildTaskGroups({ progress, state, links }) {
   }))
 }
 
-/**
- * @param {object} options
- * @param {{ data: object, included?: object[] }} options.document - the data
- * asset with its governance assignments included, which the API sent a manager
- * @param {ReturnType<import('./task-list.js').workOutTaskStatuses>} options.progress
- * @param {{ publicationStates: Map<string, string>, lifecycleStates: Map<string, string> }} options.names
- * @param {(path: string) => string|null} options.links - from `linksFor`
- * @param {string} options.today - the date in London
- * @param {string|null} options.message - the success banner for this page
- * @param {string|null} [options.draftAgain] - the "draft again" notice a
- * save left for this page
- */
 export function buildOverviewPage({
   document,
   progress,

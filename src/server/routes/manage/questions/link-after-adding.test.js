@@ -4,11 +4,6 @@ import {
 } from '#/server/common/helpers/catalogue-api/errors.js'
 import { AddedNotLinkedError, linkAfterAdding } from './link-after-adding.js'
 
-/**
- * Linking to a record that has just been added in a list of its own, and what
- * the user is told when someone else changed the data asset meanwhile (ADR 11).
- */
-
 const code = 'EXAMPLE_NOT_LINKED'
 const type = 'exampleRecords'
 const id = '00000000-0000-4000-8000-000000000499'

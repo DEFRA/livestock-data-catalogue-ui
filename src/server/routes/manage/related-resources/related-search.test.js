@@ -21,15 +21,6 @@ import {
   stubRelatedApi
 } from '#/test-helpers/related-resources.js'
 
-/**
- * Choosing the data asset a resource is related to (UI-PAGES.md section 5.9,
- * UD14, S16, and the design review's interim decision for question 4): a GET
- * search on the same address, then, only when it finds something, radios of at
- * most 10 results, "No data assets match" with the words when there are none,
- * and "Refine your search" above 10. It shows only what the user can see and
- * never the data asset itself, and an identifier finds its data asset.
- */
-
 const noWords =
   "Enter words from the data asset's title or description, or its identifier"
 const selectMessage = 'Select the data asset'
@@ -57,7 +48,6 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
 
   const changes = (state) => state.requests
 
-  // Identifiers use the letters a data asset's identifier may have
   const letters = 'ABCDEFGHJKMNP'
   const identifierOf = (index) => `DA2111${letters[index]}`
   const matches = (count) =>
@@ -68,7 +58,6 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       )
     )
 
-  /** A browser that has been through the first page, as a user has */
   async function started() {
     const browser = createBrowser(server)
     await browser.get(addAddress)
@@ -355,7 +344,6 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       expect(normalise($('main h2 + p').first().text())).toBe(
         'Showing the first 10 of 23 matches. Add more words to narrow your search.'
       )
-      // Above the radios
       const text = $('main').text()
       expect(text.indexOf('Showing the first 10')).toBeLessThan(
         text.indexOf('Example Match 01')
@@ -497,7 +485,6 @@ describe('Search for the data asset a resource is related to (UI-PAGES.md sectio
       )
     })
 
-    /** The data assets that were asked for by their identifier, other than the page's own */
     function lookups() {
       return backendRequests()
         .map((request) => new URL(request.url).pathname)

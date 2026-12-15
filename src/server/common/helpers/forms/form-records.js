@@ -4,24 +4,10 @@ import { listAll } from '#/server/common/helpers/catalogue-api/list-all.js'
 import { recordPath } from '#/server/common/helpers/catalogue-api/path-patterns.js'
 import { checkForm } from './form-checks.js'
 
-/**
- * What the pages that add or change a record share (UI-PAGES.md sections 5 and
- * 6): reading a record to change it, reading every record of a list for the
- * choices, and adding one.
- */
-
 function isNamed({ attributes }) {
   return typeof attributes?.name === 'string'
 }
 
-/**
- * Every record of a paged list that has a name, for the radios of a choice:
- * read to the end of its pages (UD24), and afresh each time, so a user never
- * misses one that was added a moment ago.
- * @param {ReturnType<import('#/server/common/helpers/catalogue-api/client.js').createCatalogueApiClient>} client
- * @param {string} path - the list's API path, such as /v1/organisations
- * @returns {Promise<{ id: string, name: string }[]>}
- */
 export async function loadNamedRecords(client, path) {
   const { data } = await listAll(client, path)
 
@@ -30,17 +16,6 @@ export async function loadNamedRecords(client, path) {
     .map(({ id, attributes }) => ({ id, name: attributes.name }))
 }
 
-/**
- * Reads a record to change it: its resource, and the revision (its ETag) that
- * the save sends back as `If-Match`, so a change someone else made first is
- * never lost (UD6). An answer with no revision can't be saved safely, so it
- * is treated as one the UI can't use.
- * @param {ReturnType<import('#/server/common/helpers/catalogue-api/client.js').createCatalogueApiClient>} client
- * @param {string} collection - a fixed collection name, such as organisations
- * @param {string} id - the record's ID, from a validated address
- * @param {import('joi').Schema} schema - checks the answer
- * @returns {Promise<{ resource: object, revision: number }>}
- */
 export async function readRecordToChange(client, collection, id, schema) {
   const { body, revision } = await client.get(recordPath(collection, id), {
     schema
@@ -52,23 +27,6 @@ export async function readRecordToChange(client, collection, id, schema) {
   return { resource: body.data, revision }
 }
 
-/**
- * Adds a record: checks the answers, then sends them, and the API checks them
- * again. A problem with an answer shows the page again with the answers kept
- * (`showForm`); anything else the API says is rethrown, for the problem page.
- * @param {object} options
- * @param {import('@hapi/hapi').Request} options.request
- * @param {Record<string, import('joi').Schema>} options.rules - one for each field
- * @param {string[]} options.fieldIds - the fields in the order of the page
- * @param {string} options.path - the API path to POST to
- * @param {(values: Record<string, string>) => object} options.createBody
- * @param {import('joi').Schema} options.schema - checks the answer
- * @param {Record<string, object>} options.apiFields - where the API's field
- * errors are shown, for `formErrorsFrom`
- * @param {(formErrors: object) => unknown} options.showForm - the page again
- * @param {(values: Record<string, string>, body: object) => unknown} options.finish
- * - what to do when the record is added, with the answers and the API's answer
- */
 export async function addRecord({
   request,
   rules,

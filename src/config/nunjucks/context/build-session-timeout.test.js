@@ -6,7 +6,6 @@ const oneMinuteMs = 60 * 1000
 const fourHoursMs = 4 * 60 * 60 * 1000
 const absoluteTtl = config.get('session.absoluteTtl')
 
-/** A signed in user who signed in so long ago that this much time is left before the absolute end */
 function withTimeLeft(timeLeftMs) {
   return {
     auth: {

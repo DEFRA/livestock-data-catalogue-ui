@@ -1,32 +1,5 @@
-/**
- * Builds the GOV.UK components of a form as parameters, for the
- * `appFormField` macro to draw (UI-PAGES.md sections 5 and 6). Each page keeps
- * its own questions, words and choices; this is only how a question becomes a
- * component, so every form, administration and manage, looks and behaves the
- * same.
- *
- * A question (a "field") has an `id` (the form field's name and the element's
- * ID), a `label` for a page with several questions, a `question` for a page
- * that asks only one, an optional `hint`, a `control` ('text', 'textarea' or
- * 'characterCount', which also has a `maxLength`), `hasSpellcheck: false`
- * for an acronym or an address, and, for a box, a width (`classes`), the
- * keyboard for numbers (`inputmode`), a `suffix` and the number of `rows`.
- */
-
-/**
- * A message can have an address or a name in it that is one long word, which the
- * GOV.UK utility breaks at the edge of a narrow screen (WCAG 1.4.10).
- */
 const breakLongWords = 'govuk-!-text-break-word'
 
-/**
- * A question whose legend holds text that someone supplied, such as removing a
- * related resource by its address (a field says so with `hasUserText`), has it
- * in the page's heading. A legend is as wide as its longest word, which the
- * GOV.UK utility does not change (measured at 320 px: 1,066 px wide with it, and
- * 320 px with the service's own class, see components/_break-anywhere.scss). Any
- * other legend is words the service wrote, so it has neither.
- */
 const breakAnywhere = 'app-break-anywhere'
 
 const headingSizes = {
@@ -40,7 +13,6 @@ const headingSizes = {
 const characterCountRows = 5
 const dateWidths = { day: 2, month: 2, year: 4 }
 const dateParts = Object.keys(dateWidths)
-// How each control that is answered in a box is drawn
 const boxMacros = {
   characterCount: 'characterCount',
   textarea: 'textarea',
@@ -51,7 +23,6 @@ function textOf(field, isPageHeading) {
   return isPageHeading ? field.question : field.label
 }
 
-/** The legend's size, and the class that breaks what someone supplied */
 function legendClasses(field, isPageHeading) {
   return [
     sizeOf(headingSizes.legend, isPageHeading),
@@ -72,7 +43,6 @@ function commonParams(field, fieldErrors) {
       ? {
           errorMessage: {
             ...error,
-            // Keep any classes the message already has
             classes: [error.classes, breakLongWords].filter(Boolean).join(' ')
           }
         }
@@ -80,16 +50,6 @@ function commonParams(field, fieldErrors) {
   }
 }
 
-/**
- * A question answered in a box: a text input or a character count.
- * @param {object} field
- * @param {object} context
- * @param {Record<string, string>} context.values - the answers to show
- * @param {Record<string, { text: string }>} context.fieldErrors
- * @param {boolean} context.isPageHeading - whether the question is the page's
- * own heading, as on a change page
- * @returns {{ macro: string, params: object }}
- */
 export function textFieldView(field, { values, fieldErrors, isPageHeading }) {
   return {
     macro: boxMacros[field.control] ?? boxMacros.text,
@@ -108,10 +68,6 @@ export function textFieldView(field, { values, fieldErrors, isPageHeading }) {
   }
 }
 
-/**
- * What only some boxes have: a width, the keyboard for numbers, a suffix, a
- * character limit and the number of rows.
- */
 function boxParams(field) {
   const isCharacterCount = field.control === 'characterCount'
   const rows = isCharacterCount ? characterCountRows : field.rows
@@ -126,15 +82,6 @@ function boxParams(field) {
   }
 }
 
-/**
- * A question answered by ticking any of the boxes the page offers.
- * @param {object} field
- * @param {object[]} items - the checkboxes, as the GOV.UK macro takes them
- * @param {object} context
- * @param {Record<string, { text: string }>} context.fieldErrors
- * @param {boolean} context.isPageHeading
- * @returns {{ macro: string, params: object }}
- */
 export function checkboxesFieldView(
   field,
   items,
@@ -158,20 +105,6 @@ export function checkboxesFieldView(
   }
 }
 
-/**
- * A date, answered in 3 boxes (the GOV.UK Date input). The boxes are named
- * `[id]-day`, `[id]-month` and `[id]-year`, and the box that has the problem
- * is marked, or every box when the date as a whole has.
- * @param {object} field
- * @param {object} context
- * @param {Record<string, string>} context.values - the answers to show, by
- * the boxes' names
- * @param {Record<string, { text: string }>} context.fieldErrors
- * @param {boolean} context.isPageHeading
- * @param {string[]} context.errorBoxes - the boxes to mark when the field has
- * an error: `day`, `month` and `year`
- * @returns {{ macro: string, params: object }}
- */
 export function dateFieldView(
   field,
   { values, fieldErrors, isPageHeading, errorBoxes }
@@ -205,15 +138,6 @@ export function dateFieldView(
   }
 }
 
-/**
- * A question answered by choosing one of the radios the page offers.
- * @param {object} field
- * @param {object[]} items - the radios, as the GOV.UK macro takes them
- * @param {object} context
- * @param {Record<string, { text: string }>} context.fieldErrors
- * @param {boolean} context.isPageHeading
- * @returns {{ macro: string, params: object }}
- */
 export function radiosFieldView(field, items, { fieldErrors, isPageHeading }) {
   return {
     macro: 'radios',
@@ -233,12 +157,6 @@ export function radiosFieldView(field, items, { fieldErrors, isPageHeading }) {
   }
 }
 
-/**
- * The parts of a form page that every form shares: the
- * components, and the error summary above them.
- * @param {{ macro: string, params: object }[]} fields
- * @param {{ errorSummary: object[], fieldErrors: object, summaryTitle?: string }|null} formErrors
- */
 export function formPageOf(fields, formErrors) {
   return {
     fields,

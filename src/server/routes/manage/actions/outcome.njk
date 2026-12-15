@@ -1,9 +1,3 @@
-{#
-  The page that deprecating, retiring or deleting a data asset ends on
-  (UI-PAGES.md section 5.19, UD23): the GOV.UK confirmation page pattern, with a
-  panel, "What happens next", links to go on, the service's contact details and
-  a link to give feedback. It has no form. Every value is autoescaped.
-#}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/panel/macro.njk" import govukPanel %}
@@ -20,7 +14,6 @@
       <h2 class="govuk-heading-m">What happens next</h2>
 
       {% for paragraph in paragraphs %}
-        {# A replacement's title can be one long word #}
         <p class="govuk-body govuk-!-text-break-word">{{ paragraph }}</p>
       {% endfor %}
 

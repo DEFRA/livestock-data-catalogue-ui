@@ -12,12 +12,6 @@ import { buildListView } from './list-view.js'
 
 const dataAssetsPath = '/v1/data-assets'
 
-/**
- * Your data assets (UI-PAGES.md section 5.1): the data assets the user manages,
- * in any publication state, drafts first and then by title as the API sorts
- * them, 10 to a page. A page number that isn't one, or is past the last page,
- * goes back to page 1.
- */
 export const yourDataAssetsController = {
   method: 'GET',
   path: manageAddress,

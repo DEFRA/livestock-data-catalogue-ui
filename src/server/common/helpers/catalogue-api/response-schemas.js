@@ -20,18 +20,6 @@ import {
 } from './schema-parts.js'
 import { dataAssetIdentifierPattern } from './path-patterns.js'
 
-/**
- * Joi checks on the parts of each API response the UI uses (UD5). A schema
- * checks only what the UI reads and lets other members through, so the backend
- * can add members without breaking the UI, and refuses anything the UI would
- * otherwise have to guess at.
- *
- * The limits and the shape of a resource are in `schema-parts.js`. The documents
- * for a change inside the catalogue (`change-schemas.js`) and for the
- * administration pages (`admin-schemas.js`) are re-exported from here, so a page
- * imports every schema from this file.
- */
-
 export {
   dataAssetActionDocument,
   dataServiceDocument,
@@ -54,16 +42,10 @@ export {
 } from './admin-schemas.js'
 
 const maxRoles = 10
-// A failed check names this many members at most, so a large bad answer can't
-// fill the log
 const maxProblems = 10
 
 const nextLink = Joi.string().max(2048).allow(null)
 
-/**
- * GET /v1/me. The roles are checked against the catalogue's roles when they
- * are used, so a role added later never breaks the UI.
- */
 export const signedInUserDocument = Joi.object({
   data: Joi.object({
     type: Joi.string().valid('signedInUsers').required(),
@@ -97,9 +79,6 @@ export const signedInUserDocument = Joi.object({
     .required()
 }).unknown(true)
 
-/**
- * A list of resources, with the links the UI follows (UD24).
- */
 export const listDocument = Joi.object({
   data: Joi.array().items(resource).max(maxListLength).required(),
   included: Joi.array().items(resource).max(maxListLength),
@@ -107,7 +86,6 @@ export const listDocument = Joi.object({
   meta: Joi.object().unknown(true)
 }).unknown(true)
 
-// A reference value: its code is its ID, and it has a name
 const referenceValueResource = resource.keys({
   id: Joi.string().pattern(looseCodePattern).required(),
   attributes: Joi.object({
@@ -117,17 +95,10 @@ const referenceValueResource = resource.keys({
     .required()
 })
 
-/**
- * A reference list: each value has a code and a name.
- */
 export const referenceListDocument = Joi.object({
   data: Joi.array().items(referenceValueResource).max(maxListLength).required()
 }).unknown(true)
 
-/**
- * One reference value, as the API sends it when it has been added (POST of
- * each of the 13 lists that take new values).
- */
 export const referenceValueDocument = Joi.object({
   data: referenceValueResource.required()
 }).unknown(true)
@@ -143,8 +114,6 @@ const facetValue = Joi.object({
 }).unknown(true)
 const facetValues = Joi.array().items(facetValue).max(maxListLength)
 
-// What every data asset the UI reads has: an identifier, a title and the
-// description, which can't be longer than the data model allows
 const dataAssetResource = resource.keys({
   type: Joi.string().valid('dataAssets').required(),
   id: dataAssetIdentifier.required(),
@@ -156,11 +125,6 @@ const dataAssetResource = resource.keys({
     .required()
 })
 
-/**
- * The answer to a search or browse of data assets (GET /v1/data-assets): the
- * data assets of one page, the total and page numbers, and the facets that
- * give each filter its options and counts.
- */
 export const dataAssetListDocument = Joi.object({
   data: Joi.array().items(dataAssetResource).max(maxListLength).required(),
   meta: Joi.object({
@@ -183,12 +147,9 @@ export const dataAssetListDocument = Joi.object({
     .required()
 }).unknown(true)
 
-// The longest BCP 47 language tag worth reading; the page checks its shape
 const maxLanguageTagLength = 35
 const maxDateLength = 10
 
-// Each type of included record, with the attributes the page writes into
-// markup, bounded. A member the page doesn't read is let through
 const includedAttributes = {
   people: {
     name: text(maxPersonNameLength).allow(null),
@@ -236,9 +197,6 @@ function includedSchema(type, attributes) {
   })
 }
 
-// A record of any other type has only the general checks. Chained, because an
-// array's item list would accept a record that fails its own type's schema
-// by matching a looser one
 const includedRecord = Object.entries(includedAttributes).reduceRight(
   (otherwise, [type, attributes]) =>
     Joi.alternatives().conditional(
@@ -248,7 +206,6 @@ const includedRecord = Object.entries(includedAttributes).reduceRight(
   resource
 )
 
-// What a data asset's own page reads from it
 const dataAssetDocumentAttributes = Joi.object({
   titleName: name.min(1).required(),
   description,
@@ -258,12 +215,6 @@ const dataAssetDocumentAttributes = Joi.object({
   versionNumber: name
 }).unknown(true)
 
-/**
- * One data asset with the records included with it (GET
- * /v1/data-assets/{identifier}). It checks what every page reads, and bounds
- * the text the page writes into markup; the page's view reads the rest,
- * leaving out what a record doesn't have.
- */
 export const dataAssetDocument = Joi.object({
   data: dataAssetResource
     .keys({
@@ -276,18 +227,10 @@ export const dataAssetDocument = Joi.object({
   included: Joi.array().items(includedRecord).max(maxListLength)
 }).unknown(true)
 
-/**
- * A data asset the API has just changed (PATCH /v1/data-assets/{identifier}):
- * the changed data asset, and `meta.returnedToDraft`, which says whether the
- * change sent a published data asset back to Draft. It is always there, so a
- * response without it is one the UI can't use.
- */
 export const dataAssetChangedDocument = dataAssetDocument.keys({
   meta: returnedToDraftMeta
 })
 
-// A publication check or recommendation: its code, the story's words (which
-// can name a distribution) and the member that fixes it
 const maxCheckDetailLength = 500
 const publicationCheck = Joi.object({
   code: Joi.string().pattern(errorCodePattern).max(maxCodeLength).required(),
@@ -295,10 +238,6 @@ const publicationCheck = Joi.object({
   member: Joi.string().max(maxPointerLength).required()
 }).unknown(true)
 
-/**
- * A data asset's outstanding publication checks and its recommendations (GET
- * /v1/data-assets/{identifier}/publication-checks). Both can be empty.
- */
 export const publicationChecksDocument = Joi.object({
   data: Joi.object({
     type: Joi.string().valid('publicationChecks').required(),
@@ -320,10 +259,6 @@ export const publicationChecksDocument = Joi.object({
     .required()
 }).unknown(true)
 
-/**
- * The errors of a failed response. An error whose code isn't made of capital
- * letters, numbers and underscores is refused, so a code is always safe to log.
- */
 export const errorDocument = Joi.object({
   errors: Joi.array()
     .items(
@@ -348,13 +283,6 @@ export const errorDocument = Joi.object({
     .required()
 }).unknown(true)
 
-/**
- * Checks a body against a schema, and says which members failed, never their
- * values, because values can hold personal data.
- * @param {import('joi').Schema} schema
- * @param {unknown} body
- * @returns {{ isValid: boolean, problems: string[] }}
- */
 export function checkAgainst(schema, body) {
   const { error } = schema.validate(body, { abortEarly: false, convert: false })
   if (!error) {

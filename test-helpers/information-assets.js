@@ -12,12 +12,6 @@ import { ids as fixtureIds } from './data-asset-fixtures.js'
 import { listAnswer } from './records.js'
 import { changedAnswer } from './questions.js'
 
-/**
- * Data assets and a backend for the pages about the information asset
- * (UI-PAGES.md section 5.8), as a data steward reads them, with every change
- * answered as the API does (UD17). Made-up data only.
- */
-
 export const base = `/manage/data-assets/${identifier}`
 export const informationAssetAddress = `${base}/information-asset`
 export const chooseAddress = `${informationAssetAddress}/choose`
@@ -28,17 +22,11 @@ const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 
 export const ids = Object.freeze({
-  // The one the complete data asset has
   example: fixtureIds.informationAsset,
   other: id(402),
-  // What a POST makes
   created: id(499)
 })
 
-/**
- * An information asset as the API sends it.
- * @param {object} [options]
- */
 export function informationAssetResource({
   id: recordId = ids.example,
   name = 'Example Information Asset',
@@ -72,13 +60,6 @@ export const defaultAssets = () => [
   })
 ]
 
-/**
- * A data asset a manager reads for the pages about the information asset.
- * @param {object} [options]
- * @param {string} [options.state] - DRAFT, PUBLISHED, DEPRECATED or RETIRED
- * @param {object} [options.permissions]
- * @param {boolean} [options.hasNone] - the data asset has no information asset
- */
 export function informationAssetDocument({
   state = 'DRAFT',
   permissions,
@@ -106,21 +87,6 @@ function createdAnswer() {
   ]
 }
 
-/**
- * Stubs the backend for the pages about the information asset. The state it
- * returns is a plain object a test can change between calls: `state.document`
- * is what GET answers, `state.revision` its ETag, and `state.requests` is every
- * change that was sent, in order, with its document and its `If-Match`.
- * @param {object} [options]
- * @param {object} [options.document]
- * @param {number} [options.revision]
- * @param {string[]} [options.roles]
- * @param {object[]} [options.assets] - the information assets
- * @param {Record<string, (request: Request) => unknown>} [options.overrides]
- * @param {(request: Request, state: object) => unknown} [options.answer] - the
- * answer to every change, for a refusal
- * @param {boolean} [options.returnedToDraft]
- */
 export function stubInformationAssetApi({
   document = informationAssetDocument(),
   revision = 3,

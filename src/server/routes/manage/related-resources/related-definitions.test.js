@@ -25,13 +25,6 @@ import {
   webAddressPage
 } from './related-words.js'
 
-/**
- * The definitions of the related resource pages (UI-PAGES.md section 5.9)
- * agree with the registry of manage pages, the table of sections and the
- * pinned contract, so a page can't ask for a member the API doesn't have, none
- * is left unlinked, and every error the API can give for adding one is handled.
- */
-
 const schemas = openApi.components.schemas
 const relationship = schemas.DataAssetRelationship.properties
 const attributes = relationship.attributes.properties
@@ -217,9 +210,6 @@ describe('The related resource question definitions', () => {
     expect(Object.keys(messages[0])).toContain('UNKNOWN_DATA_ASSET')
     expect(Object.keys(messages[0])).toContain('RELATED_TO_ITSELF')
     expect(Object.keys(messages[1])).toContain('INVALID_RELATIONSHIP_TARGET')
-    // The framework answers these on every page. INVALID_FORMAT is for a code
-    // that doesn't look like one, and the UI sends only a type it has offered,
-    // so only a defect could cause it
     const answeredByFramework = [
       'RETIRED_IS_READ_ONLY',
       'REQUIRED',

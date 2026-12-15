@@ -65,22 +65,12 @@ import {
   webAddressAddress as relatedWebAddressAddress
 } from '#/test-helpers/related-resources.js'
 
-/**
- * A manual step, not part of `npm test`: it writes the manage pages as HTML
- * files, linked to the built stylesheet, so a browser can check them at 320 px
- * (WCAG 1.4.10, reflow). It does nothing unless REFLOW_OUT_DIR is set. See
- * "Checking the tables at 320 px" in the README.
- */
-
 const longTitle =
   'Livestock Identification and Traceability Movements Between Holdings Data Asset'
 const longWord =
   'a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways'
-// A word with nowhere to break, as an email address has none: the hyphens of
-// the word above are places a browser can break it
 const unbrokenLength = 70
 const states = ['DRAFT', 'PUBLISHED', 'DEPRECATED', 'RETIRED']
-// Identifiers have no 0, I or L
 const identifierEndings = 'ABCDEFGHJKM'
 const questions = '/manage/data-assets/DA11115'
 
@@ -106,8 +96,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
         nextReviewDate: '2027-11-20'
       })
     )
-    // A published data asset, so every page has something to show, with a long
-    // title and description that have a word that can't break
     const document = completeDocument({ state: 'PUBLISHED' })
     document.data.attributes.titleName = `${longTitle} ${longWord}`
     document.data.attributes.description = `${longWord} ${longWord}`
@@ -142,7 +130,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
             }
           ),
         [`GET ${dataAssetPath}`]: () => dataAssetAnswer(document),
-        // A change someone else made first, for the page that says so
         [`PATCH ${dataAssetPath}`]: () => apiError(412, 'REVISION_MISMATCH'),
         [`GET ${checksPath}`]: () => checksAnswer(newDraftChecks)
       })
@@ -157,7 +144,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
       ['preview.html', '/manage/data-assets/DA11115/preview'],
       ['section-summary.html', '/manage/data-assets/DA11115/about'],
       ['review-summary.html', '/manage/data-assets/DA11115/review'],
-      // The question pages, a published data asset's, so they have a warning
       ['question-text.html', `${questions}/about/title`],
       ['question-character-count.html', `${questions}/about/description`],
       ['question-radios.html', `${questions}/about/type`],
@@ -169,13 +155,10 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
       ['question-number.html', `${questions}/review/frequency`]
     ]) {
       const { response } = await browser.get(url)
-      // A page that failed would be measured too, and fit
       expect(response.statusCode, url).toBe(statusCodes.ok)
       writeReflowPage(file, response)
     }
 
-    // The pages with errors: the error summary, the messages and, for a
-    // change someone else made first, the title of its summary
     for (const [file, path, fields] of [
       [
         'question-date-error.html',
@@ -192,7 +175,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
         'classification/keywords',
         { keywords: longWord.repeat(5) }
       ],
-      // Someone else changed the title first: it says what it is now
       ['question-conflict.html', 'about/title', { titleName: 'Another title' }]
     ]) {
       const { response } = await browser.submit(
@@ -208,9 +190,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
   })
 
   test('Should write the pages about distributions', async () => {
-    // Long names, descriptions and addresses in every place they can be shown
-    // (the cards, the radios and the boxes), with words that have no hyphen to
-    // break at: a name, an address and a broker address are each one word
     const unbroken = 'x'.repeat(unbrokenLength)
     const longName = `${longTitle} ${longWord}`
     const document = distributionsDocument({
@@ -282,7 +261,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
       writeReflowPage(file, response)
     }
 
-    // The pages with errors, with what was typed kept in the boxes
     for (const [file, path, fields] of [
       [
         'distributions-addresses-error.html',
@@ -316,9 +294,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
   })
 
   test('Should write the pages about who is responsible', async () => {
-    // Long names, in every place a name or an organisation can be shown (the
-    // cards, the table and the radios), and email addresses that are one word
-    // with no hyphen to break at
     const unbroken = 'x'.repeat(unbrokenLength)
     const longName = `${longTitle} ${longWord}`
     const document = responsibilityDocument({ state: 'PUBLISHED' })
@@ -400,8 +375,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
     ]) {
       const { response } = await browser.get(url)
       expect(response.statusCode, url).toBe(statusCodes.ok)
-      // The table of previous assignments is in a details component, which is
-      // closed until it is opened: the check measures it open
       writeReflowPage(file, {
         payload: response.payload.replace(
           '<details class="govuk-details"',
@@ -410,7 +383,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
       })
     }
 
-    // The pages with errors
     for (const [file, path] of [
       ['responsibility-add-owner-error.html', 'data-owner/add'],
       ['responsibility-change-owner-error.html', 'change-data-owner'],
@@ -429,9 +401,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
     }
   })
   test('Should write the pages about the information asset', async () => {
-    // Long names and retention periods in every place they can be shown (the
-    // summary, the radios and the boxes), with words that have no hyphen to
-    // break at
     const unbroken = 'x'.repeat(unbrokenLength)
     const longName = `${longTitle} ${longWord}`
     const document = informationAssetDocument({ state: 'PUBLISHED' })
@@ -464,7 +433,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
       writeReflowPage(file, response)
     }
 
-    // The page with errors, with what was typed kept in the boxes
     const { response } = await browser.submit(
       `${information}/add`,
       `${information}/add`,
@@ -479,9 +447,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
   })
 
   test('Should write the pages about related resources', async () => {
-    // Long titles, identifiers and addresses in every place they can be shown
-    // (the summary, the radios of the search and the question), with words
-    // that have no hyphen to break at
     const unbroken = 'x'.repeat(unbrokenLength)
     const longName = `${longTitle} ${longWord}`
     const document = relatedDocument({
@@ -532,7 +497,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
       writeReflowPage(file, response)
     }
 
-    // The pages after the first need its answers, as a user gives them
     await browser.post(relatedAddAddress, {
       revision: '3',
       relationshipType: 'DERIVED_FROM',
@@ -550,7 +514,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
     const none = await browser.get(search(unbroken))
     expect(none.response.statusCode).toBe(statusCodes.ok)
     writeReflowPage('related-search-none.html', none.response)
-    // More words than are allowed, which are kept in the search box
     const noWords = await browser.get(search(`${unbroken} ${unbroken}`))
     expect(noWords.response.statusCode).toBe(statusCodes.badRequest)
     writeReflowPage('related-search-error.html', noWords.response)
@@ -564,7 +527,6 @@ describe.skipIf(!reflowOutDir)('The manage pages, for the 320 px check', () => {
     expect(web.response.statusCode).toBe(statusCodes.ok)
     writeReflowPage('related-web-address.html', web.response)
 
-    // The pages with errors, with what was typed kept in the boxes
     const webError = await browser.post(relatedWebAddressAddress, {
       revision: '3',
       targetResourceIdentifier: `http://${unbroken}.example.gov.uk/${unbroken}`,

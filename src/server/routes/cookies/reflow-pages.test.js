@@ -9,13 +9,6 @@ import {
   writeReflowPage
 } from '#/test-helpers/reflow.js'
 
-/**
- * A manual step, not part of `npm test`: it writes the cookies page, which has
- * a table of 3 columns, as an HTML file linked to the built stylesheet, so a
- * browser can check it at 320 px (WCAG 1.4.10, reflow). It does nothing unless
- * REFLOW_OUT_DIR is set. See "Checking the tables at 320 px" in the README.
- */
-
 describe.skipIf(!reflowOutDir)('The cookies page, for the 320 px check', () => {
   let server
 

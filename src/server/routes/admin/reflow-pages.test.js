@@ -22,13 +22,6 @@ import {
   resourceAnswer
 } from '#/test-helpers/records.js'
 
-/**
- * A manual step, not part of `npm test`: it writes the administration lists as
- * HTML files, linked to the built stylesheet, so a browser can check them at
- * 320 px (WCAG 1.4.10, reflow). It does nothing unless REFLOW_OUT_DIR is set.
- * See "Checking the tables at 320 px" in the README.
- */
-
 const longEmail =
   'a.very.long.first.name.and.surname@environment.example.gov.uk'
 
@@ -145,7 +138,6 @@ describe.skipIf(!outDir)(
         ['people.html', '/admin/people']
       ]) {
         const { response } = await browser.get(url)
-        // A page that failed would be measured too, and fit
         expect(response.statusCode, url).toBe(statusCodes.ok)
         writeReflowPage(file, response)
       }

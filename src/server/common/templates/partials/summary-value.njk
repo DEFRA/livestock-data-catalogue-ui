@@ -1,9 +1,3 @@
-{#
-  The value of a summary list row, for the component's `html` option. Every
-  value is autoescaped, so what the API sends can never become markup. A row
-  has a `kind` (see data-asset-rows.js): text, a list of items (text in
-  another language has a `lang`), a link, people, or text with its source.
-#}
 {% macro appSummaryValue(row) -%}
   {%- if row.kind == "items" -%}
     <ul class="govuk-list">

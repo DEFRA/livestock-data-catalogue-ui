@@ -9,7 +9,6 @@ import { createLogger } from '#/server/common/helpers/logging/logger.js'
 
 const logger = createLogger()
 const assetPath = config.get('assetPath')
-// The sharing image's address must be absolute
 const assetUrl = new URL(assetPath, config.get('auth.externalBaseUrl')).href
 const manifestPath = path.join(
   config.get('root'),
@@ -28,17 +27,12 @@ export function context(request) {
   }
 
   return {
-    // GOV.UK Frontend's template links the favicons, mobile home screen
-    // icons, manifest and sharing image under these, using their file names
     assetPath,
     assetUrl,
     themeColor: themeColour,
     serviceDisplayName: config.get('serviceDisplayName'),
     breadcrumbs: [],
     navigation: buildNavigation(request),
-    // For the timeout warning. The CSRF token is added to a page's own view by
-    // the crumb plugin, but not to an error page made after it, so it is here
-    // too: the warning's buttons are forms that need it
     sessionTimeout: buildSessionTimeout(request),
     crumb: request?.plugins?.crumb,
     getAssetPath(asset) {

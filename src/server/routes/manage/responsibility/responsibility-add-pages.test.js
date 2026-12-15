@@ -26,13 +26,6 @@ import {
   submitForm
 } from '#/test-helpers/responsibility.js'
 
-/**
- * The pages to add a data owner, a data steward and a data custodian
- * (UI-PAGES.md section 5.6, journeys 2 and 3 criterion 9, S17), for catalogue
- * administrators. How every question page saves and fails is in
- * question-pages.test.js.
- */
-
 const takesItOut =
   'Saving a change will take this data asset out of the catalogue until you publish it again.'
 const seenAtOnce =
@@ -273,7 +266,6 @@ describe('The pages to add someone responsible (UI-PAGES.md section 5.6)', () =>
               .toArray()
               .map((link) => [normalise($(link).text()), $(link).attr('href')])
           ).toEqual([['Register a person', '/admin/people/find']])
-          // The paragraph comes before the questions
           expect(
             $('form p.govuk-body').first().nextAll('.govuk-form-group').length
           ).toBeGreaterThan(0)
@@ -380,7 +372,6 @@ describe('The pages to add someone responsible (UI-PAGES.md section 5.6)', () =>
           expect(get.response.statusCode).toBe(statusCodes.notFound)
           expect(post.response.statusCode).toBe(statusCodes.notFound)
           expect(posts(state)).toHaveLength(0)
-          // What the page offers is read only for someone who may use it
           const paths = backendRequests().map(
             (request) => new URL(request.url).pathname
           )

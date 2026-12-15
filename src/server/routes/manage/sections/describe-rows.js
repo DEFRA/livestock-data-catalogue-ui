@@ -10,13 +10,6 @@ import {
 } from '../../data-assets/data-asset-people.js'
 import { nameOfCode, shownRow } from './answer-rows.js'
 
-/**
- * The rows of the sections that describe the data asset (UI-PAGES.md section
- * 5.4): about it, its categories, keywords and jurisdictions, its status and
- * who can access it. Each says which question changes it, and which members
- * that saves, for the warning on a published data asset (UD15).
- */
-
 function namesOf(names, codes) {
   return codes.map((code) => nameOfCode(names, code)).map((text) => ({ text }))
 }
@@ -25,10 +18,6 @@ function personName(person) {
   return person ? describePerson(person) : nameNotAvailable
 }
 
-/**
- * About the data asset. The owning organisation and the identifier have no
- * Change link: they never change (Q37).
- */
 export function aboutRows({ data, included, names, answerRow }) {
   const organisation = relatedResource(data, 'organisation', included)
 

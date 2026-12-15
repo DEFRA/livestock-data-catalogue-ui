@@ -48,10 +48,6 @@ function showForm(h, { values, formErrors, organisations }) {
   )
 }
 
-/**
- * The page to add a delivery group (UI-PAGES.md section 6.3): every question
- * on one page. The organisation radios list every organisation (UD24).
- */
 export const addDeliveryGroupPageController = {
   method: 'GET',
   path: addAddress,
@@ -65,11 +61,6 @@ export const addDeliveryGroupPageController = {
   }
 }
 
-/**
- * Adds a delivery group. The answers are checked against what the page
- * offered, then the API checks them again; a problem with an answer shows the
- * page again with the answers kept, and anything else is the problem page.
- */
 export const addDeliveryGroupController = {
   method: 'POST',
   path: addAddress,

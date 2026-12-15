@@ -1,12 +1,6 @@
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
 
-/**
- * Reads the pinned copy of the backend's OpenAPI document, so tests stub the
- * backend with the examples the backend's own tests keep in step with its
- * routes (UD17). Update the copy on purpose: see contracts/backend/README.md.
- */
-
 const contractPath = new URL(
   '../contracts/backend/openapi.yaml',
   import.meta.url
@@ -45,19 +39,10 @@ function operationOf(path, method) {
   return operation
 }
 
-/**
- * Whether the pinned contract has this operation.
- * @param {string} path - for example /v1/me
- * @param {string} method - lower case, for example get
- * @returns {boolean}
- */
 export function hasOperation(path, method) {
   return Boolean(openApi.paths[path]?.[method])
 }
 
-/**
- * The headers a response documents, with the example value of each.
- */
 function exampleHeaders(response) {
   return Object.fromEntries(
     Object.entries(response.headers ?? {}).map(([name, header]) => [
@@ -67,14 +52,6 @@ function exampleHeaders(response) {
   )
 }
 
-/**
- * A response example from the pinned contract, in the form `fetch` returns it.
- * @param {string} path - for example /v1/me
- * @param {string} method - lower case, for example get
- * @param {string|number} status - for example 200
- * @param {string} [exampleName] - the example's name; the first if left out
- * @returns {{ body: object, init: { status: number, headers: object } }}
- */
 export function exampleResponse(path, method, status, exampleName) {
   const response = resolve(operationOf(path, method).responses?.[status])
   const examples = response?.content?.[jsonApiMediaType]?.examples
@@ -84,7 +61,6 @@ export function exampleResponse(path, method, status, exampleName) {
     )
   }
 
-  // An example can be a reference to one of the document's shared examples
   const example = resolve(
     exampleName ? examples[exampleName] : Object.values(examples)[0]
   )
@@ -106,12 +82,6 @@ export function exampleResponse(path, method, status, exampleName) {
   }
 }
 
-/**
- * Turns an example into the arguments `fetchMock.mockResponseOnce` takes.
- * @param {ReturnType<typeof exampleResponse>} example
- * @param {object} [headers] - more headers, such as an ETag
- * @returns {[string, { status: number, headers: object }]}
- */
 export function asFetchResponse({ body, init }, headers = {}) {
   return [
     JSON.stringify(body),
@@ -136,11 +106,6 @@ function collectErrorCodes(node, codes) {
   return codes
 }
 
-/**
- * Every error code the pinned contract says an operation can send, so a test
- * fails when the backend adds a code the UI has no meaning for (UD7).
- * @returns {Set<string>}
- */
 export function errorCodesInContract() {
   return collectErrorCodes(openApi, new Set())
 }

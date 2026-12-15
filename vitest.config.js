@@ -5,13 +5,11 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     clearMocks: true,
-    // The service refuses to start without ENVIRONMENT, so tests run as local
     env: { ENVIRONMENT: 'local' },
     coverage: {
       provider: 'v8',
       reportsDirectory: './coverage',
       reporter: ['text', 'lcov'],
-      // The Defra minimum: the build fails if any of these drops below 90%
       thresholds: {
         lines: 90,
         statements: 90,

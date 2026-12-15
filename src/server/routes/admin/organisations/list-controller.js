@@ -17,11 +17,6 @@ import {
   organisationsPath
 } from './organisation-paths.js'
 
-/**
- * The list of organisations (UI-PAGES.md section 6.2): every organisation by
- * name, 10 to a page, with the success message of the last save. A page number
- * that isn't one, or is past the last page, goes back to page 1.
- */
 export const organisationListController = {
   method: 'GET',
   path: organisationsAddress,

@@ -1,13 +1,5 @@
 import { createDataAssetSearch, searchDataAssets } from './related-search.js'
 
-/**
- * What a page can change about the search for a data asset (UI-PAGES.md
- * sections 5.9 and 5.14): the words around the search box, and which data asset
- * found by its identifier may be chosen. How the search behaves for a user is
- * tested through the related resource pages (related-search.test.js) and the
- * deprecate page.
- */
-
 const identifier = 'DA11111'
 const lookedUpIdentifier = 'DA11112'
 
@@ -22,7 +14,6 @@ function dataAsset(id, state) {
   }
 }
 
-/** A client that finds no matches for words, and one data asset by identifier */
 function clientThatFinds(found) {
   return {
     get: vi.fn((path) =>

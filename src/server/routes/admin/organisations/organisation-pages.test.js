@@ -29,7 +29,6 @@ function organisationsOnPage(page, total) {
   )
 }
 
-/** The API's list: 10 to a page, and every name when 100 are asked for */
 function pagedOrganisations(total) {
   return (request) => {
     const query = queryOf(request)
@@ -81,7 +80,6 @@ describe('Organisations (S01, S02)', () => {
     )
   }
 
-  /** Each card of the list: its title, and its rows by key */
   function cardsOf($) {
     return $('.govuk-summary-card')
       .toArray()

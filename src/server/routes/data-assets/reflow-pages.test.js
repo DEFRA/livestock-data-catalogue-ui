@@ -21,19 +21,8 @@ import {
   referenceValueResource
 } from '#/test-helpers/records.js'
 
-/**
- * A manual step, not part of `npm test`: it writes the search page, with its
- * filters, selected filters and results, as an HTML file linked to the built
- * stylesheet, so a browser can check it at 320 px (WCAG 1.4.10, reflow). It does
- * nothing unless REFLOW_OUT_DIR is set. See "Checking the tables at 320 px" in
- * the README.
- */
-
 const longName =
   'Livestock Identification and Traceability Movements Between Holdings'
-// A long word that can break at its hyphens, as the manage pages' tests use for
-// a name, and a word with nowhere to break, which is what a person can type
-// into the search box
 const longWord =
   'a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways'
 const unbroken = 'x'.repeat(70)
@@ -55,10 +44,6 @@ describe.skipIf(!reflowOutDir)('The search page, for the 320 px check', () => {
     clearReferenceDataCache()
   })
 
-  /**
-   * Stubs the search with long names, written with a word that can break at its
-   * hyphens, or, for `unbroken`, a word that has nowhere to break.
-   */
   function stubSearch(word) {
     const name = `${longName} ${word}`
     stubBackend(
@@ -119,7 +104,6 @@ describe.skipIf(!reflowOutDir)('The search page, for the 320 px check', () => {
     ]) {
       stubSearch(word)
       const { response } = await browser.get(url)
-      // A page that failed would be measured too, and fit
       expect(response.statusCode, url).toBe(statusCodes.ok)
       writeReflowPage(file, response)
     }

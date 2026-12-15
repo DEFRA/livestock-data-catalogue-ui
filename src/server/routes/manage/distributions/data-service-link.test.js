@@ -9,12 +9,6 @@ import {
   dataServiceNotLinked
 } from './data-service-link.js'
 
-/**
- * Linking a distribution to the data service that has just been added, and what
- * the user is told when someone else changed the data asset meanwhile
- * (UI-PAGES.md section 5.7).
- */
-
 const identifier = 'DA11111'
 const distributionId = '00000000-0000-4000-8000-000000000601'
 const serviceId = '00000000-0000-4000-8000-000000000599'

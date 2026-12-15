@@ -4,16 +4,6 @@ import {
   textRule
 } from '#/server/common/helpers/forms/form-checks.js'
 
-/**
- * A question answered in words (UI-PAGES.md section 5.5): a text box, or a
- * character count. The API member is an attribute. Text is trimmed and its line
- * breaks made `\n` (`textRule`), and blank optional text is sent as `null`,
- * which removes the old answer (UI-PAGES.md section 1).
- *
- * Every kind of question has the same functions, so a page doesn't need to
- * know which kind it asks (see field-kinds.js).
- */
-
 const lineBreaks = /\r\n?/g
 
 export const textField = {

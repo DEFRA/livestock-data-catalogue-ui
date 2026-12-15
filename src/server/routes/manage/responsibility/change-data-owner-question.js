@@ -19,14 +19,6 @@ import {
   section
 } from './responsibility-words.js'
 
-/**
- * "Change the data owner" (UI-PAGES.md section 5.6, D39), for catalogue
- * administrators: when the current data owner stops, who the new one is and
- * when they start, in one step, so there is never a time with 2 owners or none.
- * The page is made for the current data owner, whose name it uses. It doesn't
- * exist without one.
- */
-
 const stopMember = 'currentDataOwnerEffectiveToDate'
 const personMember = 'newDataOwner'
 const startMember = 'newDataOwnerEffectiveFromDate'
@@ -79,7 +71,6 @@ function changeFields({ owner, startedOn }) {
   ]
 }
 
-/** Words for the codes the API gives with no member at fault */
 function pageMessagesFor(owner) {
   const startsAfterStop = `The date the new data owner starts must be after the date ${owner} stops`
 

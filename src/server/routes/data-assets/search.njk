@@ -1,7 +1,3 @@
-{#
-  Search and filter data assets (UI-PAGES.md section 4.2). One GET form
-  around the page, so the words and filters are in the address.
-#}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/button/macro.njk" import govukButton %}
@@ -47,7 +43,6 @@
     </div>
 
     <div class="govuk-grid-row">
-      {# A filter with no options isn't shown, and with none left, nor is the section #}
       {% if filterGroups | length %}
         <div class="govuk-grid-column-one-third">
           <h2 class="govuk-heading-m">Filter</h2>

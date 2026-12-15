@@ -21,13 +21,6 @@ import {
   summaryInclude
 } from './distribution-words.js'
 
-/**
- * The definitions of the distribution pages (UI-PAGES.md section 5.7) agree
- * with the registry of manage pages, the table of sections and the pinned
- * contract, so a page can't ask for a member the API doesn't have, none is left
- * unlinked, and the steps lead to pages that exist.
- */
-
 const schemas = openApi.components.schemas
 const distributionAttributes = schemas.DistributionAttributes.properties
 const distributionRelationships = schemas.DistributionRelationships.properties
@@ -173,7 +166,6 @@ describe('The distribution question definitions', () => {
             Object.hasOwn(referenceLists, field.list)),
         field.id
       ).toBe(true)
-      // A choice is made through a relationship named as the API names it
       expect(Object.keys(distributionRelationships), field.id).toContain(
         field.member
       )

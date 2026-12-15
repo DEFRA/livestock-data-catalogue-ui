@@ -3,13 +3,6 @@ import {
   choiceRule
 } from '#/server/common/helpers/forms/form-checks.js'
 
-/**
- * The questions about a delivery group (UI-PAGES.md section 6.3): each field's
- * words, how its answer is checked, and where the API's errors about it are
- * shown. The add page asks all of them. A change page asks the name or the
- * description: a delivery group's organisation never changes (S04).
- */
-
 const maxNameLength = 200
 const maxDescriptionLength = 2000
 const personalDataHint =
@@ -18,17 +11,6 @@ const organisationMessage = 'Select the organisation'
 
 const attributePointer = (name) => `/data/attributes/${name}`
 
-/**
- * Each field, in the order the add page asks them.
- * - `id`: the form field's name and the element's ID, and the API's member
- * - `slug`: the end of the change page's address, for a field that can change
- * - `label`: the add page's label; `question`: the change page's heading;
- * `summaryKey`: the row's name on the delivery group's page
- * - `control`: how it is asked
- * - `pointers` and `messages`: where the API's errors about it are shown, and
- * the words for each code. `REQUIRED` and `TOO_LONG` are the words of the
- * page's own checks too
- */
 export const deliveryGroupFields = [
   {
     id: 'name',
@@ -74,7 +56,6 @@ export const deliveryGroupFields = [
 
 export const deliveryGroupFieldIds = deliveryGroupFields.map(({ id }) => id)
 
-/** The fields a change page can ask: every one but the organisation */
 export const changeableFields = deliveryGroupFields.filter(
   ({ slug }) => slug !== undefined
 )
@@ -83,12 +64,6 @@ const messagesOf = Object.fromEntries(
   deliveryGroupFields.map(({ id, messages }) => [id, messages])
 )
 
-/**
- * How each answer is checked, with the allow-list the page offered: the
- * organisations.
- * @param {string[]} organisationIds
- * @returns {Record<string, import('joi').Schema>}
- */
 export function deliveryGroupRules(organisationIds) {
   return {
     name: textRule({
@@ -105,12 +80,6 @@ export function deliveryGroupRules(organisationIds) {
   }
 }
 
-/**
- * Where the API's errors are shown, for `formErrorsFrom`: each field's
- * pointers and words.
- * @param {string[]} fieldIds - the fields on the page
- * @returns {Record<string, { id: string, messages: Record<string, string> }>}
- */
 export function apiFieldsFor(fieldIds) {
   return Object.fromEntries(
     deliveryGroupFields

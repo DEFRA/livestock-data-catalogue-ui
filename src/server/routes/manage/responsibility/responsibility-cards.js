@@ -3,15 +3,6 @@ import { isOpenOn } from '#/server/common/helpers/london-date.js'
 import { kinds } from './responsibility-records.js'
 import { roleCodes } from './responsibility-words.js'
 
-/**
- * The cards of the responsibility summary (UI-PAGES.md section 5.6): a card
- * each for the data owner, the data stewards and the data custodians, a row for
- * each who is responsible now, with "End" and "Withdraw" on it, and "Add"
- * (or "Change the data owner") on the card, for a user who can assign roles. A
- * link to a page that is not built is left out (see manage-pages.js). The
- * assignments that ended, haven't started or were withdrawn are in a table.
- */
-
 const noneAdded = 'None added'
 const idParameter = {
   [kinds.assignment]: 'assignmentId',
@@ -26,7 +17,6 @@ const withdrawAddress = {
   [kinds.custodian]: 'responsibility/custodians/{custodianId}/withdraw'
 }
 
-/** "From 1 January 2026", and "to 31 March 2027" when it has an end */
 function periodOf({ effectiveFromDate, effectiveToDate }) {
   const from = formatCalendarDate(effectiveFromDate)
   const to = formatCalendarDate(effectiveToDate)
@@ -35,11 +25,6 @@ function periodOf({ effectiveFromDate, effectiveToDate }) {
   return to ? `${start} to ${to}` : start
 }
 
-/**
- * What the End and Withdraw links name, so each is unique (WCAG 2.4.4): the
- * person or organisation and the role, so someone who is a data owner and a data
- * steward has a link for each.
- */
 function hiddenTextOf(record) {
   return `${record.name} as ${record.role.name}`
 }
@@ -68,7 +53,6 @@ function rowOf(record, links, canAssign) {
   }
 }
 
-/** The actions of a card that add or change someone, for pages that are built */
 function cardActions(candidates, canAssign) {
   return canAssign
     ? candidates
@@ -86,18 +70,6 @@ function cardOf({ title, records, candidates, links, canAssign }) {
   }
 }
 
-/**
- * @param {object} options
- * @param {import('./responsibility-records.js').Responsible[]} options.current
- * - who is responsible now
- * @param {boolean} options.hasOwnerToChange - whether there is a data owner
- * that "Change the data owner" can end
- * @param {(path: string, params?: object) => string|null} options.links - from
- * `linksFor`
- * @param {boolean} options.canAssign - whether the user can assign roles
- * @returns {object[]} the cards: the data owner, the data stewards and the
- * data custodians
- */
 export function cardsOf({ current, hasOwnerToChange, links, canAssign }) {
   const common = { links, canAssign }
   const recordsIn = (roleCode) =>
@@ -132,28 +104,12 @@ export function cardsOf({ current, hasOwnerToChange, links, canAssign }) {
   ]
 }
 
-/** When it started, as a calendar date that sorts as text; none sorts first */
 function startOf({ attributes }) {
   return typeof attributes.effectiveFromDate === 'string'
     ? attributes.effectiveFromDate
     : ''
 }
 
-/**
- * The rows of the table of assignments that ended, haven't started or were
- * withdrawn (CAT-NFR-026: nothing is ever lost), the earliest first. A
- * withdrawn one says "Withdrawn" in When. One that hasn't started and wasn't
- * withdrawn can be withdrawn by a user who can assign roles, in case it was
- * added by mistake (BQ13); one that ended can't, by design, because it held
- * for a time.
- * @param {import('./responsibility-records.js').Responsible[]} others
- * @param {object} options
- * @param {(path: string, params?: object) => string|null} options.links - from
- * `linksFor`
- * @param {boolean} options.canAssign - whether the user can assign roles
- * @param {string} options.today - the date in London
- * @returns {{ who: string, role: string, when: string, actions: object[] }[]}
- */
 export function previousRowsOf(others, { links, canAssign, today }) {
   const canWithdraw = (record) =>
     canAssign && isOpenOn(record.attributes, today)
@@ -167,7 +123,6 @@ export function previousRowsOf(others, { links, canAssign, today }) {
         record.attributes.withdrawnFlag === true
           ? 'Withdrawn'
           : periodOf(record.attributes),
-      // Not current and still open means it hasn't started
       actions: canWithdraw(record) ? actionsOf(record, links, ['Withdraw']) : []
     }))
 }

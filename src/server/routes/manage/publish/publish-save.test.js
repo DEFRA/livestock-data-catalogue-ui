@@ -47,7 +47,6 @@ describe('Publishing a data asset (UI-PAGES.md section 5.10, journeys 2 and 3 cr
     clearReferenceDataCache()
   })
 
-  /** Opens the page, then sends the form as the browser would. */
   async function publish(fields = {}, { browser, auth } = {}) {
     const user = browser ?? createBrowser(server, auth)
     await user.get(publishAddress)

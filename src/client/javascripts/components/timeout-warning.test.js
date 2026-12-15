@@ -13,7 +13,6 @@ import {
 } from './timeout-warning.js'
 
 const second = 1000
-// What the server sends: the idle limit less the minute a session can go unsaved
 const idleSeconds = 4 * 60 * 60 - 60
 const warningSeconds = 120
 const idleMs = idleSeconds * second
@@ -24,15 +23,12 @@ const extensions = 12
 const noContent = { status: 204 }
 const unauthorized = { status: 401 }
 const serverError = { status: 500 }
-// The real method, before a test replaces it: jsdom can't navigate
 const realNavigateTo = TimeoutWarning.prototype.navigateTo
 
-/** The browser's own <dialog> behaviour, which jsdom doesn't have */
 function addDialogBehaviour() {
   const dialogPrototype = globalThis.HTMLDialogElement.prototype
   dialogPrototype.showModal = function showModal() {
     this.setAttribute('open', '')
-    // A modal dialog moves focus to its first control
     this.querySelector('button').focus()
   }
   dialogPrototype.close = function close() {
@@ -49,10 +45,6 @@ function removeDialogBehaviour() {
   delete dialogPrototype.close
 }
 
-/**
- * What the browser says about the request that sent the page: made `agoMs`
- * ago, and, with `entries` given, a different answer
- */
 function stubNavigation(agoMs, entries) {
   const performance = document.defaultView.performance
   const startMs = 1000
@@ -212,7 +204,6 @@ describe('The timeout warning', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date('2026-12-09T09:00:00.000Z') })
-    // The page was requested just now, unless a test says otherwise
     stubNavigation(0)
     navigate = vi
       .spyOn(TimeoutWarning.prototype, 'navigateTo')
@@ -221,7 +212,6 @@ describe('The timeout warning', () => {
     vi.stubGlobal('fetch', fetchMock)
     FakeChannel.instances = []
     vi.stubGlobal('BroadcastChannel', FakeChannel)
-    // A component listens to the document, which every test shares
     const addListener = document.addEventListener.bind(document)
     vi.spyOn(document, 'addEventListener').mockImplementation(
       (type, listener, options) => {
@@ -246,7 +236,6 @@ describe('The timeout warning', () => {
     vi.unstubAllGlobals()
   })
 
-  /** A page with the warning the server sends, and a control the user was on */
   function start(options) {
     document.body.innerHTML = `<main><button id="before">Before</button></main>${renderTimeoutWarning(options)}`
     $dialog = document.querySelector('dialog')
@@ -269,7 +258,6 @@ describe('The timeout warning', () => {
     await vi.advanceTimersByTimeAsync(ms)
   }
 
-  /** Waits until the warning opens */
   async function waitForWarning() {
     await advance(idleMs - warningMs)
   }

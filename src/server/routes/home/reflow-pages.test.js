@@ -15,19 +15,8 @@ import {
   writeReflowPage
 } from '#/test-helpers/reflow.js'
 
-/**
- * A manual step, not part of `npm test`: it writes the home page, whose 2 browse
- * tables and table of recently updated data assets must fit a 320 px screen
- * (WCAG 1.4.10, reflow), as an HTML file linked to the built stylesheet, so a
- * browser can measure it. It does nothing unless REFLOW_OUT_DIR is set. See
- * "Checking the tables at 320 px" in the README.
- */
-
 const longName =
   'Livestock Identification and Traceability Movements Between Holdings'
-// A long word that can break at its hyphens, as the manage pages' tests use for
-// a name, and a word that has nowhere to break, such as a person can type into
-// a title or the search box
 const longWord =
   'a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways'
 const unbroken = 'x'.repeat(70)
@@ -49,11 +38,6 @@ describe.skipIf(!reflowOutDir)('The home page, for the 320 px check', () => {
     clearReferenceDataCache()
   })
 
-  /**
-   * Stubs the home page with long names, written with a word that can break at
-   * its hyphens, or, for `unbroken`, a word that has nowhere to break, such as a
-   * person can type into a title.
-   */
   function stubHome(word) {
     stubBackend(
       catalogueHandlers({

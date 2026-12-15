@@ -57,14 +57,10 @@ const manageGets = [
   `${base}/related-resources/add`,
   `${base}/related-resources/${relationshipId}/remove`
 ]
-// The pages of adding a related resource that follow the first, which send a
-// user who has not been through it back to it
 const relatedAddPages = [
   `${base}/related-resources/add/data-asset`,
   `${base}/related-resources/add/web-address`
 ]
-// The pages that only a catalogue administrator may use, which the API also
-// has to say they can use for the data asset (`canAssignRoles`)
 const itemId = '00000000-0000-4000-8000-000000000701'
 const assignRolesPages = [
   `${base}/responsibility/data-owner/add`,
@@ -257,8 +253,6 @@ describe('The manage pages for people who may not use them (UI-PAGES.md section 
       JSON.stringify(args).includes('manage-page-refused')
     )
     expect(events).toHaveLength(1)
-    // The request log records the path, as it does for every page. The
-    // security event holds only a fixed message
     expect(JSON.stringify(events[0].args)).not.toContain(identifier)
   })
 })

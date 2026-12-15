@@ -93,7 +93,6 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
     )
   }
 
-  /** The rows as [key, value, link of its Change action, its hidden text]. */
   function rowsOf($) {
     return $('main .govuk-summary-list__row')
       .toArray()
@@ -240,7 +239,6 @@ describe('The section summaries (UI-PAGES.md section 5.4, journeys 2 and 3 crite
       const domain = rowsOf($).find(([key]) => key === 'Domain')
       expect(domain[1]).toBe('Select the domain')
       expect(domain[2]).toBeNull()
-      // Its title is answered, so it has a Change link, and no link in its value
       const title = rowsOf($).find(([key]) => key === 'Title')
       expect(title[2]).toBe(`${base}/about/title`)
     })

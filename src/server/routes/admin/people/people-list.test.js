@@ -54,7 +54,6 @@ describe('People (S03)', () => {
     stubBackend(administratorHandlers({ [`GET ${peoplePath}`]: answer }))
   }
 
-  /** Each card of the list: its title, and its rows by key */
   function cardsOf($) {
     return $('.govuk-summary-card')
       .toArray()

@@ -36,11 +36,6 @@ function showForm(h, view) {
   return view.formErrors ? response.code(statusCodes.badRequest) : response
 }
 
-/**
- * "You cannot create a data asset yet" (UI-PAGES.md section 5.18): a data
- * steward who isn't a registered person can't create one until a catalogue
- * administrator registers them (BQ11).
- */
 function notRegisteredPage(h) {
   return refusalPage(
     h,
@@ -86,10 +81,6 @@ function createDocument(values) {
   }
 }
 
-/**
- * What the API refused for a reason the user can't fix on the form, as a page.
- * Anything else it said is rethrown, for the problem page.
- */
 function pageForRefusal(request, h, error) {
   if (error instanceof CatalogueApiError) {
     if (error.hasCode(personNotRegistered)) {
@@ -111,11 +102,6 @@ function pageForRefusal(request, h, error) {
   throw error
 }
 
-/**
- * The page to create a data asset (UI-PAGES.md section 5.2), for a data
- * steward. One who isn't a registered person sees why they can't yet, with no
- * call to the API. The organisation radios list every organisation (UD24).
- */
 export const createPageController = {
   method: 'GET',
   path: createAddress,
@@ -133,12 +119,6 @@ export const createPageController = {
   }
 }
 
-/**
- * Creates a data asset. The answers are checked against what the page offered,
- * then the API checks them again: a problem with an answer shows the page
- * again with the answers kept, and the new data asset's overview shows a
- * success banner with its identifier.
- */
 export const createController = {
   method: 'POST',
   path: createAddress,

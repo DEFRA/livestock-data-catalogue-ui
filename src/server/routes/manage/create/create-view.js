@@ -6,12 +6,6 @@ import {
 import { createAddress, manageAddress } from '../manage-paths.js'
 import { createFields } from './create-fields.js'
 
-/**
- * What the page that creates a data asset shows (UI-PAGES.md section 5.2): a
- * caption, the page's own heading, and the 3 related questions, each with its
- * own label. The organisation radios list every organisation (UD24).
- */
-
 const heading = 'What is the data asset?'
 
 function organisationItems(organisations, chosen) {
@@ -39,13 +33,6 @@ function fieldView(field, { values, fieldErrors, organisations }) {
     : view
 }
 
-/**
- * @param {object} options
- * @param {Record<string, string>} options.values - the answers to show
- * @param {{ errorSummary: object[], fieldErrors: Record<string, { text: string }> }|null} options.formErrors
- * @param {{ id: string, name: string }[]} options.organisations - every
- * organisation
- */
 export function buildCreateView({ values, formErrors, organisations }) {
   const context = {
     values,

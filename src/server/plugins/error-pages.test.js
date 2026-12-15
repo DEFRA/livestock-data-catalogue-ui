@@ -42,8 +42,6 @@ describe('Error pages', () => {
     server = await createServer()
     loggers = []
 
-    // Routes that fail in the ways a real route can, with details that must
-    // never reach a page
     function failWith(path, createError) {
       server.route({
         method: 'GET',
@@ -246,7 +244,6 @@ describe('Error pages', () => {
     describe('In the log', () => {
       const fakeToken = 'eyJfake.token.value'
 
-      // The real logger, writing to memory, behind the real error pages
       async function logFor(createError) {
         const lines = []
         const stream = new Writable({

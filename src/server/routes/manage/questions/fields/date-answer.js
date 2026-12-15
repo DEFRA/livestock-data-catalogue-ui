@@ -1,10 +1,3 @@
-/**
- * Reads a date typed in 3 boxes, as the GOV.UK Date input pattern asks
- * (UI-PAGES.md section 1): the month can be a number or a name ("11",
- * "Nov" or "November"), and each problem has its own message and marks the
- * boxes that have it. The API's calendar dates are `2026-11-25`.
- */
-
 import { capitalised } from '#/server/common/helpers/format-values.js'
 
 export const dateParts = ['day', 'month', 'year']
@@ -28,20 +21,12 @@ const maxDayDigits = 2
 const maxDay = 31
 const maxMonth = monthNames.length
 const yearDigits = 4
-// A date before this is a typing slip, not the creation of a data asset
 const minYear = 1000
 const isoPartDigits = 2
 const radix = 10
 const digitsPattern = /^\d+$/
 const isoDatePattern = /^(\d{4})-(\d{2})-(\d{2})$/
 
-/**
- * @typedef {{ status: 'blank' }
- * | { status: 'valid', iso: string }
- * | { status: 'invalid', message: string, boxes: string[] }} DateOutcome
- */
-
-/** A whole number of at most `maxDigits` digits in a range, or NaN */
 function numberBetween(text, { min, max, maxDigits }) {
   const number =
     digitsPattern.test(text) && text.length <= maxDigits
@@ -87,22 +72,11 @@ function toIso({ day, month, year }) {
   return `${year}-${pad(month)}-${pad(day)}`
 }
 
-/**
- * The boxes that can't be part of a real date on their own, or all of them
- * when each is fine but the date isn't (31 April).
- */
 function boxesAtFault(numbers) {
   const alone = dateParts.filter((part) => Number.isNaN(numbers[part]))
   return alone.length > 0 ? alone : dateParts
 }
 
-/**
- * @param {Record<string, string>} boxes - what was typed, by `day`, `month`
- * and `year`
- * @param {string} dateName - such as "the date the data asset was created",
- * which the messages start with
- * @returns {DateOutcome}
- */
 export function readDate(boxes, dateName) {
   const parts = Object.fromEntries(
     dateParts.map((part) => [part, (boxes[part] ?? '').trim()])
@@ -147,11 +121,6 @@ export function readDate(boxes, dateName) {
       )
 }
 
-/**
- * The boxes of a saved calendar date, as the form shows them.
- * @param {unknown} iso - such as 2026-11-25
- * @returns {Record<string, string>} each box, empty for no date
- */
 export function boxesOf(iso) {
   const match = isoDatePattern.exec(typeof iso === 'string' ? iso : '')
   if (!match) {

@@ -36,7 +36,6 @@ const maxDescription = 2000
 
 const savedMessage = 'A user saved a change to the catalogue'
 
-/** The lines logged about a save: there is at most one for each save */
 function savedLines(logs) {
   return logs.entries.filter(({ args }) => args[1] === savedMessage)
 }
@@ -461,10 +460,6 @@ describe('Change a delivery group (S04)', () => {
   })
 
   describe('Someone else changed it first (412)', () => {
-    /**
-     * Opens the page at the first revision, then someone else saves a newer
-     * one, then the user saves their answer.
-     */
     async function lose(slug, answers, newlySaved) {
       const browser = createBrowser(server)
       await browser.get(`${address}/${slug}`)

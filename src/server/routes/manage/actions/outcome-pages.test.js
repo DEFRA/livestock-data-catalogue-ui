@@ -25,14 +25,6 @@ import {
 } from '#/test-helpers/manage-data-asset.js'
 import { shownForMilliseconds } from '../publish/publish-state.js'
 
-/**
- * The pages that deprecating, retiring and deleting a data asset end on
- * (UI-PAGES.md section 5.19, UD23, journeys 2 and 3 criteria 14, 20 and 21,
- * interim decision 11): a panel, what happens next, links to go on, the
- * service's contact details and a link to give feedback, shown once, straight
- * after the action, from the server-side session.
- */
-
 const title = 'Example Animal Movements'
 const notFoundTitle = 'Page not found'
 const problemTitle = 'Sorry, there is a problem with the service'

@@ -103,7 +103,6 @@ describe('#dataAssetController', () => {
     return { response, $: cheerio.load(response.payload) }
   }
 
-  /** The rows of the summary list under a heading, as [key, value] pairs. */
   function rowsUnder($, headingId) {
     return $(`#${headingId}`)
       .nextAll('dl.govuk-summary-list')

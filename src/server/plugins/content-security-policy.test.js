@@ -6,8 +6,6 @@ import { config } from '#/config/config.js'
 import { createServer } from '#/server/server.js'
 import { authOidc } from './auth-oidc.js'
 
-// The script GOV.UK Frontend's template runs inline, before the page loads,
-// to add the "js-enabled" class. The policy allows it by its hash.
 const inlineScriptPattern =
   /<script[^>]*>(document\.body\.className[^<]*)<\/script>/
 
@@ -121,7 +119,6 @@ describe('#contentSecurityPolicy', () => {
   })
 
   test('Should allow the inline script in GOV.UK Frontend’s template by its hash, so the hash must match the installed version', async () => {
-    // A page anyone can open, so the response is a page, not a redirect
     const resp = await server.inject({ method: 'GET', url: '/cookies' })
     const scriptSources = /script-src ([^;]*)/
       .exec(resp.headers['content-security-policy'])[1]
@@ -131,9 +128,6 @@ describe('#contentSecurityPolicy', () => {
     )?.[1]
     const pageScriptHash = `'sha256-${createHash('sha256').update(pageScript).digest('base64')}'`
 
-    // Computed from the template file, not copied from the policy, so a
-    // GOV.UK Frontend update that changes the script fails here, not in a
-    // browser that blocks it
     expect(hashOfTemplateInlineScript()).toMatch(
       /^'sha256-[A-Za-z0-9+/]{43}='$/
     )

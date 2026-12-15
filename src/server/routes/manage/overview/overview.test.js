@@ -104,7 +104,6 @@ describe('A data asset overview (UI-PAGES.md section 5.3, journeys 2 and 3 crite
     )
   }
 
-  /** The tasks of the task list, as [group, title, hint, status, link]. */
   function tasksOf($) {
     return $('.govuk-task-list')
       .toArray()

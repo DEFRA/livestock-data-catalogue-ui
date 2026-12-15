@@ -49,10 +49,6 @@ function showForm(h, { values, formErrors, choices }) {
   )
 }
 
-/**
- * The page to add an organisation (UI-PAGES.md section 6.2): every question on
- * one page. The parent radios list every organisation (UD24).
- */
 export const addOrganisationPageController = {
   method: 'GET',
   path: addAddress,
@@ -66,11 +62,6 @@ export const addOrganisationPageController = {
   }
 }
 
-/**
- * Adds an organisation. The answers are checked against what the page offered,
- * then the API checks them again; a problem with an answer shows the page again
- * with the answers kept, and anything else is the problem page.
- */
 export const addOrganisationController = {
   method: 'POST',
   path: addAddress,

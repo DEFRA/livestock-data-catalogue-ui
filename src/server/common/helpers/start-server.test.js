@@ -10,8 +10,6 @@ describe('#startServer', () => {
   let createServerImport
 
   beforeAll(async () => {
-    // Port 0 lets the operating system pick a free port, so this test never
-    // clashes with the service, or another test, on the real port
     vi.stubEnv('PORT', '0')
 
     createServerImport = await import('../../server.js')

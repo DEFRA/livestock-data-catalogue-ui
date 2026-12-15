@@ -18,8 +18,6 @@ const signedInUser = {
 }
 const viteResponse = 'Served by the Vite development server'
 
-// Stands in for Vite's connect-style middleware: answers for a stylesheet and
-// passes everything else on
 function fakeViteMiddleware(request, response, next) {
   if (request.url === '/assets/application.css') {
     response.end(viteResponse)

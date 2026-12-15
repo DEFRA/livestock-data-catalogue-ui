@@ -40,11 +40,6 @@ const namePointer = '/data/attributes/name'
 const deliveryMechanismMessage =
   'API, event stream, file and database view are ways to deliver data. Add them as distribution types instead'
 
-/**
- * The 13 lists that take new values: the story, the address, the JSON:API
- * type, the list's name, what one value is called in the story, and the
- * questions the add page asks.
- */
 const addableLists = [
   [
     'S02',
@@ -109,7 +104,6 @@ const addableLists = [
   ['S23', 'licences', 'licences', 'Licences', 'Licence']
 ]
 
-/** The questions each list's page asks, by label */
 const questionsOf = {
   categories: [
     'Code',
@@ -135,7 +129,6 @@ const plainQuestions = ['Code', 'Name', 'Description (optional)']
 
 const savedMessage = 'A user saved a change to the catalogue'
 
-/** The lines logged about a save: there is at most one for each save */
 function savedLines(logs) {
   return logs.entries.filter(({ args }) => args[1] === savedMessage)
 }
@@ -146,7 +139,6 @@ const validAnswers = {
   description: 'A made-up value'
 }
 
-/** A licence has no description, so a form for it must not send one */
 function answersFor(slug) {
   return slug === 'licences'
     ? { code: validAnswers.code, name: validAnswers.name }
@@ -168,7 +160,6 @@ describe('Add a reference value (S02, S08 to S13, S15 to S17, S19 to S23, S25)',
     await server.stop({ timeout: 0 })
   })
 
-  /** Answers a POST to any list by saving it and sending it back as added */
   function addedHandler(type) {
     return async (request) => {
       sent = await request.json()

@@ -11,12 +11,6 @@ import {
   returnedToDraftMeta
 } from './schema-parts.js'
 
-/**
- * The schemas are in several files, and every page imports them from
- * `response-schemas.js`, which re-exports the change and administration
- * documents.
- */
-
 describe('The schemas of the API responses, in several files', () => {
   test.each([
     ['change-schemas.js', changeSchemas],

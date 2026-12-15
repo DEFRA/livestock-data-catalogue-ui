@@ -240,7 +240,6 @@ describe('#dataAssetDocument', () => {
 describe('#dataAssetDocument bounds on what the data asset page writes into markup', () => {
   const overlong = (max) => 'a'.repeat(max + 1)
 
-  // [what, where it is, the longest allowed length]
   const bounded = [
     ['a person’s name', ['people', ids.owner], 'name', 256],
     [

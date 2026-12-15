@@ -5,12 +5,6 @@ import {
   singleQuestion
 } from './question-helpers.js'
 
-/**
- * About the data asset (UI-PAGES.md section 5.5): the title, the description,
- * the type, the domain and the version. The owning organisation and the
- * identifier are never asked for again (Q37).
- */
-
 const section = 'about'
 
 export const aboutQuestions = [

@@ -18,14 +18,6 @@ import {
   webAddressAddress
 } from '#/test-helpers/related-resources.js'
 
-/**
- * Adding a related resource takes up to 3 pages (UI-PAGES.md section 5.9, S16,
- * journeys 2 and 3 criteria 8, 15 and 16): the first asks how it is related and
- * whether it is in the catalogue and keeps the answers in the session, and the
- * third, for one outside the catalogue, asks for its web address and saves it.
- * The second, which searches, is in related-search.test.js.
- */
-
 const takesItOut =
   'Catalogue users will see this change as soon as you save it.'
 const draftAgain =
@@ -64,7 +56,6 @@ describe('Adding a related resource (UI-PAGES.md section 5.9)', () => {
       .map((link) => [normalise($(link).text()), $(link).attr('href')])
   }
 
-  /** Answers the first page, as a user does, and returns the browser */
   async function startWith(
     browser,
     { relationshipType = 'DERIVED_FROM', isInCatalogue = 'no' } = {}
@@ -110,7 +101,6 @@ describe('Adding a related resource (UI-PAGES.md section 5.9)', () => {
         ['REPLACES', 'Replaces'],
         ['REPLACED_BY', 'Replaced by']
       ])
-      // A type's description only repeats its name
       expect(
         $('input[name="relationshipType"]')
           .first()

@@ -36,11 +36,6 @@ describe('Session limits', () => {
     vi.restoreAllMocks()
   })
 
-  /**
-   * Signs in, then moves the sign-in time back in the saved session, as if
-   * the user had signed in that long ago. The browser's cookie stays valid,
-   * because it is renewed on every request.
-   */
   async function signInAgo(agoMs) {
     const saveSession = vi.spyOn(server.userSessionCache, 'set')
     const { jar } = await signIn(server)
@@ -115,8 +110,6 @@ describe('Session limits', () => {
     })
 
     expect(response.statusCode).toBe(statusCodes.ok)
-    // Once, when the token is refreshed, which is also the renewal: a request
-    // that refreshed the token isn't saved a second time
     expect(saveSession).toHaveBeenCalledTimes(1)
     const [savedId, , ttl] = saveSession.mock.calls[0]
     expect(savedId).toBe(sessionId)

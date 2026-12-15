@@ -41,29 +41,11 @@ import {
   publishPath
 } from './publish-view.js'
 
-/**
- * "You cannot publish [title] yet" and "Check before you publish [title]"
- * (UI-PAGES.md section 5.10): the page lists every outstanding publication
- * check as an action, or shows what catalogue users will see and the button to
- * publish. Publishing runs every check again on the saved data, so a check that
- * fails after the page was shown brings the list back.
- *
- * The data asset is read first, and who may see the page is checked, before
- * anything else is read, so what the page also reads (the checks, the names, the
- * people) is never read for someone who doesn't manage it. It is "Page not
- * found" for them, and for a data asset the API refuses or doesn't know, on GET
- * and POST. A data asset that can't be published (it is not a draft) is "Page
- * not found" on GET only: a POST for one, which someone else may have changed
- * since the page was opened, gets the API's answer, the refusal page.
- */
-
 const publishedPath = 'published'
 const publishView = 'manage/publish/publish'
 const invalidStateChange = 'INVALID_STATE_CHANGE'
 const publicationType = 'publications'
 const publishAction = 'data-asset-published'
-// A member is only logged as the characters an address of a member has, and
-// no more of them than a member can need
 const maxLoggedMemberLength = 100
 const unsafeMemberCharacters = /[^\w/.-]/g
 const listNames = [
@@ -79,13 +61,6 @@ function publishAddress(identifier) {
   return manageDataAssetAddress(identifier, publishPath)
 }
 
-/**
- * Logs the checks the UI doesn't know, so a new backend check never hides
- * (UI-PAGES.md section 3.3). One entry for each, with the code and the member
- * as fields of their own and never in the message: the code is checked against
- * the codes' pattern by the response schema, and the member is cut down to the
- * characters of a member's address and to a length a member can need.
- */
 function logUnrecognised(request, unrecognised) {
   for (const { code, member } of unrecognised) {
     request.logger.warn(
@@ -102,17 +77,12 @@ function logUnrecognised(request, unrecognised) {
   }
 }
 
-/** Only a draft can be published, which the API says in the permissions */
 function assertCanPublish({ data }) {
   if (data.meta?.permissions?.canPublish !== true) {
     throw Boom.notFound()
   }
 }
 
-/**
- * The data asset with its distributions, which name the actions, for someone
- * who manages it.
- */
 async function readForActions(request, identifier) {
   const { body } = await readManagedDataAsset(request, {
     identifier,
@@ -122,7 +92,6 @@ async function readForActions(request, identifier) {
   return body
 }
 
-/** The page of everything the data asset is, as catalogue users will see it */
 async function readyPage({ request, identifier, checks, hasConflict }) {
   const client = request.catalogueApi
   const { body: document, revision } = await readManagedDataAsset(request, {
@@ -155,19 +124,6 @@ async function readyPage({ request, identifier, checks, hasConflict }) {
   })
 }
 
-/**
- * Shows the page for what the checks say now: the list of what is outstanding
- * or, when nothing is, what will be published and the button. After a refused
- * publication, the page nothing is outstanding on goes back to the GET page,
- * which is the one to publish from.
- * @param {object} options
- * @param {{ data: object, included?: object[] }} options.document - the data
- * asset with its distributions, read by someone who manages it
- * @param {number} [options.statusCode] - what the page is shown with
- * @param {boolean} [options.isAfterRefusal] - the publication was refused
- * @param {boolean} [options.hasConflict] - someone else changed the data asset
- * after the page was opened (412)
- */
 async function showChecks({
   request,
   h,
@@ -203,10 +159,6 @@ async function showChecks({
     .code(hasConflict ? statusCodes.badRequest : statusCode)
 }
 
-/**
- * "You cannot publish [title]": the data asset isn't a draft any more, which
- * someone else may have changed since the user opened the page.
- */
 async function notDraftPage(request, h, identifier) {
   const document = await readForActions(request, identifier)
   const { data } = document
@@ -227,12 +179,6 @@ async function notDraftPage(request, h, identifier) {
   })
 }
 
-/**
- * Whether the API refused because checks are outstanding: a 409 whose every
- * error names the member that fixes it (`meta.member`), which no other 409 does.
- * Going by the member and not the code, a check the UI doesn't know still
- * brings the list back, where it shows as its detail.
- */
 function isChecksRefusal(error) {
   return (
     error.kind === errorKinds.check ||
@@ -242,11 +188,6 @@ function isChecksRefusal(error) {
   )
 }
 
-/**
- * What the API refused, as a page: the checks that are outstanding now, the
- * page again for a change someone else made first, or the data asset's state.
- * Anything else is rethrown, for the problem page.
- */
 async function refusedPage({ request, h, identifier, document, error }) {
   if (!(error instanceof CatalogueApiError)) {
     throw error
@@ -291,11 +232,6 @@ export const publishPageController = {
   }
 }
 
-/**
- * Publishes a data asset with the revision the page was opened at (`If-Match`,
- * UD6). The UI never sends a publication state or an Acceptance Date: the API
- * makes it Published and sets the date (UI-PAGES.md section 3.2).
- */
 export const publishController = {
   method: 'POST',
   path: `${manageAddress}/{identifier}/${publishPath}`,
@@ -318,8 +254,6 @@ export const publishController = {
       return refusedPage({ request, h, identifier, document, error })
     }
 
-    // Identifiers only: the change history entry that records it, and the data
-    // asset
     logRecordSaved(request, {
       action: publishAction,
       record: {

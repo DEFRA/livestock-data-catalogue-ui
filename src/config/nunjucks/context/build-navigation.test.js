@@ -46,7 +46,6 @@ describe('#buildNavigation', () => {
   })
 
   describe('With the links of the catalogue pages', () => {
-    // Every page built, as a later pull request will have them
     const builtItems = navigationItems.map((item) => ({
       ...item,
       isBuilt: true

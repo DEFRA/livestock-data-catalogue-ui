@@ -38,11 +38,6 @@ describe('Starting the idle time again (session renewal)', () => {
     vi.restoreAllMocks()
   })
 
-  /**
-   * Signs in, then watches what is saved to the session store. The session was
-   * last saved `renewedAgoMs` ago: 2 minutes by default, so the next accepted
-   * request saves it again.
-   */
   async function signedIn({ renewedAgoMs = 2 * oneMinuteMs } = {}) {
     const saveSession = vi.spyOn(server.userSessionCache, 'set')
     const { jar } = await signIn(server)
@@ -149,7 +144,6 @@ describe('Starting the idle time again (session renewal)', () => {
       const readSession = server.userSessionCache.get.bind(
         server.userSessionCache
       )
-      // The first read checks the session, the second is just before the write
       vi.spyOn(server.userSessionCache, 'get')
         .mockImplementationOnce((id) => readSession(id))
         .mockImplementationOnce(async (id) => {

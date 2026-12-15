@@ -9,29 +9,12 @@ import {
   maxPersonNameLength
 } from './schema-parts.js'
 
-/**
- * The answer to GET /v1/data-assets/{identifier}/changes (UD5): a page of the
- * data asset's change history, newest first. A schema checks only what the page
- * reads and bounds the text the page writes into markup, so a value the UI would
- * have to guess at is refused: the page then shows the problem page.
- *
- * The codes (the kind of change, the role, the kind of item change) are checked
- * for their shape only, and the page says them in words made from the code, so a
- * code the backend adds later still reads, and never breaks the page.
- */
-
 const memberPattern = /^[A-Za-z][A-Za-z0-9]*$/
-// The role of a change the service made itself, which has no person to look up
-// in the directory (`madeByDirectoryStatus` is then `notApplicable`)
 export const systemRoleCode = 'SYSTEM'
 const notApplicable = 'notApplicable'
 const maxDateTimeLength = 40
-// A person's name and the role, or an organisation's, as the API writes an item
 const maxItemNameLength = maxAddressLength
 
-// A value as shown in the history: text, a number, yes or no, a list of text, or
-// nothing. Text is never cut short by the API, so the longest is a description
-// or an address
 const changeText = Joi.string().allow('').max(maxAddressLength)
 const changeValue = Joi.alternatives()
   .try(
@@ -74,8 +57,6 @@ const change = Joi.object({
       .pattern(errorCodePattern)
       .max(maxCodeLength)
       .required(),
-    // A name comes from Microsoft Entra ID, whose display name is at most 256
-    // characters, not from the data model's rule for names
     madeByName: Joi.string()
       .allow('')
       .max(maxPersonNameLength)
@@ -99,9 +80,6 @@ const change = Joi.object({
     .required()
 })
   .unknown(true)
-  // `notApplicable` (no person to look up) goes with the role SYSTEM and only
-  // with it. An entry that says otherwise is refused, so the page never shows
-  // a person's change as the service's, or the service's as a person's
   .custom((entry, helpers) =>
     (entry.attributes.madeByRoleCode === systemRoleCode) ===
     (entry.meta.madeByDirectoryStatus === notApplicable)
@@ -113,10 +91,6 @@ const change = Joi.object({
       'The directory status notApplicable goes with the role SYSTEM, and only with it'
   })
 
-/**
- * A page of a data asset's change history, newest first, with the total and the
- * number of pages.
- */
 export const dataAssetChangeListDocument = Joi.object({
   data: Joi.array().items(change).max(maxListLength).required(),
   meta: Joi.object({

@@ -333,8 +333,6 @@ describe('Add an organisation (S01, S02)', () => {
     })
 
     test('Should count a line break as one character, as the API does, and send it as \\n', async () => {
-      // A browser sends each line break as \r\n: 399 lines of "line" and then
-      // "lines" are 2,394 + 5 characters as sent and 2,000 as the API counts them
       const description = `${'line\r\n'.repeat(399)}lines`
 
       const { response } = await add({ ...validAnswers, description })
@@ -387,7 +385,6 @@ describe('Add an organisation (S01, S02)', () => {
         (request) => queryOf(request).get('page[size]') === '100'
       ).length
 
-      // The second list used the names kept; the list after the save read them again
       expect(namesCached).toBe(namesBefore)
       expect(namesAfterSave).toBeGreaterThan(namesCached)
     })

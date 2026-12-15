@@ -2,10 +2,6 @@ import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
 
-/**
- * package.json has 2 npm overrides, so that 2 plugins check their options
- * with the service's own copy of joi. See "Dependency overrides" in the README.
- */
 describe('#joi overrides', () => {
   test('hapi-pulse checks its options with the same joi as the service', () => {
     const requireFromPulse = createRequire(require.resolve('hapi-pulse'))

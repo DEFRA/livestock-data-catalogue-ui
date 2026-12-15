@@ -23,14 +23,6 @@ import {
   section
 } from './responsibility-words.js'
 
-/**
- * The pages to add a data owner, a data steward and a data custodian
- * (UI-PAGES.md section 5.6), for catalogue administrators. Each asks who, and
- * from when, and adds an assignment or a custodian to the data asset, which is
- * a material change. A page has no saved answer: it adds something.
- */
-
-/** What the pages that add something have in common */
 function addedPage(page) {
   return defineQuestion({
     section,
@@ -40,7 +32,6 @@ function addedPage(page) {
   })
 }
 
-/** Who and from when, for a data owner or a data steward */
 function assignmentPage(roleCode, slug) {
   const role = roles[roleCode]
   const selectPerson = `Select the ${role.name}`

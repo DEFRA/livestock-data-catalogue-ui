@@ -9,20 +9,8 @@ import { notProvided, nameOfCode } from '../sections/answer-rows.js'
 import { relationshipsOf, targetOf } from './related-target.js'
 import { addPage, removePage, removeParameter } from './related-words.js'
 
-/**
- * The summary of a data asset's related resources (UI-PAGES.md section 5.9):
- * each under how it is related to this data asset, with a "Remove" link that
- * names it, and an "Add a related resource" button. A data asset the user can't
- * see is shown by its identifier only, as the API gives it. The wording is for
- * the designer (UQ8).
- *
- * Related resources are not material changes, so a published data asset has no
- * warning here.
- */
-
 const noneYet = 'There are no related resources.'
 
-/** A relationship's own ID goes into an address only when it is a UUID */
 function removeHrefOf(relationship, links) {
   return uuidPattern.test(relationship.id)
     ? links(removePage, { [removeParameter]: relationship.id })
@@ -44,10 +32,6 @@ function rowOf(relationship, { included, canChange, links }) {
   }
 }
 
-/**
- * The relationships grouped by how they relate, in the order of the
- * relationship types list, then any type the list does not have.
- */
 function groupsOf(relationships, { names, ...context }) {
   const order = [...names.relationshipTypes.keys()]
   const known = new Set(order)
@@ -70,17 +54,6 @@ function groupsOf(relationships, { names, ...context }) {
     .filter(({ rows }) => rows.length > 0)
 }
 
-/**
- * @param {object} options
- * @param {import('../manage-sections.js').Section} options.section
- * @param {{ data: object, included?: object[] }} options.document - the data
- * asset the API sent, with its relationships and their targets
- * @param {Record<string, Map<string, string>>} options.names - the relationship
- * types' names
- * @param {(path: string, params?: object) => string|null} options.links
- * @param {string|null} options.message
- * @param {string|null} [options.draftAgain]
- */
 export function buildRelatedResourcesPage({
   section,
   document,
@@ -93,7 +66,6 @@ export function buildRelatedResourcesPage({
   const included = indexIncluded(document)
   const state = relatedId(data, 'publicationState')
   const title = data.attributes.titleName
-  // A retired data asset can't change, and the API says who may change one
   const canChange =
     data.meta?.permissions?.canManage === true &&
     state !== publicationStates.retired

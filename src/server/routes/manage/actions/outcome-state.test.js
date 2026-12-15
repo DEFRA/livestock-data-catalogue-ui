@@ -1,13 +1,6 @@
 import { shownForMilliseconds } from '../publish/publish-state.js'
 import { outcomeKinds, rememberOutcome, takeOutcome } from './outcome-state.js'
 
-/**
- * What an action keeps for its outcome page (UI-PAGES.md section 5.19, interim
- * decision 11): one outcome, in the server-side session, shown once and
- * forgotten after 2 minutes. How the pages use it is tested through them
- * (outcome-pages.test.js).
- */
-
 function requestWithSession() {
   const store = new Map()
   return {

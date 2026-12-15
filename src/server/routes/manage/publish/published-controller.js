@@ -14,16 +14,6 @@ import { assertCanManage, dataAssetOptions } from '../manage-route.js'
 import { readManagedDataAsset } from '../sections/read-managed-data-asset.js'
 import { takePublished } from './publish-state.js'
 
-/**
- * "Data asset published" (UI-PAGES.md section 5.11, UD23): the page that
- * publishing ends on, a confirmation with the identifier, what happens next,
- * the service's contact details and a link to give feedback. It shows only
- * straight after publishing, which the server-side session records and the page
- * then forgets, so an address typed, a reload or the Back button never shows a
- * confirmation for something that didn't happen: the user goes to the overview
- * instead. Who may see the data asset is checked first, so it is "Page not
- * found" for anyone who doesn't manage it, and for one that isn't published.
- */
 export const publishedController = {
   method: 'GET',
   path: `${manageAddress}/{identifier}/published`,

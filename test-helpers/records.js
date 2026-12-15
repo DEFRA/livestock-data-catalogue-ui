@@ -1,11 +1,5 @@
 import { jsonApiMediaType } from './catalogue-api.js'
 
-/**
- * Organisations, people and their lists as the API sends them, for page tests
- * (UD17). Built in the shape of the pinned contract's examples, with made-up
- * names.
- */
-
 export const ids = {
   agency: '00000000-0000-4000-8000-000000000001',
   department: '00000000-0000-4000-8000-000000000002',
@@ -19,10 +13,6 @@ export const ids = {
 export const organisationsPath = '/v1/organisations'
 export const deliveryGroupsPath = '/v1/delivery-groups'
 
-/**
- * An organisation resource. Pass `parent: null` for none.
- * @param {object} [options]
- */
 export function organisationResource({
   id = ids.agency,
   name = 'Example Agency',
@@ -56,10 +46,6 @@ export function organisationResource({
   }
 }
 
-/**
- * A delivery group resource, in the organisation given.
- * @param {object} [options]
- */
 export function deliveryGroupResource({
   id = ids.deliveryGroup,
   name = 'Example Delivery Group',
@@ -82,18 +68,6 @@ export function deliveryGroupResource({
   }
 }
 
-/**
- * A page of a list, as the API sends it.
- * @param {object[]} data - the resources of this page
- * @param {object} [options]
- * @param {string} [options.path]
- * @param {number} [options.page]
- * @param {number} [options.totalPages]
- * @param {number} [options.total]
- * @param {number} [options.size] - the page size the links name
- * @param {object} [options.extra] - more top-level members, such as included
- * @returns {[string, object]} what a stub handler returns
- */
 export function listAnswer(
   data,
   {
@@ -126,13 +100,6 @@ export function listAnswer(
   ]
 }
 
-/**
- * One resource as the API sends it, with its revision as the ETag.
- * @param {object} resource
- * @param {number} revision
- * @param {number} [status]
- * @returns {[string, object]}
- */
 export function resourceAnswer(resource, revision, status = 200) {
   return [
     JSON.stringify({ data: resource }),
@@ -146,13 +113,6 @@ export function resourceAnswer(resource, revision, status = 200) {
   ]
 }
 
-/**
- * An error as the API sends it, with a member at fault.
- * @param {number} status
- * @param {string} code
- * @param {string} [pointer]
- * @returns {[string, object]}
- */
 export function fieldErrorAnswer(status, code, pointer) {
   return [
     JSON.stringify({
@@ -168,11 +128,6 @@ export function fieldErrorAnswer(status, code, pointer) {
   ]
 }
 
-/**
- * A registered person, with the name and email address Microsoft Entra ID
- * gave the API. A person the directory can't give has no name or email.
- * @param {object} [options]
- */
 export function personResource({
   id = ids.person,
   name = 'Example Person',
@@ -201,10 +156,6 @@ export function personResource({
   }
 }
 
-/**
- * A user found in Microsoft Entra ID, to register as a person.
- * @param {object} [options]
- */
 export function directoryUserResource({
   id = 'aaaaaaaa-0000-4000-8000-000000000002',
   name = 'Example Person',
@@ -220,11 +171,6 @@ export function directoryUserResource({
   }
 }
 
-/**
- * The API's answer to a search of Microsoft Entra ID.
- * @param {object[]} users
- * @returns {[string, object]}
- */
 export function directoryAnswer(users) {
   return [
     JSON.stringify({ data: users, meta: { total: users.length } }),
@@ -232,11 +178,6 @@ export function directoryAnswer(users) {
   ]
 }
 
-/**
- * A reference value, as the API sends it: its code is its ID.
- * @param {string} type - the list's JSON:API type, such as domains
- * @param {object} attributes - the code, the name and the other members
- */
 export function referenceValueResource(type, attributes) {
   return {
     type,
@@ -246,12 +187,6 @@ export function referenceValueResource(type, attributes) {
   }
 }
 
-/**
- * The API's answer to a reference list, which says every user may keep it for
- * 5 minutes.
- * @param {object[]} values - from `referenceValueResource`
- * @returns {[string, object]} what a stub handler returns
- */
 export function referenceListAnswer(values) {
   return [
     JSON.stringify({ data: values, meta: { total: values.length } }),

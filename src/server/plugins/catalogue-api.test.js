@@ -55,8 +55,6 @@ describe('The catalogue API plugin', () => {
   beforeAll(async () => {
     server = await createServer()
 
-    // Records what each request logs, so a test can say what was logged and
-    // that no token was
     server.ext('onRequest', (request, h) => {
       for (const level of ['error', 'warn', 'info']) {
         const original = request.logger[level].bind(request.logger)

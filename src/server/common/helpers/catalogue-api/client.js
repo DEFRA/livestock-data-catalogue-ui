@@ -10,26 +10,9 @@ import {
 import { readErrors } from './json-api.js'
 import { checkAgainst, errorDocument } from './response-schemas.js'
 
-/**
- * The one server-side client for the catalogue API (UD5): Node's `fetch`, a
- * timeout on every call, the user's own access token from their server-side
- * session, the JSON:API media type, CDP's request ID, and `If-Match` on
- * changes. It refuses to call without an access token and only ever calls
- * paths under /v1 on the configured backend.
- *
- * Calls go through the CDP proxy without any code here: CDP sets
- * NODE_USE_ENV_PROXY, HTTPS_PROXY and NO_PROXY, and Node 24's `fetch` follows
- * them (see the README's Proxy section).
- */
-
 const jsonApiMediaType = 'application/vnd.api+json'
-// Only /v1 and then segments of letters, numbers, underscores and hyphens: an
-// identifier, a UUID, a reference code or a resource name. Nothing that can
-// change the host, add a query or climb out of /v1
 const apiPathPattern = /^\/v1(?:\/[A-Za-z0-9_-]+)+$/
 const revisionTagPattern = /^"(\d{1,15})"$/
-// The most of an answer the UI will read: 100 items a page is far below it, so
-// a bigger answer is a fault, and one that must not fill the instance's memory
 const bytesInMegabyte = 1024 * 1024
 const maxResponseMegabytes = 5
 const maxResponseBytes = maxResponseMegabytes * bytesInMegabyte
@@ -85,7 +68,6 @@ function buildHeaders(accessToken, { hasBody, revision }, method) {
         method
       )
     }
-    // A strong entity tag holding the revision, exactly as the API sends it
     headers['If-Match'] = `"${revision}"`
   }
 
@@ -128,11 +110,6 @@ function tooLarge(method) {
   return invalidResponseError(method, ['body: too-large'])
 }
 
-/**
- * Reads the body as text, counting the bytes as they arrive, so an answer that
- * is too large is stopped without being held in memory. A declared length that
- * is too large is refused before anything is read.
- */
 async function readBody(response, method) {
   const declaredBytes = Number(response.headers.get('content-length'))
   if (declaredBytes > maxResponseBytes) {
@@ -147,8 +124,6 @@ async function readBody(response, method) {
   const decoder = new TextDecoder()
   let receivedBytes = 0
   let text = ''
-  // Leaving the loop early, by the throw below, cancels the stream, so the rest
-  // of an oversize answer is never read
   for await (const chunk of response.body) {
     receivedBytes += chunk.byteLength
     if (receivedBytes > maxResponseBytes) {
@@ -159,10 +134,6 @@ async function readBody(response, method) {
   return text + decoder.decode()
 }
 
-/**
- * Sends the request and reads the whole body inside the timeout, so a body
- * that never finishes is stopped too.
- */
 async function send(url, init, method) {
   try {
     const response = await fetch(url, {
@@ -200,22 +171,7 @@ function readSuccess({ response, text }, schema, method) {
   }
 }
 
-/**
- * Creates the client for one request. It reads the access token from the
- * request's own session at the time of each call, never from anywhere else.
- * @param {import('@hapi/hapi').Request} request
- */
 export function createCatalogueApiClient(request) {
-  /**
-   * @param {string} method
-   * @param {string} path - under /v1, for example /v1/me
-   * @param {object} [options]
-   * @param {object|URLSearchParams} [options.query]
-   * @param {object} [options.body] - a JSON:API document
-   * @param {number} [options.revision] - the data asset's revision, for If-Match
-   * @param {import('joi').Schema} [options.schema] - checks a successful body
-   * @returns {Promise<{ status: number, body: any, revision: number|null, cacheControl: string|null }>}
-   */
   async function call(method, path, options = {}) {
     const { query, body, revision, schema } = options
     const accessToken = request.auth?.credentials?.accessToken

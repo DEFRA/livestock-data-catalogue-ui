@@ -51,7 +51,6 @@ describe('Staying signed in', () => {
     })
   }
 
-  /** The page's own CSRF token, then "Stay signed in" with it */
   async function pressStaySignedIn(jar) {
     const { crumb } = await loadCrumb(server, '/', jar)
     const response = await post(jar, new URLSearchParams({ crumb }).toString())
@@ -60,14 +59,12 @@ describe('Staying signed in', () => {
     return response
   }
 
-  /** Moves the sign-in time back, as for someone who signed in that long ago */
   async function ageSession(sessionId, agoMs) {
     const session = await server.userSessionCache.get(sessionId)
     const signedInAt = new Date(Date.now() - agoMs).toISOString()
     await server.userSessionCache.set(sessionId, { ...session, signedInAt })
   }
 
-  /** Signs in, then moves the sign-in time back */
   async function signInAgo(agoMs) {
     const saveSession = vi.spyOn(server.userSessionCache, 'set')
     const { jar } = await signIn(server)
@@ -176,7 +173,6 @@ describe('Staying signed in', () => {
     const readSession = server.userSessionCache.get.bind(
       server.userSessionCache
     )
-    // The first read checks the session, the second is just before the write
     vi.spyOn(server.userSessionCache, 'get')
       .mockImplementationOnce((id) => readSession(id))
       .mockImplementationOnce(async (id) => {

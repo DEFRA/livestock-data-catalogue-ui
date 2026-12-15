@@ -41,7 +41,6 @@ function normalise(text) {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-/** What follows a level 2 heading, up to the next one. */
 function sectionAfter($, heading) {
   return $('main h2')
     .filter((_index, element) => normalise($(element).text()) === heading)

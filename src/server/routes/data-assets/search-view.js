@@ -4,22 +4,10 @@ import { readDataAssetSummaries } from '#/server/common/helpers/data-assets/summ
 import { searchAddress } from '#/server/common/helpers/data-assets/search-address.js'
 import { searchFilters } from '#/server/common/helpers/data-assets/search-filters.js'
 
-/**
- * Turns what the search page read into what its template shows (UI-PAGES.md
- * section 4.2). Plain functions, tested through the page.
- */
-
 const pageTitle = 'Search data assets'
 const breakLongWords = 'govuk-!-text-break-word'
 const byName = (first, second) => first.name.localeCompare(second.name, 'en-GB')
 
-/**
- * Drops the values that no list can name, so an unknown value is never ticked
- * or listed. The API ignores unknown values too.
- * @param {Record<string, string[]>} selected - by parameter
- * @param {Record<string, Map<string, string>>} names - by list
- * @returns {Record<string, string[]>}
- */
 export function keepKnownValues(selected, names) {
   return Object.fromEntries(
     searchFilters.map(({ parameter, names: list }) => [
@@ -29,13 +17,6 @@ export function keepKnownValues(selected, names) {
   )
 }
 
-/**
- * The options of a filter. With results, they are the API's facets, which
- * have only values that would find something and their counts, and any chosen
- * value they leave out, which would find nothing. When the search words are
- * refused there are no results to count, so every value in the list is an
- * option, with no count.
- */
 function optionsFor(filter, facets, names, chosen) {
   if (facets === null) {
     return [...names[filter.names]]
@@ -62,8 +43,6 @@ function buildFilterGroups(facets, names, selected) {
         ({ value, name, count }) => ({
           value,
           text: count === undefined ? name : `${name} (${count})`,
-          // A name can be one long word, which the GOV.UK utility breaks at
-          // the edge of a narrow screen (WCAG 1.4.10)
           label: { classes: breakLongWords },
           checked: selected[filter.parameter].includes(value)
         })
@@ -91,10 +70,6 @@ function buildSelectedFilters(searchWords, selected, names) {
   )
 }
 
-/**
- * "[Type] owned by [organisation], in the [domain] domain. Last updated
- * [date]." Anything the lists can't name is left out.
- */
 function describeResult({
   typeName,
   organisationName,
@@ -127,15 +102,6 @@ function titleFor(totalPages, page, hasError) {
   return `${pageTitle} (page ${page} of ${totalPages})`
 }
 
-/**
- * @param {object} search
- * @param {ReturnType<import('./search-query.js').readSearchQuery>} search.query
- * @param {Record<string, string[]>} search.selected - the known values
- * @param {object|null} search.body - the API's results, or null when the
- * search words are refused
- * @param {Record<string, Map<string, string>>} search.names
- * @param {string|null} search.searchWordsError
- */
 export function buildSearchView({
   query,
   selected,

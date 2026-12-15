@@ -89,14 +89,12 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
     )
   }
 
-  /** The unrecognised checks that were logged, as structured fields */
   function loggedChecks() {
     return logs.entries
       .filter(({ args }) => args[0]?.publicationCheck)
       .map(({ args }) => args[0].publicationCheck)
   }
 
-  /** What "You need to:" lists, as [text, link] */
   function actionsOf($) {
     return $('main ul.govuk-list--bullet li')
       .toArray()
@@ -106,7 +104,6 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
       ])
   }
 
-  /** The cards of "Check before you publish", by title, with their rows */
   function cardsOf($) {
     return Object.fromEntries(
       $('.govuk-summary-card')
@@ -555,7 +552,6 @@ describe('Check and publish (UI-PAGES.md sections 3.3 and 5.10, journeys 2 and 3
       expect(information.change).toBe(
         `${base}/information-asset/choose?return=publish`
       )
-      // Nothing outstanding, so no answer is a link to a question
       expect(
         $('main .govuk-summary-list__value a[href*="return=publish"]')
       ).toHaveLength(0)

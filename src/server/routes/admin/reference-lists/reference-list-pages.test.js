@@ -69,7 +69,6 @@ describe('Reference lists (S02, S08 to S13, S15 to S17, S19 to S23, S25)', () =>
     )
   }
 
-  /** Each card: its title, and its rows by key, with the link in the row */
   function cardsOf($) {
     return $('.govuk-summary-card')
       .toArray()

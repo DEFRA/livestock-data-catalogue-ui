@@ -6,12 +6,6 @@ import {
   hasCredentialParameter
 } from './address-field.js'
 
-/**
- * An address with a key, a token or a password in it is refused (UI-PAGES.md
- * section 1): an address is saved and shown to everyone who can see the data
- * asset, so a link copied with a credential in it must not be kept.
- */
-
 const field = (addressKind, messages = {}) => ({
   type: 'address',
   addressKind,

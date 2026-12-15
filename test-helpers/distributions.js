@@ -11,13 +11,6 @@ import { manageHandlers } from './manage.js'
 import { ids as fixtureIds } from './data-asset-fixtures.js'
 import { listAnswer } from './records.js'
 
-/**
- * Data assets and a backend for the pages about distributions (UI-PAGES.md
- * section 5.7), as a data steward reads them, with every change answered as the
- * API does: the distribution, the data asset's new revision and
- * `meta.returnedToDraft` (UD17). Made-up data only.
- */
-
 export const base = `/manage/data-assets/${identifier}`
 export const distributionsAddress = `${base}/distributions`
 export const distributionsPath = `${dataAssetPath}/distributions`
@@ -27,13 +20,9 @@ const id = (number) =>
   `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`
 
 export const ids = Object.freeze({
-  // The complete distribution, delivered by a data service
   api: fixtureIds.apiDistribution,
-  // An event stream, which has a broker and a topic
   stream: fixtureIds.streamDistribution,
-  // A new distribution, which has only a name
   bare: id(603),
-  // What a POST makes
   created: id(699),
   service: fixtureIds.dataService,
   otherService: id(502),
@@ -42,13 +31,6 @@ export const ids = Object.freeze({
 
 const link = (type, linkedId) => ({ data: { type, id: linkedId } })
 
-/**
- * A distribution as the API sends it.
- * @param {object} options
- * @param {string} options.id
- * @param {object} options.attributes
- * @param {object} [options.relationships]
- */
 export function distribution({
   id: distributionId,
   attributes,
@@ -62,14 +44,12 @@ export function distribution({
   }
 }
 
-/** A distribution with only a name, as it is just after it is added */
 export const bareDistribution = () =>
   distribution({
     id: ids.bare,
     attributes: { name: 'Example Bare Distribution' }
   })
 
-/** A data service as the API sends it */
 export function dataService({ id: serviceId, title, endpoint }) {
   return {
     type: 'dataServices',
@@ -96,16 +76,6 @@ export const defaultServices = () => [
   })
 ]
 
-/**
- * A data asset as a manager reads it for the distributions pages. By default it
- * has 2 complete distributions (an API and an event stream), a manager's
- * permissions and the data service of the first.
- * @param {object} [options]
- * @param {string} [options.state] - DRAFT, PUBLISHED, DEPRECATED or RETIRED
- * @param {object} [options.permissions] - `meta.permissions`
- * @param {object[]} [options.distributions] - instead of the 2 complete ones,
- * from `distribution`
- */
 export function distributionsDocument({
   state = 'DRAFT',
   permissions,
@@ -127,7 +97,6 @@ export function distributionsDocument({
   return document
 }
 
-/** The relationships of a complete distribution, from the codes given */
 export function relationshipsOf({
   type = 'API',
   accessMethod = 'REST_API',
@@ -180,25 +149,6 @@ function serviceAnswer() {
   ]
 }
 
-/**
- * Stubs the backend for the distributions pages. The state it returns is a
- * plain object a test can change between calls: `state.document` is what GET
- * answers, `state.revision` its ETag, `state.checks` the outstanding
- * publication checks, and `state.requests` is every change that was sent, with
- * its document and its `If-Match`.
- * @param {object} [options]
- * @param {object} [options.document] - the data asset
- * @param {number} [options.revision]
- * @param {string[]} [options.roles] - the user's roles: a data steward
- * @param {[string, string][]} [options.checks] - the code and member of each
- * outstanding check
- * @param {object[]} [options.services] - the data services, from `dataService`
- * @param {Record<string, (request: Request) => unknown>} [options.overrides]
- * - replaces any answer
- * @param {(request: Request, state: object) => unknown} [options.answer] - the
- * answer to every change, for a refusal
- * @param {boolean} [options.returnedToDraft]
- */
 export function stubDistributionApi({
   document = distributionsDocument(),
   revision = 3,
@@ -281,6 +231,4 @@ export function stubDistributionApi({
   return state
 }
 
-// Opening a page and sending its form, and the 3 boxes of a date, are the same
-// for every page that changes a data asset
 export { dateBoxes, submitForm } from './responsibility.js'

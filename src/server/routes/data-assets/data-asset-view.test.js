@@ -11,7 +11,6 @@ function listOf(...entries) {
   return new Map(entries.map(([id, record]) => [id, { id, ...record }]))
 }
 
-/** The lists of names the page reads, with the values the fixture uses. */
 function lists() {
   return {
     dataAssetTypes: listOf(['MASTER_DATA', { name: 'Master Data' }]),

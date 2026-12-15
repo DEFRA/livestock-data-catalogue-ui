@@ -11,10 +11,6 @@ import {
   timedOutController
 } from './controller.js'
 
-/**
- * Sets up the routes for signing in and out with Microsoft Entra ID.
- * These routes are registered in src/server/plugins/router.js.
- */
 export const auth = {
   plugin: {
     name: 'auth',

@@ -9,18 +9,11 @@ import {
 import { loadChoicesFor } from './field-kinds.js'
 import { no, yes, yesNoField } from './yes-no-field.js'
 
-/**
- * The kinds of question that the responsibility pages added (UI-PAGES.md
- * section 5.6): choosing from every organisation or delivery group, the choice
- * of "None", and confirming with "Yes" or "No".
- */
-
 const agencyId = '00000000-0000-4000-8000-000000000001'
 const departmentId = '00000000-0000-4000-8000-000000000002'
 const groupId = '00000000-0000-4000-8000-000000000101'
 const otherGroupId = '00000000-0000-4000-8000-000000000102'
 
-/** A client that answers each path with the list it is given, one page */
 function clientFor(lists) {
   return {
     get: vi.fn(async (path) => ({

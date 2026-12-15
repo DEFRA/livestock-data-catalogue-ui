@@ -15,13 +15,6 @@ import {
 } from './question-answers.js'
 import { refusalPageFor } from './question-failures.js'
 
-/**
- * The parts that let a question page be one of several steps, be about a record
- * inside the data asset, create a record, and explain a refusal as a page
- * (UI-PAGES.md section 5.7). How the pages behave is tested through the
- * distribution pages.
- */
-
 const identifier = 'DA11111'
 const distributionId = '00000000-0000-4000-8000-000000000601'
 const newId = '00000000-0000-4000-8000-000000000602'

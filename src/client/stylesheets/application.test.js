@@ -7,7 +7,6 @@ import { themeColour } from '#/config/nunjucks/context/theme-colour.js'
 const root = config.get('root')
 const compileTimeoutMs = 60000
 
-// The same load paths as vite.config.js
 function compileApplicationStyles() {
   return compileAsync(
     path.join(root, 'src/client/stylesheets/application.scss'),
@@ -27,7 +26,6 @@ function compileApplicationStyles() {
 describe('The compiled stylesheet', () => {
   let css
 
-  /** The declarations of the first rule for a selector, as written in the CSS. */
   function declarationsOf(selectorPattern) {
     const rule = new RegExp(String.raw`${selectorPattern}\s*\{([^}]*)\}`).exec(
       css
@@ -67,7 +65,6 @@ describe('The compiled stylesheet', () => {
     expect(declarationsOf('\\.app-skip-to-results')).toMatch(
       /(?:^|;)\s*display:\s*block\s*(?:;|$)/
     )
-    // GOV.UK Frontend's own breakpoint for tablet, in ems
     expect(css).toMatch(
       /@media\s*\(min-width:\s*40\.0625em\)\s*\{\s*\.app-skip-to-results:not\(:active\):not\(:focus\)/
     )

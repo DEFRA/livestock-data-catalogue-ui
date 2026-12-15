@@ -24,7 +24,6 @@ describe('#cacheControl', () => {
 
   beforeAll(async () => {
     server = await createServer()
-    // A page that refuses with a 403 status, as later refusal pages will
     server.route({
       method: 'GET',
       path: forbiddenPath,
@@ -36,7 +35,6 @@ describe('#cacheControl', () => {
           })
           .code(statusCodes.forbidden)
     })
-    // A page that fails with an error nobody expected
     server.route({
       method: 'GET',
       path: errorPath,
@@ -98,7 +96,6 @@ describe('#cacheControl', () => {
     const response = await server.inject({ method: 'GET', url, auth })
     const $ = cheerio.load(response.payload)
 
-    // "gtm" as a word, not as 3 letters, which a random CSRF token can hold
     expect(response.payload).not.toMatch(/google|googletagmanager|\bgtm\b/i)
     expect($('iframe')).toHaveLength(0)
     expect($('.govuk-cookie-banner')).toHaveLength(0)

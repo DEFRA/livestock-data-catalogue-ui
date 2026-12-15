@@ -111,7 +111,6 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       .map((link) => [normalise($(link).text()), $(link).attr('href')])
   }
 
-  /** A browser that has searched for a person */
   async function searched(name = 'Distinctive') {
     const browser = createBrowser(server)
     await browser.get(findAddress)
@@ -119,11 +118,6 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
     return { browser, ...result }
   }
 
-  /**
-   * A browser that has searched for a person and chosen one. Its forms to
-   * register carry the hidden field the register page carries, with the person
-   * the page was made for (a test can send another in `fields`).
-   */
   async function chosen(choice = objectId) {
     const { browser } = await searched()
     await browser.get(resultsAddress)
@@ -133,7 +127,6 @@ describe('Register a person from Microsoft Entra ID (S03)', () => {
       if (url !== registerAddress) {
         return post(url, fields, options)
       }
-      // `entraObjectId: null` sends a form with no hidden field
       const { entraObjectId, ...rest } = { entraObjectId: choice, ...fields }
       return post(
         url,

@@ -33,7 +33,6 @@ describe('The registry of manage pages and the table of sections', () => {
     )
   }
 
-  /** Every page the manage area can link to: the pages and the sections. */
   const everyPage = [...managePages, ...sections]
 
   test('Should have a GET route for every page and section that is built, so a link to it never leads to Page not found', () => {

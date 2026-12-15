@@ -17,12 +17,6 @@ import {
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 import { openApi } from '#/test-helpers/openapi.js'
 
-/**
- * What the pages that add, name and describe a distribution ask and send
- * (UI-PAGES.md section 5.7, S18 to S23): its name and description, and its
- * type, access method, format, authentication and licence.
- */
-
 const apiAddress = `${distributionsAddress}/${ids.api}`
 const mustStayComplete =
   'Catalogue users can still see this data asset, so it must keep everything it needs to be published'

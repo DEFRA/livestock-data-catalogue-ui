@@ -1,10 +1,5 @@
 import { adminOptions } from './admin-route.js'
 
-/**
- * Manage the catalogue (UI-PAGES.md section 6.1): links to the administration
- * pages. Only catalogue administrators see it; everyone else sees "Page not
- * found". A link is here only when its page is built.
- */
 export const landingController = {
   method: 'GET',
   path: '/admin',

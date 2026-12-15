@@ -29,17 +29,9 @@ import {
   summaryHref
 } from './distribution-words.js'
 
-/**
- * The pages that give a distribution its addresses, its data service, its
- * version and size, and that remove it (UI-PAGES.md section 5.7).
- */
-
 const maxAddressText = maxAddressLength.toLocaleString('en-GB')
-// An address can be copied with a key, a token or a password in it, which would
-// then be saved and shown to everyone who can see the data asset
 const addressHint = 'Do not include keys, tokens or passwords in the address'
 
-/** An address, with the words for what it is and an example of one */
 function addressQuestionField({ member, label, name, kind, example }) {
   return {
     type: 'address',
@@ -86,11 +78,6 @@ const addressFields = [
   })
 ]
 
-/**
- * Where people get a distribution. Only an event stream has a broker and a
- * topic (S18), and the API clears them when the type stops being one, so the
- * page asks for them only when the distribution is one now.
- */
 export const addressesQuestion = distributionPage({
   slug: 'addresses',
   heading: 'Where can people get it?',
@@ -103,11 +90,6 @@ export const addressesQuestion = distributionPage({
   })
 })
 
-/**
- * Which data service delivers the distribution: one of the data services, none,
- * or a new one, which is added on its own page first (so this page saves
- * nothing when it is chosen).
- */
 export const dataServiceQuestion = distributionPage({
   slug: 'data-service',
   heading: 'Which data service delivers it?',
@@ -129,13 +111,6 @@ export const dataServiceQuestion = distributionPage({
 
 const endpointExample = 'https://api.example.com/movements'
 
-/**
- * Adding a data service, which is in a list of its own, then linking the
- * distribution to it, which is a change to the data asset (so it has the
- * revision): `addDataServiceAndLink` does the second call. The first can't be
- * undone. If someone else changed the data asset meanwhile, the user is told the
- * data service was added and is sent to choose it, not to add it again.
- */
 export const addDataServiceQuestion = distributionPage({
   slug: 'add-data-service',
   heading: 'Add a new data service',
@@ -171,8 +146,6 @@ export const addDataServiceQuestion = distributionPage({
       path: dataServicesPath,
       type: 'dataServices',
       isOutsideDataAsset: true,
-      // A new data service has no old address to remove, and the API takes
-      // `null` only to change one, so a blank address is left out
       leavesOutBlanks: true,
       schema: dataServiceDocument,
       afterSave: ({ client, revision, saved }) =>
@@ -189,7 +162,6 @@ export const addDataServiceQuestion = distributionPage({
 
 const maxVersionLength = 200
 
-/** The version and the size, which are both optional */
 export const versionAndSizeQuestion = distributionPage({
   slug: 'version-and-size',
   heading: 'Version and size (optional)',
@@ -217,11 +189,6 @@ export const versionAndSizeQuestion = distributionPage({
   ]
 })
 
-/**
- * "You cannot remove [name]": the data asset is deprecated, which catalogue
- * users can still see, so it must keep at least 1 distribution (UQ13). It is a
- * page, because nothing on the form is wrong (UI-PAGES.md section 5.18).
- */
 function cannotRemovePage(name) {
   return ({ identifier }) => ({
     heading: `You cannot remove ${name}`,
@@ -234,7 +201,6 @@ function cannotRemovePage(name) {
   })
 }
 
-/** What removing says it will do to the page's words, for a distribution */
 function removeWords(name) {
   const heading = `Are you sure you want to remove ${name}?`
 
@@ -250,7 +216,6 @@ function removeField(question, message) {
     member: 'confirm',
     changes: distributionsMember,
     question,
-    // The question names the distribution, which can be one long word
     hasUserText: true,
     messages: { REQUIRED: message }
   }
@@ -258,11 +223,6 @@ function removeField(question, message) {
 
 const genericRemoval = removeWords('this distribution')
 
-/**
- * Removing a distribution, after the user confirms it. "No" leaves everything as
- * it is. It is a change inside the data asset, which sends a published one back
- * to Draft, and the API answers with 200 and `meta.returnedToDraft`.
- */
 export const removeQuestion = distributionPage({
   slug: 'remove',
   heading: genericRemoval.heading,

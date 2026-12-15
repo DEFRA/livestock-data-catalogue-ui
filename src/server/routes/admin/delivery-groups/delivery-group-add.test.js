@@ -39,7 +39,6 @@ const manyOrganisationsCount = 120
 
 const savedMessage = 'A user saved a change to the catalogue'
 
-/** The lines logged about a save: there is at most one for each save */
 function savedLines(logs) {
   return logs.entries.filter(({ args }) => args[1] === savedMessage)
 }
@@ -301,8 +300,6 @@ describe('Add a delivery group (S04)', () => {
     })
 
     test('Should count a line break as one character, as the API does, and send it as \\n', async () => {
-      // A browser sends each line break as \r\n: 399 lines of "line" and then
-      // "lines" are 2,394 + 5 characters as sent and 2,000 as the API counts them
       const description = `${'line\r\n'.repeat(399)}lines`
 
       const { response } = await add({ ...validAnswers, description })

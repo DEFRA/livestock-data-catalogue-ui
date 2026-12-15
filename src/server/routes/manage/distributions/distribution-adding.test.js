@@ -14,14 +14,6 @@ import {
   stubDistributionApi
 } from '#/test-helpers/distributions.js'
 
-/**
- * Adding a distribution takes several pages (UI-PAGES.md sections 1 and 5.7,
- * S18 to S24): it is saved after its name, then each page updates it and goes
- * on to the next, with a back link to the page before, and after the last the
- * user is back at the distributions. A user who comes from "Check before you
- * publish" goes back there at the end.
- */
-
 const created = `${distributionsAddress}/${ids.created}`
 const adding = '?adding=yes'
 const summary = distributionsAddress
@@ -29,7 +21,6 @@ const publish = '/manage/data-assets/DA11115/publish'
 const draftAgain =
   'Example Animal Movements is a draft again. Catalogue users cannot see it until you publish it again.'
 
-/** What a user answers on each page, in the order they are asked */
 const steps = [
   { slug: 'type', fields: { distributionType: 'API' } },
   { slug: 'access-method', fields: { accessMethod: 'REST_API' } },
@@ -66,7 +57,6 @@ describe('Adding a distribution takes several pages (UI-PAGES.md section 5.7)', 
     clearReferenceDataCache()
   })
 
-  /** The data asset as it is once the new distribution has been saved */
   function withCreated(state) {
     state.document = distributionsDocument({
       distributions: [

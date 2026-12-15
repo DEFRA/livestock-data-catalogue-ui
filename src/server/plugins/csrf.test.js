@@ -131,7 +131,6 @@ describe('#csrf', () => {
         options: managerOptions({ form: {} }),
         handler: () => 'saved'
       })
-      // Under a restricted address, but not marked, so it asks for the token
       probe.route({
         method: 'POST',
         path: '/manage/data-assets/test-unguarded',

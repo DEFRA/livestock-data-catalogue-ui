@@ -50,26 +50,16 @@ function showForm(h, { value, formErrors }) {
   return formErrors ? view.code(statusCodes.badRequest) : view
 }
 
-/**
- * The page to find someone in Microsoft Entra ID (UI-PAGES.md section 6.4). It
- * never shows an earlier name, which is personal data.
- */
 export const findPageController = {
   method: 'GET',
   path: findAddress,
   options: adminOptions(),
   handler(request, h) {
-    // Starting again: nothing found or chosen before is kept
     forgetPeople(request)
     return showForm(h, { value: '', formErrors: null })
   }
 }
 
-/**
- * Asks the API to search Microsoft Entra ID. The name is in the body of a
- * POST, never an address (UD10). Nothing is saved by the search.
- * @returns {Promise<import('./registration-state.js').FoundPerson[]>}
- */
 async function searchDirectory(client, searchText) {
   const { body } = await client.post(directorySearchPath, {
     body: {
@@ -88,13 +78,6 @@ async function searchDirectory(client, searchText) {
   }))
 }
 
-/**
- * Finds the people whose names match. The words must be 2 to 100 characters,
- * as the API says; the people found are kept in the user's session for the
- * next page (the name is in no address), and the user goes on to choose one.
- * When the directory can't be reached, nobody has been found, and the page
- * says so.
- */
 export const findController = {
   method: 'POST',
   path: findAddress,

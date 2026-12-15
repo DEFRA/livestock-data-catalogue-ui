@@ -19,13 +19,6 @@ import {
   stubDistributionApi
 } from '#/test-helpers/distributions.js'
 
-/**
- * The distributions summary (UI-PAGES.md section 5.7, journeys 2 and 3
- * criteria 10, 16 and 22, S18 to S24): a card for each distribution, the
- * "Incomplete" tag, the link to each missing answer, the button to add one, and
- * the rules of a deprecated and a retired data asset (UQ13).
- */
-
 const serviceName = 'Livestock Data Catalogue'
 const takesItOut =
   'Saving a change will take this data asset out of the catalogue until you publish it again.'
@@ -478,7 +471,6 @@ describe('Distributions: the summary (UI-PAGES.md section 5.7)', () => {
       expect($('main a.govuk-button')).toHaveLength(0)
       expect(normalise($('.govuk-inset-text').text())).toBe(cannotAddOrRemove)
       expect($('.govuk-summary-card__actions')).toHaveLength(0)
-      // It can still be changed: it stays deprecated
       expect($('.govuk-summary-list__actions a').length).toBeGreaterThan(0)
     })
 

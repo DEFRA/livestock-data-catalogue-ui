@@ -4,7 +4,6 @@ import { formatDuration } from '#/server/common/helpers/format-duration.js'
 
 const millisecondsInSecond = 1000
 
-// Open to everyone, but someone who is signed in still sees the Sign out link
 const openToEveryone = { auth: { mode: 'try' } }
 
 export const reportAProblemController = {

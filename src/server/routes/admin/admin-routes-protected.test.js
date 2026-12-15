@@ -1,13 +1,6 @@
 import { createServer } from '#/server/server.js'
 import { requireAdministrator } from './admin-route.js'
 
-/**
- * Every route under /admin must have the administrator check that
- * `adminOptions` adds, so a new administration page can't be built without
- * it. Hapi keeps the check as a function in the route's `onPostAuth`
- * extensions, wrapped, so it is found by its source, which is the check's own.
- */
-
 const adminPrefix = '/admin'
 const checkSource = requireAdministrator.method.toString()
 
@@ -21,10 +14,6 @@ function hasAdministratorCheck(route) {
     .some((method) => method.toString() === checkSource)
 }
 
-/**
- * @param {{ method: string, path: string, settings: object }[]} table
- * @returns {string[]} the administration routes with no administrator check
- */
 function unprotectedAdminRoutes(table) {
   return table
     .filter(isAdminRoute)

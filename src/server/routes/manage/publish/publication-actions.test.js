@@ -3,7 +3,6 @@ import { actionsForChecks } from './publication-actions.js'
 const distributionId = '00000000-0000-4000-8000-000000000601'
 const base = '/manage/data-assets/DA11115'
 
-/** A stand-in for `linksFor`: every page is built */
 function links(path, params) {
   return `${base}/${path.replace('{distributionId}', params?.distributionId ?? '')}`
 }

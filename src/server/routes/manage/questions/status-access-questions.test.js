@@ -20,13 +20,6 @@ import {
   personResource
 } from '#/test-helpers/records.js'
 
-/**
- * The questions about status and updates, and about access rights and
- * provenance (UI-PAGES.md section 5.5, journeys 2 and 3 criteria 7, 8, 13 and
- * 17, REG-AC-042, REG-AC-048, MNT-AC-021, MNT-AC-022). How every question page
- * saves and fails is in question-pages.test.js.
- */
-
 const takesItOut =
   'Saving a change will take this data asset out of the catalogue until you publish it again.'
 const checkAgain = 'Check your answer, then save it again'
@@ -231,8 +224,6 @@ describe('The status and access questions (UI-PAGES.md section 5.5)', () => {
         lifecycleState: 'IN_DEVELOPMENT'
       })
 
-      // The overview says "Data: ..." for the lifecycle state and the tag for
-      // the publication state, which this page never sends
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(JSON.stringify(state.sent.document)).not.toContain(
         'publicationState'
@@ -473,7 +464,6 @@ describe('The status and access questions (UI-PAGES.md section 5.5)', () => {
         (request) => new URL(request.url).pathname === peoplePath
       )
       expect(reads).toHaveLength(3)
-      // The API keeps `include` in the links to the next pages
       expect(queryOf(reads[0]).get('include')).toBe('organisation')
       for (const read of reads) {
         expect(queryOf(read).get('page[size]')).toBe(fullPageSize)

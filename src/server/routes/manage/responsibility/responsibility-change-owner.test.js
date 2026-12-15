@@ -19,12 +19,6 @@ import {
   submitForm
 } from '#/test-helpers/responsibility.js'
 
-/**
- * "Change the data owner" (UI-PAGES.md section 5.6, journeys 2 and 3 criterion
- * 18, D39, S17), for catalogue administrators: when the current data owner
- * stops, who the new one is and when they start.
- */
-
 const address = `${responsibilityAddress}/change-data-owner`
 const stops = 'currentDataOwnerEffectiveToDate'
 const starts = 'newDataOwnerEffectiveFromDate'

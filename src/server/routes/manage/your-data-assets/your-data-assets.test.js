@@ -93,7 +93,6 @@ describe('Your data assets (UI-PAGES.md section 5.1, journeys 2 and 3 criteria 1
     )
   }
 
-  /** Each card as [title, identifier, state, last changed, next review]. */
   function cardsOf($) {
     return $('.govuk-summary-card')
       .toArray()

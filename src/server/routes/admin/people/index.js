@@ -10,11 +10,6 @@ import {
   resultsPageController
 } from './results-controller.js'
 
-/**
- * The people pages' routes (UI-PAGES.md section 6.4): the list, finding
- * someone in Microsoft Entra ID, choosing them, registering them with their
- * organisation, and the outcome page.
- */
 export const peopleRoutes = [
   peopleListController,
   findPageController,

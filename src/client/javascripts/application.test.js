@@ -22,7 +22,6 @@ describe('#application (the browser script)', () => {
 
   beforeAll(async () => {
     await import('./application.js')
-    // Read now: the mock's calls are cleared before each test
     startedComponents = mockCreateAll.mock.calls.map(([component]) => component)
   })
 

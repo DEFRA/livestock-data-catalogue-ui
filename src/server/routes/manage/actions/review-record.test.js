@@ -22,13 +22,6 @@ import {
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 import { dateBoxes } from '#/test-helpers/responsibility.js'
 
-/**
- * Recording a review (UI-PAGES.md section 5.13, journeys 2 and 3 criteria 15 and
- * 19, MNT-AC-011): when it was reviewed, who reviewed it, when the next review is
- * due and who approved it. How every question page saves and fails is in
- * question-pages.test.js.
- */
-
 const title = 'Example Animal Movements'
 const seenAtOnce =
   'Catalogue users will see this change as soon as you save it.'
@@ -60,7 +53,6 @@ describe('Record a review (UI-PAGES.md section 5.13)', () => {
     return completeDocument({ state, permissions })
   }
 
-  /** A complete form: reviewed on 4 March 2027, next due in a year */
   const form = (extra = {}) => ({
     ...dateBoxes('lastReviewedDate', '4', '3', '2027'),
     lastReviewedBy: people.first,
@@ -159,7 +151,6 @@ describe('Record a review (UI-PAGES.md section 5.13)', () => {
 
       const { $ } = await createBrowser(server).get(reviewAddress)
 
-      // Sorted by name: Example Approver, then Example Reviewer
       expect(
         $('input[name="lastReviewedBy"]')
           .toArray()

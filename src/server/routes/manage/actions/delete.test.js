@@ -20,13 +20,6 @@ import {
   identifier
 } from '#/test-helpers/manage-data-asset.js'
 
-/**
- * Deleting a draft (UI-PAGES.md sections 5.16 and 5.18, journeys 2 and 3
- * criterion 14, D42, and the design review's interim decisions 5 and 7): a
- * question that asks the user to confirm, with the warning button that names the
- * action, and a page for each refusal, not an error message.
- */
-
 const title = 'Example Animal Movements'
 const question = `Are you sure you want to delete ${title}?`
 const linkedIdentifiers = ['DA21111', 'DA21112', 'DA21113']
@@ -51,7 +44,6 @@ describe('Delete a draft (UI-PAGES.md section 5.16)', () => {
     clearReferenceDataCache()
   })
 
-  /** A draft the user may delete (and retire) */
   const draft = (permissions = { canDelete: true, canRetire: true }) =>
     completeDocument({ state: 'DRAFT', permissions })
 

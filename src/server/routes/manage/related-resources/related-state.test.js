@@ -5,11 +5,6 @@ import {
   keptRelatedAnswers
 } from './related-state.js'
 
-/**
- * What the first page of adding a related resource keeps in the session
- * (UI-PAGES.md section 5.9).
- */
-
 function requestFor(identifier, stored = {}) {
   return {
     params: { identifier },

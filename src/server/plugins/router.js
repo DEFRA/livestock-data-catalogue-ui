@@ -16,19 +16,13 @@ export const router = {
     name: 'router',
     async register(server) {
       await server.register([inert])
-      // Health-check route. Used by platform to check if service is running, do not remove!
       await server.register([health])
-      // Cookie consent & policy page
       await server.register([cookies])
-      // Report a problem, the accessibility statement and the privacy notice
       await server.register([support])
-      // Signing in and out with Microsoft Entra ID
       await server.register([auth])
 
-      // Application specific routes, add your own routes here
       await server.register([home, dataAssets, manage, admin])
 
-      // Static assets
       if (!config.get('isProduction') && !config.get('isTest')) {
         await (async () => {
           const createViteServer = (await import('vite')).createServer

@@ -7,30 +7,13 @@ import { dataAssetIdentifierPattern } from '#/server/common/helpers/catalogue-ap
 import { dataAssetHref } from '#/server/common/helpers/data-assets/summaries.js'
 import { isHttpsAddress } from '#/server/common/helpers/format-values.js'
 
-/**
- * Related data assets and resources on the data asset page (UI-PAGES.md
- * section 4.3). Only published and deprecated data assets show, even when the
- * API returns more to a manager, and an address outside the catalogue shows
- * only when it is `https` (UD19, BQ20).
- */
-
-// What a catalogue user can see: published and deprecated data assets
 const visibleStates = new Set(['PUBLISHED', 'DEPRECATED'])
 const replacedBy = 'REPLACED_BY'
 
-/**
- * Whether a data asset's state lets catalogue users see it.
- * @param {string|null} state - a publication state code
- */
 export function isVisibleState(state) {
   return visibleStates.has(state)
 }
 
-/**
- * A link to a target data asset, if it is included with its title and is
- * published or deprecated. A manager's answer gives a target they can't see
- * as its identifier only, and drafts and retired ones with their state.
- */
 function dataAssetLink(relationship, included) {
   const target = relatedResource(relationship, 'target', included)
   const title = target?.attributes?.titleName
@@ -71,11 +54,6 @@ function relationshipsWithLinks({ data, included }) {
   )
 }
 
-/**
- * The related links, grouped by how the data asset relates to them, in the
- * order of the relationship types list.
- * @returns {{ heading: string, links: { href: string, title: string }[] }[]}
- */
 export function buildRelatedGroups(context) {
   const relationships = relationshipsWithLinks(context)
 
@@ -91,11 +69,6 @@ export function buildRelatedGroups(context) {
     .filter(({ links }) => links.length > 0)
 }
 
-/**
- * The data asset that replaces this one, if it is visible. Without one, the
- * page says the data asset is being replaced and links nowhere.
- * @returns {{ href: string, title: string }|null}
- */
 export function findReplacement(context) {
   const found = relationshipsWithLinks(context).find(
     ({ typeCode, link }) => typeCode === replacedBy && link !== null

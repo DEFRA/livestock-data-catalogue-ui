@@ -9,10 +9,6 @@ import { adminOptions } from '../admin-route.js'
 import { buildPeopleListView } from './people-list-view.js'
 import { peopleAddress, peoplePath } from './people-paths.js'
 
-/**
- * The list of registered people (UI-PAGES.md section 6.4), 10 to a page. A page
- * number that isn't one, or is past the last page, goes back to page 1.
- */
 export const peopleListController = {
   method: 'GET',
   path: peopleAddress,

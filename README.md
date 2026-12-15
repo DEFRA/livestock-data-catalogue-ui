@@ -133,17 +133,16 @@ There is no client secret: the service proves who it is to Entra ID with a short
    also ends 21 hours after
    sign-in (`SESSION_ABSOLUTE_TTL`), however active the user is. The session records when the user signed in, and one
    with no usable sign-in time is ended too (it fails closed). Redis keeps a session for the idle limit or the time left
-   before the absolute end, whichever is shorter, so it never keeps one past its end ([ADR 0002](docs/adr/0002-session-limits.md)).
+   before the absolute end, whichever is shorter, so it never keeps one past its end.
    `POST /auth/stay-signed-in` (with the CSRF token) is what the timeout warning's "Stay signed in" button calls: it
    saves the session at once, not once a minute, and answers 204, or 401 when the session has gone, or 503 when it can't
-   be saved. It can be done as often as the user likes until the absolute end ([ADR 0014](docs/adr/0014-timeout-warning.md)).
+   be saved. It can be done as often as the user likes until the absolute end.
 6. The "Sign out" link in the service navigation opens `GET /auth/sign-out`, a page with a "Sign out" button in a form.
    A GET never signs anyone out. The button does `POST /auth/sign-out` with the CSRF token (`crumb`), which deletes the
    session and cookie, then sends the user to Entra ID's sign-out page, which returns them to `/auth/signed-out`. A
    POST without the token is refused and the user stays signed in. If Entra ID can't be reached, the user is signed
    out of this service and sent straight to `/auth/signed-out`. Signing out ends only that session: a user signed in
-   on another browser stays signed in there until its own limit ([ADR 0003](docs/adr/0003-concurrent-sessions.md),
-   [ADR 0004](docs/adr/0004-sign-out-by-post.md)).
+   on another browser stays signed in there until its own limit.
 
 Return paths must be on this service and not under `/auth/` (checked after decoding); anything else returns the user to
 `/`. A signed-in user who visits `/auth/sign-in` is sent straight on, so a link from another site can't end their
@@ -174,7 +173,7 @@ instead of a redirect to sign in (see "The timeout warning" below).
 
 WCAG 2.2.1 (Timing Adjustable) says a time limit of 20 hours or less must be warned about, with at least 20 seconds to
 respond, and the user must be able to extend it at least 10 times. The idle limit is 4 hours, so every page for a
-signed-in user has a warning ([ADR 0014](docs/adr/0014-timeout-warning.md), LDATSPR-53). The decisions it records:
+signed-in user has a warning (LDATSPR-53). The decisions about it:
 
 - **Why not HMRC's timeout dialog.** It was vetted (`hmrc-frontend` 7.48.0, Apache-2.0, 3 maintainers, no advisories,
   no install scripts), but its source sends "Stay signed in" as a `GET` with no CSRF token, signs out with a link and
@@ -199,7 +198,7 @@ signed-in user has a warning ([ADR 0014](docs/adr/0014-timeout-warning.md), LDAT
   `/auth/timed-out`. On any other failure the dialog stays open and says "We could not keep you signed in. Try again, or
   sign out."
 - **Sign out** is a secondary `govukButton` in the same form, with `formaction="/auth/sign-out"`, so it is a native POST
-  with the CSRF token ([ADR 0004](docs/adr/0004-sign-out-by-post.md)).
+  with the CSRF token.
 - **When the time runs out** the script goes to `/auth/timed-out` and sends nothing.
 - **Other tabs.** A `BroadcastChannel` tells the tabs of the same browser when one is used (`{ type: 'activity', at }`),
   so a tab left open doesn't warn about, or sign the user out of, a session that is still alive, and when the user is
@@ -217,8 +216,8 @@ it was before. A later pull request should show the same page for this case.
 
 **Request for a Defra exception.** The warning is a component that isn't in the GOV.UK Design System. The team has yet to
 ask Defra's design and standards contacts for an exception, and has yet to have the warning tested with assistive
-technology: see the request in [ADR 0014](docs/adr/0014-timeout-warning.md). It uses only GOV.UK Frontend's styles and the
-browser's own `<dialog>`, follows HMRC's published service timeout pattern, and adds no dependency.
+technology (tracked in [LDATSPR-53](https://eaflood.atlassian.net/browse/LDATSPR-53)). It uses only GOV.UK Frontend's
+styles and the browser's own `<dialog>`, follows HMRC's published service timeout pattern, and adds no dependency.
 
 **Manual checks** (they can't be automated; do them for each release that changes the warning, with a short idle time
 such as `SESSION_COOKIE_TTL=300000 SESSION_CACHE_TTL=300000 SESSION_WARNING_SECONDS=60`):
@@ -278,7 +277,8 @@ the backend's CDP address for that environment, `https://livestock-data-catalogu
 credentials are not), and unless `ENVIRONMENT` is made of lower case letters, numbers and hyphens. A changed setting
 can't send users' access tokens to another host.
 
-[.env.example](./.env.example) lists the variables for local use.
+[.env.example](./.env.example) sets `ENVIRONMENT` for local use. Copy it to `.env` and add the variables from the table
+above that you need. Use placeholders only: never put real secrets or real IDs in either file.
 
 ### CDP configuration
 
@@ -389,7 +389,7 @@ registers, so a new cookie, or a changed name or lifetime, fails the build until
 ### Cookies and analytics
 
 The service uses essential cookies only: no analytics and no other non-essential cookies in Phase 1, so there is
-no cookie banner and nothing to accept or reject ([ADR 0001](docs/adr/0001-no-analytics-in-phase-1.md)). The template's
+no cookie banner and nothing to accept or reject. The template's
 Google Tag Manager, analytics cookie, banner and `GOOGLE_TAG_MANAGER_KEY` setting are removed, and the content
 security policy names no Google host. If analytics is ever agreed, the change that adds it puts back only the hosts it
 needs, after the data protection impact assessment (DPIA) and an update to the privacy notice.
@@ -474,8 +474,7 @@ How it is built, and what to change:
 
 Every catalogue page reads from or writes to the backend API, through one server-side client (UD5 in the UI plan,
 [LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36)). Browsers never call the API. The UI decides no permission
-and no business rule: it shows what the API says and the API checks every request again
-([ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)).
+and no business rule: it shows what the API says and the API checks every request again.
 
 The code is in `src/server/common/helpers/catalogue-api/`:
 
@@ -639,8 +638,8 @@ try {
 ### The navigation and the user's capabilities
 
 The `user-capabilities` plugin reads `GET /v1/me` before each page for a signed-in user and keeps the roles and the
-registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call
-([ADR 0006](docs/adr/0006-user-capabilities-from-the-api.md)). It skips `/auth/` and `/public/`, so signing out never needs
+registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call. It
+skips `/auth/` and `/public/`, so signing out never needs
 the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged once; the refusal is kept in their session for 60 seconds, so the next requests make no call. On a page that is open to everyone (auth mode `try`, such as the footer pages) any failure to read the roles leaves the navigation with only the links everyone may see ("Data assets") and "Sign out", and the page still opens.
 
 `src/config/nunjucks/context/navigation-items.js` lists the navigation's links. A link is shown only when its page is built
@@ -770,7 +769,7 @@ a test changes only what it cares about. `expectNoAccessibilityViolations` (axe)
 
 For catalogue administrators only (UI-PAGES.md section 6). "Manage the catalogue" in the navigation, and `/admin`, lead to
 them. A data steward or a catalogue user sees "Page not found" on every one, for GET and POST, and a security event is
-logged (the API refuses them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). A link on `/admin` is
+logged (the API refuses them anyway). A link on `/admin` is
 added by the pull request that builds its page.
 
 | Page                 | Address                                               | Plan item | What it does                                                                                               |
@@ -959,7 +958,7 @@ px`): too wide. With `govuk-!-text-break-word` on the search result, the filter 
 For data stewards and catalogue administrators (UI-PAGES.md section 5), under `/manage/data-assets`. "Your data assets" in
 the navigation leads to them, and shows as the current page on the list and as the active section on every page below
 it. A catalogue user sees "Page not found" on every one, for GET and POST, and a security event is logged (the API refuses
-them anyway, [ADR 0005](docs/adr/0005-the-ui-decides-no-permission.md)). Which data assets a user manages is for the API
+them anyway). Which data assets a user manages is for the API
 to say: a page that reads a data asset checks `meta.permissions.canManage` and shows "Page not found" when it isn't true.
 
 | Page                    | Address                                                                              | Plan item | What it does                                                                                                                                                                               |
@@ -1022,22 +1021,19 @@ Code: `src/server/routes/manage/`. How it is organised, so a later pull request 
   uses: `question-context.js` (reads the data asset and its revision, and what the questions offer),
   `question-answers.js` (the form's rules, the answers, the document to send, where the API's errors are shown),
   `question-view.js`, `question-notice.js` (the warning or inset), `question-address.js` (where it leads) and
-  `question-failures.js` (the retired and "must stay complete" refusals, and a change someone else made first). The
-  reasons are in [ADR 0008](docs/adr/0008-question-pages-are-definitions.md).
+  `question-failures.js` (the retired and "must stay complete" refusals, and a change someone else made first).
 - `responsibility/`: the pages about who is responsible (U16, below), built on the question pages. One file for each
   group of definitions (`delivery-group-question.js`, `add-questions.js`, `change-data-owner-question.js` and
   `item-questions.js`, listed by `responsibility-questions.js`), the words and addresses they share
   (`responsibility-words.js`), the lookups for the assignment, custodian or data owner a page is about
   (`responsibility-items.js`), and the summary (`responsibility-records.js`, `responsibility-cards.js`,
-  `responsibility-view.js` and `summary.njk`). [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
-  says what U16 added to the question pages.
+  `responsibility-view.js` and `summary.njk`).
 - `distributions/`: the pages about distributions (U17, below), built on the question pages. `distribution-page.js` makes
   a page about one distribution from a slug (its address, its caption, its saved answers and its `PATCH`);
   `name-and-choice-questions.js` and `detail-questions.js` have the definitions, listed by `distribution-questions.js`;
   `distribution-steps.js` says which page comes before and after each while adding; `distribution-items.js` finds the
   distribution an address names; `distribution-words.js` has the codes, the limit and the addresses; and the summary is
   `distribution-cards.js`, `distribution-view.js` and `summary.njk`.
-  [ADR 0010](docs/adr/0010-a-question-page-can-be-a-step-of-several.md) says what U17 added to the question pages.
 - `information-asset/`: the pages about the information asset (U18, below), built on the question pages.
   `information-asset-questions.js` has the 2 definitions (choosing one, which leads on to adding one),
   `information-asset-link.js` links the data asset to the one that was added and says so when someone else changed the data
@@ -1048,7 +1044,6 @@ Code: `src/server/routes/manage/`. How it is organised, so a later pull request 
   `related-questions.js`; `related-search.js` is the search for a data asset; `related-state.js` keeps the first page's
   answers in the session; `related-target.js` says what a related resource is called; `related-words.js` has the codes, the
   limit and the addresses; and the summary is `related-view.js` and `summary.njk`.
-  [ADR 0011](docs/adr/0011-a-question-page-can-search-and-keep-its-answers.md) says what U18 added to the question pages.
 - `publish/`: check and publish and its confirmation (U19, below). `publication-actions.js` is the table that turns each
   publication check into an action and the page that fixes it (UI-PAGES.md section 3.3); `check-cards.js` builds a card for
   each section for "Check before you publish"; `publish-view.js` and `publish.njk` build the page; `publish-controller.js`
@@ -1059,11 +1054,9 @@ Code: `src/server/routes/manage/`. How it is organised, so a later pull request 
   `review-question.js`, `deprecate-question.js`, `retire-question.js` and `delete-question.js` are the definitions, listed
   by `action-questions.js`; `action-refusals.js` has the pages that explain a refusal; `outcome-state.js` keeps, in the
   server-side session, what the user has just done; and `outcome-controllers.js` and `outcome.njk` are the pages that end
-  each action. [ADR 0012](docs/adr/0012-actions-are-question-pages-that-end-on-an-outcome-page.md) says what U20 added to
-  the question pages.
+  each action.
 - `history/`: the change history (U21, below). `history-controller.js` has the GET, `history-view.js` and `history.njk`
   build the page, and `change-words.js` writes each entry's sentences, its values and who made it.
-  [ADR 0013](docs/adr/0013-the-change-history-shows-what-the-api-sends.md) says why.
 - `src/server/common/content/material-members.js`: the members that are material (UD15), which only decide the wording of
   a warning. A test compares them with the `x-material` members in the pinned contract.
 - `manage-route.js`: `managerOptions`, `dataAssetOptions` (also checks the identifier), `assignRolesOptions` and
@@ -1216,8 +1209,8 @@ owner: the overview, this summary ("None added" with "Add a data owner" and "Add
 publish" (which lists "add a data owner" and "add a data steward" for an administrator) and the public page (which
 leaves out a row with no one in it) all work with none, as `no-steward.test.js` checks.
 
-The pages are question pages (ADR 8) with what [ADR 0009](docs/adr/0009-question-pages-can-save-inside-the-data-asset.md)
-added. **Delivery group** (`delivery-group`): radios of every delivery group (UD24, read to the end of its pages), each
+The pages are question pages that can save inside the data asset. **Delivery group** (`delivery-group`): radios of
+every delivery group (UD24, read to the end of its pages), each
 with its organisation as the hint, then "or" and "None" (which sends no delivery group); a manager may use it. **Add a
 data owner, a data steward or a data custodian** (`data-owner/add`, `data-steward/add`, `data-custodian/add`): radios of
 every registered person (name as the label, organisation and email address as the hint, UD24) or every organisation, and
@@ -1283,7 +1276,7 @@ page updates the distribution with `PATCH …/distributions/{distributionId}` an
 `access-method`, `format`, `authentication`, `licence`, `addresses`, `data-service`, `version-and-size`, and back to the
 distributions. While adding, each page's **back link goes to the page before** (the name page's goes to the
 distributions). The steps are kept in `?adding=yes` and a hidden `adding` field, accepted only on a page that is a step
-(`distribution-steps.js`, [ADR 0010](docs/adr/0010-a-question-page-can-be-a-step-of-several.md)); a user who comes from
+(`distribution-steps.js`); a user who comes from
 "Check before you publish" (`?return=publish`) is kept there through all of them and goes back at the end. A user who
 changes one answer from the summary goes back to the summary. Each page is about the distribution its address names by
 its ID (a UUID, checked before anything else): it is "Page not found", on GET and POST, when that distribution isn't in
@@ -1352,7 +1345,7 @@ asset warns, because the information asset is a material change (UD15), and a re
   `?return=publish`. `UNKNOWN_INFORMATION_ASSET` and a choice that was not offered have the same message as no choice.
   **With no information asset at all** there is nothing to choose, so a GET of the page goes straight to `add` (a 303 to
   `add?adding=yes`, keeping `?return=publish`), whose back link then goes to the summary; the "or" divider is drawn only
-  when something is listed before it (`skipTo`, ADR 0011).
+  when something is listed before it (`skipTo`).
 - **Add** (`information-asset/add`) asks for a name (200 characters), a security classification (radios) and how long the
   data is kept (2,000 characters), all needed. It saves in 2 calls: `POST /v1/information-assets` (no revision: it is in a
   list of its own), then `PATCH` of the data asset with the revision the page was opened at (`linkAfterAdding`). `NAME_IN_USE`
@@ -1375,8 +1368,8 @@ say "Catalogue users will see this change as soon as you save it."
   this catalogue?" (inline Yes and No), with a "Continue" button because nothing is saved yet. It keeps the answers in the
   server-side session (`related-state.js`: strings, for that data asset only) and leads to `add/data-asset` for Yes or
   `add/web-address` for No. Coming back to it shows the answers. A user with nothing kept (their session ended, or they typed
-  the address) is sent back to it with a 303, once the user is known to manage the data asset
-  ([ADR 0011](docs/adr/0011-a-question-page-can-search-and-keep-its-answers.md)). A save forgets the answers, and so do 30 minutes (`keptForMilliseconds`, from a time kept with them): after that the
+  the address) is sent back to it with a 303, once the user is known to manage the data asset. A save forgets the
+  answers, and so do 30 minutes (`keptForMilliseconds`, from a time kept with them): after that the
   user starts again at the first page.
 - **Search** (`add/data-asset`, `related-search.js`, UD14) follows the GOV.UK search pattern. **Nothing searched yet: only
   the search box** (a secondary "Search" button, a `GET` form on the same address, label "Search for a data asset", hint
@@ -1459,7 +1452,7 @@ checked before anything else is read. Then `GET …/publication-checks`.
 
 **Record a review, deprecate, retire and delete (U20, UI-PAGES.md sections 5.13 to 5.16, 5.18 and 5.19).** Four question
 pages like the others, in `actions/`, so each has the revision check (`If-Match`), the 412 page, "Page not found" for
-anyone who may not use it and the refusals in one place ([ADR 0012](docs/adr/0012-actions-are-question-pages-that-end-on-an-outcome-page.md)).
+anyone who may not use it and the refusals in one place.
 
 - **Record a review** (`…/review/record`, a `PATCH`): "When was it reviewed?" (today, as tested), "Who reviewed it?" (every
   registered person, with their organisation and email address as the hint), "When is the next review due?" and "Who
@@ -1469,7 +1462,7 @@ anyone who may not use it and the refusals in one place ([ADR 0012](docs/adr/001
   the "draft again" banner once. Not for a retired data asset ("Page not found" when opened, "You cannot change [title]" on
   a save).
 - **Deprecate** (`…/deprecate`, a `POST` to `/deprecations`) for a published data asset with `canDeprecate`; any other is
-  "Page not found" when opened. The replacement is found with the same search as a related resource (ADR 0011): nothing but
+  "Page not found" when opened. The replacement is found with the same search as a related resource: nothing but
   the search box until the user searches, radios of at most 10 results with the legend "Which data asset replaces it?", an
   "or" divider and "No data asset replaces it", "Refine your search" above 10, and an identifier finds its data asset only
   when it is published or deprecated (a draft or retired one the user manages would be `INVALID_REPLACEMENT`). With nothing
@@ -1523,16 +1516,15 @@ someone who doesn't manage the data asset.
   "Keyword Cattle added", "Distribution Movements API removed", and for a changed item "Distribution Movements API:
   Format changed from CSV to JSON". An action says what it was first ("Published", "Deprecated", "Retired"). Each old and
   new value is cut to 100 characters with "…". A member, a role or a kind of change the UI has no words for is said from
-  its name, so a new one reads and never breaks the page ([ADR 0013](docs/adr/0013-the-change-history-shows-what-the-api-sends.md)).
+  its name, so a new one reads and never breaks the page.
 - **Made by** is "[name], [role]", such as "Example Steward, data steward". When Microsoft Entra ID could not give the name
   the page says "Name not available" (`unavailable`) or "No longer in Microsoft Entra ID" (`notFound`), with the role.
   A change the service made itself, such as adding a starting record, has the role `SYSTEM`, no name and the directory
   status `notApplicable`, and says "Livestock Data Catalogue (automatic change)": no person, and never "Name not
   available". If such an entry comes with a name, the name is shown ("Example Steward, system"). `notApplicable` goes with
-  `SYSTEM` and only with it: an entry with one and not the other fails the response check and the page is the problem page
-  (ADR 0013, amended 10 December 2026).
+  `SYSTEM` and only with it: an entry with one and not the other fails the response check and the page is the problem page.
 - **No `If-None-Match`.** The plan says to send it when the page refreshes, but the UI keeps no copy of a history between
-  requests, so it has nothing to compare with, and a copy of names would be one more place that holds them (ADR 0013).
+  requests, so it has nothing to compare with, and a copy of names would be one more place that holds them.
 - **Measured at 320 px** (`src/server/routes/manage/history/reflow-pages.test.js`, with names, values and addresses of 70
   letters with no break, a title of 160 characters and 3 pages): `change-history.html` measured `content 1383 px` with the
   GOV.UK utility `govuk-!-text-break-word` on each cell, and `content 320 px` with the service's own `app-break-anywhere`,

@@ -19,7 +19,6 @@ vi.mock('ioredis', () => ({
   })
 }))
 
-// The handlers the client was given, by event name
 function handlersOf(client) {
   return Object.fromEntries(client.on.mock.calls)
 }

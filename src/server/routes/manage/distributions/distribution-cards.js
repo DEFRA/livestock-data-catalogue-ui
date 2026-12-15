@@ -13,14 +13,6 @@ import {
   pageOf
 } from './distribution-words.js'
 
-/**
- * The cards of the distributions summary (UI-PAGES.md section 5.7): a card for
- * each distribution, titled with its name, with a row for each answer in the
- * check answers style, a "Change" link on each row for a user who can change the
- * data asset, and a link to its question for a required answer not given yet
- * (UI-PAGES.md section 5.4). "Remove" is on the card.
- */
-
 const members = [distributionsMember]
 
 function listName(list, code) {
@@ -44,17 +36,12 @@ function licenceName(list, code) {
     : nameNotAvailable
 }
 
-/** Only an `https` address becomes a link (UD19); any other is shown as text */
 function withLink(row, address) {
   return isHttpsAddress(address) && row.kind === 'text'
     ? { ...row, kind: 'link', href: address }
     : row
 }
 
-/**
- * The answers S26 needs (UI-PAGES.md section 3.3), each with the words of the
- * link to its question while it is missing.
- */
 const requiredAnswers = [
   {
     key: 'Type',
@@ -98,16 +85,6 @@ const requiredAnswers = [
   }
 ]
 
-/**
- * The rows of one distribution's card, in the order the questions are asked.
- * @param {object} details
- * @param {object} details.distribution - as the API sent it
- * @param {string} details.name
- * @param {Record<string, Map<string, object>>} details.lists - the reference
- * lists by name
- * @param {Map<string, object>} details.included
- * @param {ReturnType<typeof createRowBuilder>} details.answerRow
- */
 function rowsOf({ distribution, name, lists, included, answerRow }) {
   const { attributes = {} } = distribution
   const isEventStream =
@@ -119,8 +96,6 @@ function rowsOf({ distribution, name, lists, included, answerRow }) {
       key,
       value,
       question: pageOf(slug),
-      // The card's title, which the summary card adds in brackets after it,
-      // names the distribution
       hiddenText: key.toLowerCase(),
       members,
       ...extra
@@ -141,8 +116,6 @@ function rowsOf({ distribution, name, lists, included, answerRow }) {
     ),
     address('Access address', attributes.accessReference, 'addresses'),
     address('Download address', attributes.downloadReference, 'addresses'),
-    // Only an event stream has a broker and a topic (S18). A broker is never a
-    // link: it isn't a web address
     ...(isEventStream
       ? [
           row('Broker address', attributes.brokerReference, 'addresses'),
@@ -159,19 +132,6 @@ function rowsOf({ distribution, name, lists, included, answerRow }) {
   ]
 }
 
-/**
- * A card for one distribution.
- * @param {object} details
- * @param {object} details.distribution - as the API sent it
- * @param {Record<string, Map<string, object>>} details.lists
- * @param {Map<string, object>} details.included
- * @param {string[]} details.outstandingMembers - the members of the
- * publication checks that are outstanding
- * @param {boolean} details.canChange - whether the user may change the data
- * asset's distributions: it isn't retired and they manage it
- * @param {boolean} details.canRemove - whether this distribution may be removed
- * @param {(path: string, params?: object) => string|null} details.links
- */
 export function cardOf({
   distribution,
   lists,
@@ -192,7 +152,6 @@ export function cardOf({
 
   return {
     title: name,
-    // Something S26 needs is missing (a check is outstanding for it)
     isIncomplete: outstandingMembers.some((member) =>
       member.startsWith(`${distributionsMember}/${id}/`)
     ),

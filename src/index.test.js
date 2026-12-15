@@ -20,8 +20,6 @@ describe('#index (the entry point)', () => {
   beforeAll(async () => {
     originalExitCode = process.exitCode
 
-    // Capture the handler rather than adding it to the test run's own
-    // process, where a real unhandled rejection would fail the run
     const processOn = vi
       .spyOn(process, 'on')
       .mockImplementation((event, handler) => {
@@ -33,7 +31,6 @@ describe('#index (the entry point)', () => {
 
     await import('./index.js')
     processOn.mockRestore()
-    // Read now: the mock's calls are cleared before each test
     startServerCalls = vi.mocked(startServer).mock.calls.length
   })
 

@@ -1,11 +1,5 @@
 import { formatLondonDateTime } from './format-date-time.js'
 
-/**
- * A time as GOV.UK writes it (the style guide's "Dates" and "Times"): the day,
- * the month in words, the year, then the time in London as "10:38am", "5pm",
- * "midday" or "midnight", never "12pm", "12am" or "17:00".
- */
-
 describe('#formatLondonDateTime', () => {
   test.each([
     ['2026-11-25T10:38:00.000Z', '25 November 2026, 10:38am'],
