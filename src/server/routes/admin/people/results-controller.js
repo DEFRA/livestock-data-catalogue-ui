@@ -11,7 +11,6 @@ import { readSearch, rememberChoice } from './registration-state.js'
 
 const resultsTitle = 'Choose the person'
 const noMatchesTitle = 'No matches'
-// The most the API returns from one search. At the limit there may be more
 export const maxDirectoryMatches = 25
 
 function radiosFor(search, { fieldErrors }) {
@@ -34,16 +33,6 @@ function radiosFor(search, { fieldErrors }) {
   }
 }
 
-/**
- * The page to choose the person (UI-PAGES.md section 6.4), from the people the
- * search found: each with their name as the label and their email address as
- * the hint, so people with the same name can be told apart (S03). With nobody,
- * the page is "No matches": it says so and links to search again.
- * @param {import('@hapi/hapi').ResponseToolkit} h
- * @param {object} page
- * @param {NonNullable<ReturnType<typeof readSearch>>} page.search
- * @param {import('#/server/common/helpers/forms/form-checks.js').FormErrors|null} page.formErrors
- */
 function showResults(h, { search, formErrors }) {
   const hasResults = search.results.length > 0
   const view = h.view('admin/people/results', {
@@ -62,9 +51,6 @@ function showResults(h, { search, formErrors }) {
   return formErrors ? view.code(statusCodes.badRequest) : view
 }
 
-/**
- * The people the search found. Without a search, the user goes to search.
- */
 export const resultsPageController = {
   method: 'GET',
   path: resultsAddress,
@@ -77,11 +63,6 @@ export const resultsPageController = {
   }
 }
 
-/**
- * Chooses the person. Only one of the people the search found can be chosen,
- * and the Object ID is never taken from the form on its own: it has to be one
- * of the people kept in the session.
- */
 export const chooseController = {
   method: 'POST',
   path: resultsAddress,

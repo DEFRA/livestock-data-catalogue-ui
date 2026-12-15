@@ -22,22 +22,16 @@ const fiveSeconds = 5000
 const oneMinuteMs = 60000
 const fiveMinutesSeconds = 300
 const oneHourSeconds = 3600
-// WCAG 2.2.1 (Timing Adjustable) asks for at least 20 seconds to answer a
-// warning; the timeout warning opens 2 minutes before the idle limit
 const minimumWarningSeconds = 20
 const defaultWarningSeconds = 120
 const maxWarningSeconds = 600
 
-// The service's own name, used for its Redis key prefix and cookie name
 const serviceName = 'livestock-data-catalogue-ui'
 
-// Lets the service start locally without an App Registration. Sign-in cannot
-// complete with it, and production refuses to start without real values.
 const placeholderEntraId = '00000000-0000-0000-0000-000000000000'
 const guidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const scopeNamePattern = /^[A-Za-z0-9_.-]{1,64}$/
-// An address on example.gov.uk, a made-up domain, so it is never a real mailbox
 const placeholderFeedbackEmail = 'feedback@example.gov.uk'
 
 const isProduction = process.env.NODE_ENV === 'production'
@@ -66,13 +60,6 @@ function wholeSecondsFormat(value) {
   }
 }
 
-/**
- * A convict format for a whole number in a range, so a setting can never be
- * zero, negative, a fraction or so large it switches a protection off.
- * @param {number} minimum
- * @param {number} maximum
- * @returns {(value: unknown) => void}
- */
 function wholeNumberBetween(minimum = 0, maximum = Number.MAX_SAFE_INTEGER) {
   return (value) => {
     if (
@@ -449,12 +436,6 @@ export const config = convict({
 
 config.validate({ allowed: 'strict' })
 
-/**
- * Lists what stops the sign-in and session settings being used in production.
- * Names the variables only, never their values.
- * @param {import('convict').Config<*>} appConfig - the validated config
- * @returns {string[]} problems, empty when the settings are safe
- */
 function findProductionProblems(appConfig) {
   const authConfig = appConfig.get('auth')
   const problems = []
@@ -502,7 +483,6 @@ function findProductionProblems(appConfig) {
   return problems
 }
 
-// A set, because a setting can fail more than one check with the same wording
 const startUpProblems = [
   ...new Set([
     ...findEnvironmentProblems(config),

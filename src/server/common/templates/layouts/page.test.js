@@ -22,7 +22,6 @@ const signedInUser = {
   accessToken: 'fake-access-token'
 }
 const signedIn = { strategy: 'session', credentials: signedInUser }
-// Pages anyone can open
 const publicPages = [
   '/auth/signed-out',
   '/cookies',
@@ -57,7 +56,6 @@ describe('The Defra page layout', () => {
 
   beforeAll(async () => {
     server = await createServer()
-    // A page with errors, which the forms built later will show
     server.route({
       method: 'GET',
       path: '/test-page-with-errors',

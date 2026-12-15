@@ -7,20 +7,6 @@ import {
 import { boxesOf } from '../questions/fields/date-answer.js'
 import { noneValue, peopleList } from '../questions/fields/choice-field.js'
 
-/**
- * Recording a review (UI-PAGES.md section 5.13, journeys 2 and 3 criterion 19):
- * when it was reviewed, who reviewed it, when the next review is due and, if
- * anyone, who approved it. It saves with `PATCH` like every other question about
- * the data asset, and returns to the Review summary. A review is not a material
- * change, so a published data asset stays published (Q41), and the page says
- * catalogue users see it at once.
- *
- * It records a new review, so it shows none of the last one: the date it was
- * reviewed is today (as tested in the prototype), the next review date and the
- * reviewer are blank, and "Nobody" is chosen for the approver, who is optional.
- * The next review date is never worked out for the user (Q36).
- */
-
 const dateHint = 'For example, 27 3 2024'
 const reviewedName = 'the date it was reviewed'
 const nextReviewName = 'the date the next review is due'
@@ -45,7 +31,6 @@ function dateField({ member, label, dateName }) {
   }
 }
 
-/** What the form starts with: today's date, and "Nobody" for the approver */
 function startingAnswers() {
   const today = boxesOf(todayInLondon())
 
@@ -77,8 +62,6 @@ export const recordReviewQuestion = defineQuestion({
       type: 'radios',
       member: 'lastReviewedBy',
       label: 'Who reviewed it?',
-      // The registered people, every one (UD24), with their organisation and
-      // email address as the hint (S03)
       list: peopleList,
       messages: {
         ...chooseMessages(reviewerMessage),

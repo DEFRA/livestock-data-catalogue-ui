@@ -20,13 +20,6 @@ import {
 } from '#/test-helpers/manage-data-asset.js'
 import { asFetchResponse, exampleResponse } from '#/test-helpers/openapi.js'
 
-/**
- * The change history (UI-PAGES.md section 5.17, journeys 2 and 3 criteria 22 and
- * 23, CAT-NFR-025, D27, D41): every material change and action, newest first, in
- * pages, each made by "[name], [role]", with old and new values for lists and
- * items, and times in GOV.UK style in London. For managers only.
- */
-
 const title = 'Example Animal Movements'
 const notFoundTitle = 'Page not found'
 const problemTitle = 'Sorry, there is a problem with the service'
@@ -60,7 +53,6 @@ describe('Change history (UI-PAGES.md section 5.17)', () => {
       (request) => new URL(request.url).pathname === changesPath
     )
 
-  /** The rows of the table: when, what changed (each line) and who */
   function rowsOf($) {
     return $('.govuk-table tbody tr')
       .toArray()

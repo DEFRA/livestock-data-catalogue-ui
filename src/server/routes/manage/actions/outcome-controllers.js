@@ -18,17 +18,6 @@ import {
 import { readManagedDataAsset } from '../sections/read-managed-data-asset.js'
 import { outcomeKinds, takeOutcome } from './outcome-state.js'
 
-/**
- * The pages that deprecating, retiring and deleting a data asset end on
- * (UI-PAGES.md section 5.19, UD23, interim decision 11): each is a confirmation
- * with a panel, what happens next, links to go on, the service's contact details
- * and a link to give feedback. Each shows only straight after the action, which
- * the server-side session records and the page then forgets (outcome-state.js),
- * so an address typed, a reload or the Back button never shows a confirmation for
- * something that didn't happen: the user goes to the overview instead, or to Your
- * data assets after a delete.
- */
-
 const outcomeView = 'manage/actions/outcome'
 const feedbackHref = '/report-a-problem'
 const yourDataAssets = 'Go to your data assets'
@@ -79,17 +68,6 @@ function retiredPage({ identifier, title }) {
   }
 }
 
-/**
- * The outcome page of an action on a data asset that is still there: it has
- * the user's own page to return to, so it is "Page not found" for anyone who
- * doesn't manage the data asset, and for one that isn't in the state the action
- * leaves it in.
- * @param {object} options
- * @param {string} options.path - after the manage address
- * @param {string} options.kind - one of `outcomeKinds`
- * @param {string} options.state - the publication state the action leaves it in
- * @param {(details: { identifier: string, title: string, replacement?: string|null }) => object} options.build
- */
 function dataAssetOutcome({ path, kind, state, build }) {
   return {
     method: 'GET',
@@ -100,8 +78,6 @@ function dataAssetOutcome({ path, kind, state, build }) {
       const { body } = await readManagedDataAsset(request, { identifier })
       assertCanManage(request, body)
 
-      // The outcome is consumed before the state check on purpose: a page that
-      // is "Page not found" must not be shown later for the same action
       const outcome = takeOutcome(request, { kind, identifier })
       if (!outcome) {
         return redirectTo(h, manageDataAssetAddress(identifier))
@@ -134,11 +110,6 @@ export const retiredController = dataAssetOutcome({
   build: retiredPage
 })
 
-/**
- * "Data asset [identifier] has been deleted": the data asset is gone, so nothing
- * can be read for it, and the identifier comes from the session, so the address
- * holds nothing. No call to the API at all.
- */
 export const deletedController = {
   method: 'GET',
   path: `${manageAddress}/deleted`,

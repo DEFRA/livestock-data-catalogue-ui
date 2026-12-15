@@ -8,7 +8,6 @@ export const health = {
         method: 'GET',
         path: '/health',
         options: {
-          // The platform checks this without signing in
           auth: false
         },
         ...healthController

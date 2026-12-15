@@ -15,13 +15,6 @@ import {
   section
 } from './information-asset-words.js'
 
-/**
- * The definitions of the information asset pages (UI-PAGES.md section 5.8)
- * agree with the registry of manage pages, the table of sections and the pinned
- * contract, so a page can't ask for a member the API doesn't have, none is left
- * unlinked, and the steps lead to pages that exist.
- */
-
 const schemas = openApi.components.schemas
 const updateRelationships =
   schemas.DataAssetUpdateRequest.properties.data.properties.relationships

@@ -41,7 +41,6 @@ describe('Data asset published (UI-PAGES.md section 5.11, UD23, interim decision
     clearReferenceDataCache()
   })
 
-  /** Publishes, as the browser would, and follows the redirect. */
   async function published({ browser = createBrowser(server) } = {}) {
     await browser.get(publishAddress)
     const saved = await browser.post(publishAddress, { revision: '3' })

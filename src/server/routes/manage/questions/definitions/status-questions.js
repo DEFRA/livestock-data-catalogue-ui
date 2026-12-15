@@ -1,12 +1,5 @@
 import { chooseMessages, singleQuestion } from './question-helpers.js'
 
-/**
- * Status and updates (UI-PAGES.md section 5.5): the stage the data is at, and
- * how often it is updated. The lifecycle state is about the data itself, never
- * the catalogue entry's publication state, which only the actions change
- * (UD15, BQ21), though changing it is a material change.
- */
-
 const section = 'status'
 
 export const statusQuestions = [

@@ -190,8 +190,6 @@ describe('#dataAssetPath', () => {
   test('Should only give paths the client accepts', async () => {
     const client = createCatalogueApiClient({ auth: {} })
 
-    // The client refuses a call with no token before anything else, so the
-    // path is only checked by its own pattern: build it the same way
     expect(dataAssetPath('DA11111', 'publication-checks')).toMatch(
       /^\/v1(?:\/[A-Za-z0-9_-]+)+$/
     )

@@ -30,7 +30,6 @@ function groupsOnPage(page, total) {
   )
 }
 
-/** The API's list of delivery groups: 10 to a page */
 function pagedDeliveryGroups(total) {
   return (request) => {
     const page = Number(queryOf(request).get('page[number]') ?? 1)
@@ -66,7 +65,6 @@ describe('Delivery groups (S04)', () => {
     )
   })
 
-  /** Each card of the list: its title, and its rows by key */
   function cardsOf($) {
     return $('.govuk-summary-card')
       .toArray()

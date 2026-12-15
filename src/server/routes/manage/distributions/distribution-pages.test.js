@@ -17,14 +17,6 @@ import {
   submitForm
 } from '#/test-helpers/distributions.js'
 
-/**
- * What every page about one distribution does the same (UI-PAGES.md sections 1
- * and 5.7, journeys 2 and 3 criteria 8, 10, 16 and 22): its words, saving with
- * the revision the page was opened at, the errors the UI finds, who may use it
- * and what it says about a published or deprecated data asset. What each page
- * asks, and sends, is in distribution-answers.test.js.
- */
-
 const apiAddress = `${distributionsAddress}/${ids.api}`
 const takesItOut =
   'Saving a change will take this data asset out of the catalogue until you publish it again.'
@@ -35,11 +27,6 @@ const conflictTitle =
 const retiredHeading = 'You cannot change Example Animal Movements'
 const problemTitle = 'Sorry, there is a problem with the service'
 
-/**
- * Each page: what it is called, its heading and its button, and what a user
- * answers to save it and to be refused. `changes` is what a save sends: the
- * method, and what is in the document, to compare.
- */
 const pages = [
   {
     slug: 'name',
@@ -129,9 +116,7 @@ const pages = [
     message: 'Enter a title',
     firstField: 'titleName',
     logged: { type: 'dataServices', id: ids.createdService },
-    // Adding a data service is part of choosing one: back goes there
     back: `${apiAddress}/data-service`,
-    // The data service, then the link from the distribution to it
     requests: 2
   },
   {
@@ -276,8 +261,6 @@ describe.each(pages)('The page "$slug" (UI-PAGES.md section 5.7)', (page) => {
         ({ args }) => args[0]?.event?.type?.[0] === 'change'
       )
       expect(saved).toHaveLength(1)
-      // What was saved: the distribution, or, on the page that adds a data
-      // service and links to it, the data service that was added
       expect(saved[0].args[0].record).toEqual({
         ...(page.logged ?? { type: 'distributions', id: ids.api }),
         dataAsset: 'DA11115'
@@ -353,8 +336,6 @@ describe.each(pages)('The page "$slug" (UI-PAGES.md section 5.7)', (page) => {
       expect(normalise($('.govuk-error-message').first().text())).toBe(
         `Error: ${page.message}`
       )
-      // An address in a message can be one long word, which breaks at the edge
-      // of a narrow screen (WCAG 1.4.10)
       expect(
         $('.govuk-error-summary').hasClass('govuk-!-text-break-word')
       ).toBe(true)

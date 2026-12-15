@@ -10,11 +10,6 @@ import {
 } from './responsibility-items.js'
 import { itemApiPath } from './responsibility-words.js'
 
-/**
- * Finding what a page about one assignment, custodian or data owner is for
- * (UI-PAGES.md section 5.6), in the data asset the API sent.
- */
-
 const today = '2026-12-08'
 const personId = '00000000-0000-4000-8000-000000000301'
 const assignmentId = '00000000-0000-4000-8000-000000000701'

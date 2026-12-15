@@ -1,9 +1,5 @@
 import { relationshipsOf, targetOf } from './related-target.js'
 
-/**
- * What a related resource is called (UI-PAGES.md section 5.9).
- */
-
 const included = new Map([
   [
     'dataAssets:DA11112',

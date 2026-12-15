@@ -1,12 +1,6 @@
 import { cardOf } from './distribution-cards.js'
 import { findDistribution, nameOf } from './distribution-items.js'
 
-/**
- * The cards of the distributions summary, and finding a distribution, for what a
- * page test can't easily reach: a code that the lists can't name, and a
- * distribution the API sent with nothing in it (UI-PAGES.md section 5.7).
- */
-
 const id = '00000000-0000-4000-8000-000000000601'
 const emptyLists = {
   distributionTypes: new Map(),

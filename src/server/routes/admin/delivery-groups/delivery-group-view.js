@@ -10,22 +10,8 @@ import {
   deliveryGroupsAddress
 } from './delivery-group-paths.js'
 
-/**
- * What the delivery group pages show (UI-PAGES.md section 6.3): the list and
- * one delivery group. The organisation is shown by name, never by its ID; a
- * name that isn't there says so.
- */
-
 const notGiven = 'Not given'
 
-/**
- * @param {object} options
- * @param {{ data: object[], meta: { page: { totalPages: number } } }} options.body
- * - one page of delivery groups
- * @param {Map<string, string>} options.organisationNames
- * @param {number} options.page
- * @param {string|null} options.message
- */
 export function buildListView({ body, organisationNames, page, message }) {
   const { totalPages } = body.meta.page
 
@@ -49,14 +35,6 @@ export function buildListView({ body, organisationNames, page, message }) {
   }
 }
 
-/**
- * One delivery group's page: a summary list with a Change link for the name
- * and the description, and none for the organisation, which never changes.
- * @param {object} options
- * @param {object} options.resource - the delivery group, from the API
- * @param {Map<string, string>} options.organisationNames
- * @param {string|null} options.message
- */
 export function buildDetailView({ resource, organisationNames, message }) {
   const values = readDeliveryGroup(resource)
   const shown = {

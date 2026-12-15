@@ -9,11 +9,6 @@ import {
 } from './reference-list-catalogue.js'
 import { fieldsFor } from './reference-value-fields.js'
 
-/**
- * What the reference list pages show (UI-PAGES.md section 6.5): the 16 lists,
- * one list's values, and the form to add a value.
- */
-
 const codeListsNote =
   "This list is set in the service's code. Ask the development team to change it."
 
@@ -21,10 +16,6 @@ function isGiven(value) {
   return typeof value === 'string' && value !== ''
 }
 
-/**
- * An address shows as a link only when it is `https` (UD19): an `http`
- * address is shown as text, and never made into a link.
- */
 function addressRow(address) {
   return isHttpsAddress(address)
     ? { kind: 'link', href: address, text: address }
@@ -54,10 +45,6 @@ function memberRows(page, value) {
   ]
 }
 
-/**
- * The page of all 16 lists: each as a summary card, so it fits at 320 px.
- * @param {{ page: import('./reference-list-catalogue.js').ReferenceListPage, count: number }[]} lists
- */
 export function buildOverviewView(lists) {
   return {
     pageTitle: 'Reference lists',
@@ -70,14 +57,6 @@ export function buildOverviewView(lists) {
   }
 }
 
-/**
- * One list's page: every value as a summary card.
- * @param {object} options
- * @param {import('./reference-list-catalogue.js').ReferenceListPage} options.page
- * @param {readonly object[]} options.values - the list, from the reference
- * data (each value's `id` is its code)
- * @param {string|null} options.message
- */
 export function buildListView({ page, values, message }) {
   return {
     pageTitle: page.name,
@@ -93,13 +72,6 @@ export function buildListView({ page, values, message }) {
   }
 }
 
-/**
- * The components of the add page, with the user's answers kept.
- * @param {object} options
- * @param {import('./reference-list-catalogue.js').ReferenceListPage} options.page
- * @param {Record<string, string>} options.values - the answers to show
- * @param {{ errorSummary: object[], fieldErrors: object }|null} options.formErrors
- */
 export function buildFormPage({ page, values, formErrors }) {
   const context = {
     values,

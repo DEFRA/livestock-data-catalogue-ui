@@ -15,19 +15,6 @@ import {
   historyPath
 } from './history-view.js'
 
-/**
- * The change history (UI-PAGES.md section 5.17, journeys 2 and 3 criteria 22 and
- * 23, CAT-NFR-025): every material change to the data asset and every action on
- * it, newest first, 10 to a page, with when, what changed, and who made it (their
- * name from Microsoft Entra ID, and the role they acted in). For managers, in
- * every state; anyone else sees "Page not found", for a data asset they can't see
- * too.
- *
- * The data asset is read first, and who may see the page checked, before the
- * history is read, so the history, which holds people's names, is never asked for
- * on behalf of someone who doesn't manage the data asset. A page number that
- * isn't one, or is past the last page, goes back to page 1.
- */
 export const historyController = {
   method: 'GET',
   path: `${manageAddress}/{identifier}/${historyPath}`,

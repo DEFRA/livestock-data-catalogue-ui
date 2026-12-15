@@ -43,17 +43,12 @@ function searchRequests() {
   return backendRequests().filter(isSearch)
 }
 
-// Identifiers use the digits 1 to 9 and letters but I and L
 const identifierCharacters = '123456789ABCDEFGHJKMNPQRSTUVWXYZ'
 
 function dataAssetIdentifier(number) {
   return `DA1111${identifierCharacters.charAt(number - 1)}`
 }
 
-/**
- * The contract's search example with the values this test's lists can name,
- * and the facets a catalogue with a few data assets would give.
- */
 function searchAnswer({ results = 1, total = results, change } = {}) {
   return dataAssetListAnswer((body) => {
     const [first] = body.data

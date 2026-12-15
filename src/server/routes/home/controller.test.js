@@ -32,10 +32,6 @@ function isSearch({ url }) {
   return new URL(url).pathname === searchPath
 }
 
-/**
- * The contract's search example, with 5 data assets that were updated on
- * different days, the second one deprecated.
- */
 function recentlyUpdatedAnswer(change = () => {}) {
   return dataAssetListAnswer((body) => {
     const [first] = body.data

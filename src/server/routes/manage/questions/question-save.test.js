@@ -16,13 +16,6 @@ import { conflictErrorsOf, pageErrorsOf } from './question-failures.js'
 import { noticeFor } from './question-notice.js'
 import { buildQuestionView } from './question-view.js'
 
-/**
- * What a question page does when it saves something inside the data asset
- * instead of changing the data asset (UI-PAGES.md section 5.6): where it saves,
- * the words of an error that names no member, the words that depend on the
- * data asset, and who may use it.
- */
-
 const identifier = 'DA11111'
 const personId = '00000000-0000-4000-8000-000000000301'
 const assignmentId = '00000000-0000-4000-8000-000000000701'

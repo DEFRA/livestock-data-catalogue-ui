@@ -24,13 +24,6 @@ import {
 } from '#/test-helpers/questions.js'
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 
-/**
- * What every question page does, whatever it asks (UI-PAGES.md sections 1, 3
- * and 5.5), through the pages of the About section: who may use it, what
- * saving will do, saving with the revision, every error, a change someone else
- * made first, and where the user goes next.
- */
-
 const title = 'What is the data asset called?'
 const serviceName = 'Livestock Data Catalogue'
 const titleAddress = `${questionBase}/about/title`
@@ -72,7 +65,6 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
     return document
   }
 
-  /** Opens the page, then sends the form as the browser would. */
   async function save(fields, { address = titleAddress, browser, auth } = {}) {
     const user = browser ?? createBrowser(server, auth)
     await user.get(address)
@@ -284,7 +276,6 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
         `${questionBase}/dates/valid`
       )
 
-      // One question: warning, caption, then the form whose label is the h1
       const warning = single.$('.govuk-warning-text')
       expect(warning.next().hasClass('govuk-caption-l')).toBe(true)
       expect(single.$('.govuk-caption-l').next().is('form')).toBe(true)
@@ -292,7 +283,6 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
         single.$('.govuk-caption-l').next().find('h1').length
       ).toBeGreaterThan(0)
       expect(single.$('.govuk-caption-l').nextAll('h1')).toHaveLength(0)
-      // Several: caption, the page's own h1, then the notice
       expect(several.$('.govuk-caption-l').next().is('h1')).toBe(true)
       expect(
         several
@@ -497,7 +487,6 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
         expect(normalise(banner.text())).toContain(
           'Example Renamed Movements is a draft again. Catalogue users cannot see it until you publish it again.'
         )
-        // Straight before the heading
         expect(banner.nextAll('h1, .govuk-caption-l').first().length).toBe(1)
         expect(again.$('.govuk-notification-banner')).toHaveLength(0)
         await expectNoAccessibilityViolations(first.response.payload)
@@ -635,7 +624,6 @@ describe('The question pages (UI-PAGES.md section 5.5)', () => {
         { address: `${questionBase}/about/description` }
       )
 
-      // 1,998 characters with \n, 2,997 with \r\n
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(state.sent.document.data.attributes.description).toHaveLength(1999)
     })

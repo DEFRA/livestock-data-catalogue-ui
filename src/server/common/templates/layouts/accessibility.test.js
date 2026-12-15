@@ -13,8 +13,6 @@ const signedIn = {
   }
 }
 
-// Every page the layout, branding and support page work touches. Pages that
-// later pull requests add join this list, or use the helper in their own tests.
 const pages = [
   { name: 'the home page', url: '/', needsSignIn: true },
   { name: 'the cookies page', url: '/cookies' },

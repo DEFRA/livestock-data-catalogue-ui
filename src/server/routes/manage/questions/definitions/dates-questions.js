@@ -11,22 +11,11 @@ import {
   singleQuestion
 } from './question-helpers.js'
 
-/**
- * Dates and coverage (UI-PAGES.md section 5.5): when the data asset was
- * created, when the data was last changed, when it is valid, what period and
- * area the data covers. The Metadata Date and the Acceptance Date are never
- * asked for: the API sets them (S06, Q29, Q30). A date is typed in 3 boxes
- * (UI-PAGES.md section 1), and each page has the messages of the Dates
- * pattern. A date that is out of order with another gets words that name the
- * other date, which is on another page.
- */
-
 const section = 'dates'
 const dateHint = 'For example, 27 3 2024'
 const noEndDateHint =
   'Leave this blank if it has no end date – for example, 27 3 2024'
 
-// A date that is needed has "Enter [date name]", which makes it required
 function dateField({ member, dateName, isRequired, ...field }) {
   return {
     type: 'date',
@@ -66,7 +55,6 @@ export const datesQuestions = [
     path: 'dates/valid',
     section,
     heading: 'When is the data asset valid?',
-    // Only "Valid from" is material, so a published data asset's page names it
     fields: [
       dateField({
         member: 'validFromDate',

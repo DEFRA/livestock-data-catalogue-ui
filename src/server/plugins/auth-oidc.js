@@ -13,11 +13,6 @@ import {
 
 const authConfig = config.get('auth')
 
-/**
- * The service has no client secret. It proves who it is to Entra ID with a
- * short-lived token from AWS STS (a federated credential). The mock provider
- * is for local development only; production config refuses it.
- */
 export function createTokenProvider(providerType, audience) {
   if (providerType === 'mock') {
     return new MockProvider({})
@@ -25,11 +20,6 @@ export function createTokenProvider(providerType, audience) {
   return new WebIdentityTokenProvider({ audience: [audience] })
 }
 
-/**
- * Signs staff in with Microsoft Entra ID, using the authorisation code flow
- * with PKCE. Adds request.login, request.callback and request.ensureValidToken.
- * @satisfies {import('@hapi/hapi').ServerRegisterPluginObject<*>}
- */
 export const authOidc = {
   plugin: hapiAuthOidcPlugin,
   options: {

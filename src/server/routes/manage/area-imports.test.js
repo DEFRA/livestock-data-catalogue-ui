@@ -1,12 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-/**
- * The manage pages and the administration pages share their form pieces in
- * src/server/common/, and neither imports from the other, so a change to one
- * area can't break the other.
- */
-
 const root = path.resolve('src/server/routes')
 const aliasPrefix = '#/'
 const importPattern = /from\s+['"]([^'"]+)['"]/g
@@ -18,7 +12,6 @@ function filesIn(directory) {
   })
 }
 
-/** Where an import goes, as a path, or null for a package. */
 function targetOf(file, source) {
   if (source.startsWith(aliasPrefix)) {
     return path.resolve('src', source.slice(aliasPrefix.length))
@@ -28,7 +21,6 @@ function targetOf(file, source) {
     : null
 }
 
-/** The imports of the files of one area that go into another. */
 function importsInto(area, other) {
   const otherRoot = path.join(root, other) + path.sep
 

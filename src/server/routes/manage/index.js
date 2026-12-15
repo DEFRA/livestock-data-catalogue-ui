@@ -27,19 +27,10 @@ import { sectionController } from './sections/section-controller.js'
 import { historyController } from './history/history-controller.js'
 import { yourDataAssetsController } from './your-data-assets/list-controller.js'
 
-/**
- * The section summaries that are built: the sections of the table that say
- * so (manage-sections.js). A section that isn't built has no route, so it is
- * "Page not found" and no page links to it.
- */
 const sectionRoutes = sections
   .filter(({ isBuilt }) => isBuilt)
   .map(sectionController)
 
-/**
- * The question pages that are built (UI-PAGES.md sections 5.5 to 5.9): the
- * questions that the registry says are (manage-pages.js), for the same reason.
- */
 const questionPageRoutes = [
   ...questions,
   ...responsibilityQuestions,
@@ -51,11 +42,6 @@ const questionPageRoutes = [
   .filter(({ path }) => isPageBuilt(path))
   .flatMap(questionRoutes)
 
-/**
- * Sets up the manage pages (UI-PAGES.md section 5), for data stewards and
- * catalogue administrators. These routes are registered in
- * src/server/plugins/router.js.
- */
 export const manage = {
   plugin: {
     name: 'manage',

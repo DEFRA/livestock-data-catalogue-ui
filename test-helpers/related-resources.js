@@ -12,12 +12,6 @@ import { manageHandlers } from './manage.js'
 import { listAnswer } from './records.js'
 import { changedAnswer } from './questions.js'
 
-/**
- * Data assets and a backend for the pages about related resources (UI-PAGES.md
- * section 5.9), as a data steward reads them, with every change answered as the
- * API does (UD17). Made-up data only.
- */
-
 export const base = `/manage/data-assets/${identifier}`
 export const relatedAddress = `${base}/related-resources`
 export const addAddress = `${relatedAddress}/add`
@@ -36,9 +30,7 @@ export const ids = Object.freeze({
   insecure: id(904),
   unseen: id(905),
   replaces: id(906),
-  // What a POST makes
   created: id(999),
-  // Not in the data asset
   missing: id(998)
 })
 
@@ -50,7 +42,6 @@ export const relationshipTypes = [
   ['REPLACED_BY', 'Replaced by']
 ]
 
-/** The relationship types, as the API's list gives them */
 export function relationshipTypesAnswer() {
   return referenceListAnswer(
     relationshipTypes.map(([code, name]) =>
@@ -63,14 +54,6 @@ export function relationshipTypesAnswer() {
   )
 }
 
-/**
- * A relationship as the API sends it.
- * @param {object} options
- * @param {string} options.id
- * @param {string} [options.type] - the relationship type's code
- * @param {string} options.target - a data asset's identifier, or an address
- * @param {string} [options.description]
- */
 export function relationshipResource({
   id: relationshipId,
   type = 'DERIVED_FROM',
@@ -94,12 +77,6 @@ export function relationshipResource({
   }
 }
 
-/**
- * The target of a relationship as the API includes it: with its title when the
- * user can see it, and with its identifier only when they can't.
- * @param {string} identifierOfTarget
- * @param {string} [title]
- */
 export function targetResource(identifierOfTarget, title) {
   return {
     type: 'dataAssets',
@@ -108,18 +85,6 @@ export function targetResource(identifierOfTarget, title) {
   }
 }
 
-/**
- * A data asset a manager reads for the pages about related resources. By
- * default it has the fixture's 5 relationships, so a test says only what it
- * changes.
- * @param {object} [options]
- * @param {string} [options.state]
- * @param {object} [options.permissions]
- * @param {object[]} [options.relationships] - instead of the 5, from
- * `relationshipResource`
- * @param {object[]} [options.targets] - what to include as their targets, from
- * `targetResource`
- */
 export function relatedDocument({
   state = 'DRAFT',
   permissions,
@@ -145,11 +110,6 @@ export function relatedDocument({
   return document
 }
 
-/**
- * A data asset as the API's search lists it.
- * @param {string} dataAssetIdentifier
- * @param {string} title
- */
 export function searchResult(dataAssetIdentifier, title) {
   return {
     type: 'dataAssets',
@@ -159,7 +119,6 @@ export function searchResult(dataAssetIdentifier, title) {
   }
 }
 
-/** A data asset as the API gives it when asked for by its identifier */
 export function lookedUp(dataAssetIdentifier, title) {
   const body = completeDocument({ state: 'PUBLISHED' })
   body.data.id = dataAssetIdentifier
@@ -183,28 +142,6 @@ function createdAnswer({ returnedToDraft }) {
   ]
 }
 
-/**
- * Stubs the backend for the pages about related resources. The state it
- * returns is a plain object a test can change between calls: `state.document`
- * is what GET answers, `state.revision` its ETag, `state.results` what the
- * search finds (with `state.total` matches), `state.requests` every change that
- * was sent, in order, with its document and its `If-Match`, and `state.searches`
- * the queries of the searches.
- * @param {object} [options]
- * @param {object} [options.document]
- * @param {number} [options.revision]
- * @param {string[]} [options.roles]
- * @param {object[]} [options.results] - what the search finds, from
- * `searchResult`
- * @param {number} [options.total] - how many it says it found
- * @param {Record<string, [string, object]>} [options.lookups] - the data
- * assets that can be asked for by their identifier, by identifier, from
- * `lookedUp`. Any other is not found
- * @param {Record<string, (request: Request) => unknown>} [options.overrides]
- * @param {(request: Request, state: object) => unknown} [options.answer] - the
- * answer to every change, for a refusal
- * @param {boolean} [options.returnedToDraft]
- */
 export function stubRelatedApi({
   document = relatedDocument(),
   revision = 3,

@@ -18,11 +18,6 @@ import {
 import { noticeFor } from './question-notice.js'
 import { questionRoutes } from './question-routes.js'
 
-/**
- * The parts every question page is made of (UI-PAGES.md sections 1 and 5.5),
- * with questions written as the definitions write them.
- */
-
 const text = (id, extra = {}) => ({
   type: 'text',
   control: 'text',

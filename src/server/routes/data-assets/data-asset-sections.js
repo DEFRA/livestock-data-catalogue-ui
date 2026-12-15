@@ -21,17 +21,7 @@ import {
   describePerson
 } from './data-asset-people.js'
 
-/**
- * The 4 sections of the data asset page (UI-PAGES.md section 4.3), each a list
- * of rows with no empty ones. Names come from the reference lists, and the
- * approver is never shown or asked for: the API gives it to managers only.
- */
-
-// Languages other than the page's, which need a lang attribute (WCAG 3.1.2)
 const pageLanguage = 'en'
-// The shape of a BCP 47 language tag: a language of 2 to 8 letters and up to 3
-// more parts of 1 to 8 letters or numbers. Only a tag of this shape is written
-// into a lang attribute; anything else leaves the keyword unmarked
 const languageTagPattern = /^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8}){0,3}$/
 
 function namesOf(list, codes) {
@@ -90,8 +80,6 @@ export function timePeriod(start, end) {
   return to ? `Until ${to}` : undefined
 }
 
-// "[date] by [name]", or by the directory's wording when it couldn't give the
-// name (UI-PAGES.md section 1). With no reviewer included, the date alone
 function lastReviewed({ data, included }) {
   const date = formatCalendarDate(data.attributes.lastReviewedDate)
   const reviewer = relatedResource(data, 'lastReviewedBy', included)
@@ -118,7 +106,6 @@ function coverageRows({ data, lists, included }) {
       timePeriod(attributes.coverageStartDate, attributes.coverageEndDate)
     ),
     dateRow('Valid from', attributes.validFromDate),
-    // Without a Valid To Date, a data asset is valid with no end date (S06)
     textRow(
       'Valid to',
       formatCalendarDate(attributes.validToDate) ?? 'No end date'
@@ -136,7 +123,6 @@ function coverageRows({ data, lists, included }) {
   ])
 }
 
-// An organisation or delivery group links to the search for its data assets
 function searchLinkRow(key, parameter, id, name) {
   return typeof name === 'string'
     ? linkRow(key, searchAddress({ selected: { [parameter]: [id] } }), name)
@@ -184,8 +170,6 @@ function responsibilityRows(context) {
   ])
 }
 
-// The security classification and retention period come from the
-// information asset the data asset belongs to (S25)
 function informationAssetRows({ data, included, lists }) {
   const informationAsset = relatedResource(data, 'informationAsset', included)
   if (!informationAsset) {
@@ -227,12 +211,6 @@ function accessRows(context) {
   ])
 }
 
-/**
- * @param {object} context - the data asset, what is included with it, the
- * lists of names, and today's date in London
- * @returns {{ id: string, heading: string, rows: object[] }[]} the sections that
- * have at least one row
- */
 export function buildSections(context) {
   return [
     {

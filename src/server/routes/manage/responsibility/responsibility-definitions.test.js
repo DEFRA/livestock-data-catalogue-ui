@@ -14,13 +14,6 @@ import {
   maxCustodians
 } from './responsibility-words.js'
 
-/**
- * The definitions of the pages about who is responsible (UI-PAGES.md section
- * 5.6) agree with the registry of manage pages and the pinned contract, so a
- * page can't ask for a member the API doesn't have, send the wrong type, give
- * words to a code the operation can't answer, or be left unlinked.
- */
-
 const mediaType = 'application/vnd.api+json'
 const dataAssets = '/v1/data-assets/{dataAssetIdentifier}'
 const sectionPath = (path) => `${dataAssets}/${path}`
@@ -36,14 +29,12 @@ function resolveRef(node) {
   return resolveRef(target)
 }
 
-/** The request body's `data` schema of an operation */
 function requestOf(path, method) {
   const operation = openApi.paths[path][method]
   const schema = resolveRef(operation.requestBody.content[mediaType].schema)
   return resolveRef(schema.properties.data)
 }
 
-/** The codes an operation's error responses name, and its descriptions */
 function codesOf(path, method) {
   const { responses } = openApi.paths[path][method]
   return Object.values(responses).flatMap((response) => {
@@ -59,10 +50,6 @@ function descriptionsOf(path, method) {
     .join('\n')
 }
 
-/**
- * Where each definition saves, in the contract: its path and method, the type
- * of its document, and the schema that says what it may send.
- */
 const operations = new Map([
   [
     'responsibility/data-owner/add',

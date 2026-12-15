@@ -16,16 +16,6 @@ import {
   deliveryGroupsPath
 } from './delivery-group-paths.js'
 
-/**
- * One question page for each field of a delivery group that can change, the
- * name and the description (UI-PAGES.md section 6.3), built by the code that
- * organisations and delivery groups share (change-record.js). The
- * organisation never changes (S04).
- */
-
-/**
- * The GET and POST routes of every change page.
- */
 export const changeDeliveryGroupRoutes = createChangeRoutes({
   addressBase: deliveryGroupsAddress,
   paramName: 'deliveryGroupId',

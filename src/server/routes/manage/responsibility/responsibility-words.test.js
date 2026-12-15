@@ -5,11 +5,6 @@ import {
   ownerGapText
 } from './responsibility-words.js'
 
-/**
- * The words the pages about who is responsible share (UI-PAGES.md section
- * 5.6).
- */
-
 describe('#nameInSentence', () => {
   const person = (name, status) => ({
     attributes: { name },

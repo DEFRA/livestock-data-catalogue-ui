@@ -15,7 +15,6 @@ async function loadLoggerOptions(env = {}) {
   return loggerOptions
 }
 
-// Logs one entry with the options, and returns what was written
 function logOnce(loggerOptions, entry) {
   let written = ''
   const stream = new Writable({
@@ -77,7 +76,6 @@ describe('#loggerOptions', () => {
     const fakeToken = 'eyJfake.token.value'
     const fakeName = 'Fake Person Name'
 
-    // A logger that writes to memory, and a child of it, as request.logger is
     function loggersWith(loggerOptions) {
       const lines = []
       const stream = new Writable({

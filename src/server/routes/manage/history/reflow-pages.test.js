@@ -11,22 +11,13 @@ import {
 import { completeDocument } from '#/test-helpers/manage-data-asset.js'
 import { reflowOutDir, writeReflowPage } from '#/test-helpers/reflow.js'
 
-/**
- * A manual step, not part of `npm test`: it writes the change history as HTML
- * files, linked to the built stylesheet, so a browser can check it at 320 px
- * (WCAG 1.4.10, reflow). It does nothing unless REFLOW_OUT_DIR is set. See
- * "Checking the tables at 320 px" in the README.
- */
-
 const longTitle =
   'Livestock Identification and Traceability Movements Between Holdings Data Asset'
 const longWord =
   'a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways'
-// A word with nowhere to break, as a name or an address can have none
 const unbrokenLength = 70
 const unbroken = 'x'.repeat(unbrokenLength)
 
-/** Entries with long names, words that can't break, long values and a list */
 function longEntries() {
   return [
     changeEntry({
@@ -88,7 +79,6 @@ describe.skipIf(!reflowOutDir)('Change history, for the 320 px check', () => {
 
     const { response } = await createBrowser(server).get(historyAddress)
 
-    // A page that failed would be measured too, and fit
     expect(response.statusCode).toBe(statusCodes.ok)
     writeReflowPage('change-history.html', response)
   })

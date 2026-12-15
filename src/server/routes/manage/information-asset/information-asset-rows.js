@@ -8,13 +8,6 @@ import {
   informationAssetMember
 } from './information-asset-words.js'
 
-/**
- * The rows of the information asset summary (UI-PAGES.md section 5.8): its
- * name, which has the Change link, and the security classification and the
- * retention period it gives the data asset, which are shown, because they are
- * the information asset's to change, not the data asset's.
- */
-
 const missingText = 'Select the information asset that governs this data asset'
 
 export function informationAssetRows({ data, included, names, answerRow }) {

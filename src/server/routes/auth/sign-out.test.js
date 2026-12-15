@@ -54,7 +54,6 @@ describe('Signing out', () => {
     })
   }
 
-  /** Opens the sign out page for its CSRF token, then presses "Sign out" */
   async function pressSignOut(jar) {
     const { crumb } = await loadCrumb(server, '/auth/sign-out', jar)
 

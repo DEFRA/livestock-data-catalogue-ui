@@ -13,13 +13,6 @@ const environment = nunjucks.configure(
   { autoescape: true, trimBlocks: true, lstripBlocks: true }
 )
 
-/**
- * The timeout warning's markup, as the layout includes it for a signed-in
- * user, so the browser script's tests use the markup the server sends.
- * @param {{ crumb?: string, sessionTimeout?: object }} [options] - a
- * different time, or no crumb, for a test that needs one
- * @returns {string} the <dialog>, or nothing for someone not signed in
- */
 export function renderTimeoutWarning({
   crumb = 'fake-crumb-token',
   sessionTimeout = buildSessionTimeout({ auth: { isAuthenticated: true } })

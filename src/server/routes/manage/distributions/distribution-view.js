@@ -12,14 +12,6 @@ import { warningFor } from '../sections/section-view.js'
 import { cardOf } from './distribution-cards.js'
 import { distributionsMember } from './distribution-words.js'
 
-/**
- * The summary of a data asset's distributions (UI-PAGES.md section 5.7): a
- * card for each, an "Add a distribution" button, and the rules of a deprecated
- * data asset, which catalogue users can still see, so it can't have another
- * distribution and can't lose its only one (UQ13, BQ14). The wording is for the
- * designer (UQ8).
- */
-
 const addPage = `${distributionsMember}/add`
 const noneYet =
   'There are no distributions for this data asset. You need at least 1 to publish it.'
@@ -28,14 +20,6 @@ const cannotAdd = 'You cannot add a distribution to a deprecated data asset.'
 const cannotAddOrRemove =
   'You cannot add a distribution to a deprecated data asset, or remove its only distribution.'
 
-/**
- * What the summary needs besides the data asset: the names of what a
- * distribution is described with, and which of its publication checks are
- * outstanding, which says what is missing (UD20).
- * @param {ReturnType<import('#/server/common/helpers/catalogue-api/client.js').createCatalogueApiClient>} client
- * @param {string} identifier - checked against its pattern by the route
- * @returns {Promise<{ lists: object, outstandingMembers: string[] }>}
- */
 export async function loadDistributionExtras(client, identifier) {
   const [lists, { body: checks }] = await Promise.all([
     loadDataAssetLists(client),
@@ -52,7 +36,6 @@ export async function loadDistributionExtras(client, identifier) {
   }
 }
 
-/** Why a deprecated data asset's distributions can't all be changed */
 function deprecatedInset(distributionCount) {
   return distributionCount === 1 ? cannotAddOrRemove : cannotAdd
 }
@@ -61,16 +44,6 @@ function emptyTextOf(state) {
   return state === publicationStates.retired ? noneRetired : noneYet
 }
 
-/**
- * @param {object} options
- * @param {import('../manage-sections.js').Section} options.section
- * @param {{ data: object, included?: object[] }} options.document - the data
- * asset the API sent, with its distributions and their data services
- * @param {Awaited<ReturnType<typeof loadDistributionExtras>>} options.extra
- * @param {(path: string, params?: object) => string|null} options.links
- * @param {string|null} options.message
- * @param {string|null} [options.draftAgain]
- */
 export function buildDistributionsPage({
   section,
   document,
@@ -85,11 +58,9 @@ export function buildDistributionsPage({
   const title = data.attributes.titleName
   const distributions = relatedResources(data, distributionsMember, included)
   const isDeprecated = state === publicationStates.deprecated
-  // A retired data asset can't change, and the API says who may change one
   const canChange =
     data.meta?.permissions?.canManage === true &&
     state !== publicationStates.retired
-  // A deprecated data asset can't have another, and can't lose its only one
   const canAdd = canChange && !isDeprecated
   const canRemove = canChange && (!isDeprecated || distributions.length > 1)
   const cards = distributions.map((distribution) =>
@@ -112,8 +83,6 @@ export function buildDistributionsPage({
     backHref: manageDataAssetAddress(data.id),
     caption: title,
     heading: section.title,
-    // Every change on this page is material (UD15): each answer, adding and
-    // removing
     warning: warningFor(state, [
       ...cards.flatMap(({ rows }) => rows),
       {

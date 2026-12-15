@@ -12,12 +12,6 @@ import {
   informationAssetNotLinked
 } from './information-asset-link.js'
 
-/**
- * Linking a data asset to the information asset that has just been added, the
- * page that says so when someone else changed the data asset first, and what
- * the choice of information assets says about each (UI-PAGES.md section 5.8).
- */
-
 const identifier = 'DA11111'
 const addedId = '00000000-0000-4000-8000-000000000499'
 const saved = {

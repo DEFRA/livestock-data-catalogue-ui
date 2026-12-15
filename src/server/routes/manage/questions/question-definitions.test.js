@@ -12,12 +12,6 @@ import { peopleList } from './fields/choice-field.js'
 import { questions } from './definitions/index.js'
 import { noticeFor } from './question-notice.js'
 
-/**
- * The question definitions (UI-PAGES.md section 5.5) agree with the registry of
- * manage pages, the table of sections and the pinned contract, so a page can't
- * ask for a member the API doesn't have, and none is left unlinked.
- */
-
 const update = openApi.components.schemas.DataAssetUpdateRequest.properties.data
 const attributeMembers = Object.keys(update.properties.attributes.properties)
 const relationshipMembers = Object.keys(

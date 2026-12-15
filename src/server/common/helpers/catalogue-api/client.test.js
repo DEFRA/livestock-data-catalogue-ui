@@ -458,7 +458,6 @@ describe('#createCatalogueApiClient', () => {
     })
 
     test('Should count bytes, not characters, so multi-byte text cannot get past the limit', async () => {
-      // Each character is 3 bytes, so 1.8 million of them is over 5 MB
       const text = `"${'€'.repeat(1_800_000)}"`
       stubBackend({ 'GET /v1/me': () => [text, { status: 200 }] })
 

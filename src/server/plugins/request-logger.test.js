@@ -7,10 +7,6 @@ const fakeSearchWords = 'fake-search-words'
 const fakeName = 'fake-person-name'
 const fakeToken = 'eyJfake.token.value'
 
-/**
- * A server with the request logger, writing its log lines to memory. The
- * template's options print with pino-pretty, so the transport is replaced.
- */
 async function createLoggingServer() {
   const lines = []
   const stream = new Writable({
@@ -81,7 +77,6 @@ describe('#requestLogger', () => {
 
   async function logsFor(url) {
     await server.inject({ method: 'GET', url })
-    // hapi-pino writes when the response event fires, after inject resolves
     await new Promise((resolve) => setTimeout(resolve, 20))
     return lines.map((line) => JSON.parse(line))
   }

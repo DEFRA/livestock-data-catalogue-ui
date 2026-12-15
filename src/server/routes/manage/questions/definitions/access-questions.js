@@ -4,13 +4,6 @@ import {
   singleQuestion
 } from './question-helpers.js'
 
-/**
- * Access rights and provenance (UI-PAGES.md section 5.5): who can use the
- * data, where it comes from and who created it. The creator is chosen from the
- * registered people (S03), and an administrator can register a person who is
- * not listed.
- */
-
 const section = 'access-and-provenance'
 
 export const accessQuestions = [
@@ -49,7 +42,6 @@ export const accessQuestions = [
     field: {
       type: 'radios',
       member: 'creator',
-      // The registered people, every one (UD24), whose records are `people`
       list: 'people',
       hint: 'The person who first produced it',
       messages: {

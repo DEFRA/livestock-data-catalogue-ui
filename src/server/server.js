@@ -70,17 +70,16 @@ export async function createServer() {
     contentSecurityPolicy,
     sessionCache,
     authOidc,
-    authSession, // Sets sign-in as the default for every route, so register before the router
-    catalogueApi, // Before the error pages, which must see the page it chooses for an API error
+    authSession,
+    catalogueApi,
     userCapabilities,
     sessionRenewal,
     nunjucksConfig,
     Scooter,
     csrf,
-    router // Register all the controllers/routes defined in src/server/router.js
+    router
   ])
 
-  // Error pages, before cache-control so error pages get no-store too
   await server.register(errorPages)
   await server.register(cacheControl)
   await server.register(securityHeaders)

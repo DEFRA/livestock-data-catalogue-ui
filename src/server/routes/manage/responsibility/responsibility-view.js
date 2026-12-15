@@ -16,15 +16,6 @@ import { isOwnerToChange } from './responsibility-items.js'
 import { collectResponsible, kinds } from './responsibility-records.js'
 import { assignmentsMember, custodiansMember } from './responsibility-words.js'
 
-/**
- * The summary of who is responsible (UI-PAGES.md section 5.6): the delivery
- * group, then a card each for the data owner, the data stewards and the data
- * custodians, with what the user may do to each, and, in a details component,
- * the assignments that have ended, haven't started or were withdrawn. A manager
- * who can't assign roles sees the same, with no actions, and is told to ask a
- * catalogue administrator.
- */
-
 const askAdministrator =
   'Ask a catalogue administrator to change who is responsible for this data asset.'
 const custodianRecommended =
@@ -43,10 +34,6 @@ function deliveryGroupRow({ data, included, links, canChange }) {
   }
 }
 
-/**
- * What the page says besides the cards: who to ask when the user can't change
- * who is responsible, and that a data custodian is recommended.
- */
 function insetsOf({ state, canAssign, current }) {
   const isRetired = state === publicationStates.retired
   const isDeprecated = state === publicationStates.deprecated
@@ -62,11 +49,6 @@ function insetsOf({ state, canAssign, current }) {
   return insets
 }
 
-/**
- * What the warning on a published data asset is worked out from: the delivery
- * group isn't material, and an action that changes an assignment or a
- * custodian is (UD15).
- */
 function warningRowsOf({ deliveryGroup, cards }) {
   const hasActions = (card) =>
     card.actions.length > 0 || card.rows.some((row) => row.actions.length > 0)
@@ -82,19 +64,6 @@ function warningRowsOf({ deliveryGroup, cards }) {
   ]
 }
 
-/**
- * @param {object} options
- * @param {import('../manage-sections.js').Section} options.section
- * @param {{ data: object, included?: object[] }} options.document - the data
- * asset the API sent, with its delivery group, assignments, people,
- * custodians and their organisations
- * @param {Map<string, string>} options.extra - the names of every organisation,
- * by ID, for the organisation of each person
- * @param {(path: string, params?: object) => string|null} options.links
- * @param {string|null} options.message
- * @param {string|null} [options.draftAgain]
- * @param {string} [options.today] - the date in London, for tests
- */
 export function buildResponsibilityPage({
   section,
   document,
@@ -108,7 +77,6 @@ export function buildResponsibilityPage({
   const included = indexIncluded(document)
   const state = relatedId(data, 'publicationState')
   const title = data.attributes.titleName
-  // A retired data asset can't change, and the API says who may change one
   const canChange =
     data.meta?.permissions?.canManage === true &&
     state !== publicationStates.retired

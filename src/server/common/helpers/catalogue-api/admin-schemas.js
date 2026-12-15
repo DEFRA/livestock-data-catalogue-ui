@@ -14,13 +14,6 @@ import {
   uuid
 } from './schema-parts.js'
 
-/**
- * What the administration pages read (UI-PAGES.md section 6): organisations,
- * delivery groups, registered people and the users found in Microsoft Entra ID.
- * The lengths are the contract's: names 200, descriptions 2,000 and addresses
- * 2,048 characters.
- */
-
 const organisationAttributes = Joi.object({
   name: name.min(1).required(),
   abbreviatedName: name,
@@ -51,7 +44,6 @@ const organisationResource = resource.keys({
     .required()
 })
 
-// The 10-an-item page counts the administration lists show
 const pageMeta = Joi.object({
   total: Joi.number().integer().min(0).max(maxCount).required(),
   page: Joi.object({
@@ -64,23 +56,15 @@ const pageMeta = Joi.object({
   .unknown(true)
   .required()
 
-/**
- * One organisation (GET, POST and PATCH /v1/organisations).
- */
 export const organisationDocument = Joi.object({
   data: organisationResource.required()
 }).unknown(true)
 
-/**
- * One page of organisations (GET /v1/organisations).
- */
 export const organisationListDocument = Joi.object({
   data: Joi.array().items(organisationResource).max(maxListLength).required(),
   meta: pageMeta
 }).unknown(true)
 
-// A delivery group's name and description, and the one organisation it is in
-// (UI-PAGES.md section 6.3)
 const deliveryGroupResource = resource.keys({
   type: Joi.string().valid('deliveryGroups').required(),
   id: uuid.required(),
@@ -103,16 +87,10 @@ const deliveryGroupResource = resource.keys({
     .required()
 })
 
-/**
- * One delivery group (GET, POST and PATCH /v1/delivery-groups).
- */
 export const deliveryGroupDocument = Joi.object({
   data: deliveryGroupResource.required()
 }).unknown(true)
 
-/**
- * One page of delivery groups (GET /v1/delivery-groups).
- */
 export const deliveryGroupListDocument = Joi.object({
   data: Joi.array().items(deliveryGroupResource).max(maxListLength).required(),
   meta: pageMeta
@@ -120,8 +98,6 @@ export const deliveryGroupListDocument = Joi.object({
 
 const directoryStatus = Joi.string().valid('found', 'notFound', 'unavailable')
 
-// A person's name and email address are Microsoft Entra ID's, so they are
-// bounded by Entra ID's own limits, and left out when it can't give them
 const personResource = resource.keys({
   type: Joi.string().valid('people').required(),
   id: uuid.required(),
@@ -136,10 +112,6 @@ const personResource = resource.keys({
     .required()
 })
 
-/**
- * One page of registered people, with their organisations (GET /v1/people with
- * include=organisation).
- */
 export const personListDocument = Joi.object({
   data: Joi.array().items(personResource).max(maxListLength).required(),
   included: Joi.array()
@@ -152,20 +124,12 @@ export const personListDocument = Joi.object({
   meta: pageMeta
 }).unknown(true)
 
-/**
- * A person who has just been registered (POST /v1/people).
- */
 export const personDocument = Joi.object({
   data: personResource.required()
 }).unknown(true)
 
-// The API returns at most 25 users from Microsoft Entra ID
 const maxDirectoryUsers = 25
 
-/**
- * The users found in Microsoft Entra ID (POST /v1/directory-users/searches):
- * each has an Object ID, a name and, when Entra ID has one, an email address.
- */
 export const directoryUserListDocument = Joi.object({
   data: Joi.array()
     .items(

@@ -14,7 +14,6 @@ function readLibraryFile(file) {
   return readFileSync(path.join(libraryFolder, file), 'utf8')
 }
 
-/** What pino passes to the hook, and what the hook passes on */
 function run(...args) {
   const method = vi.fn()
   redactLibraryMessages.call({}, args, method, 30)
@@ -25,9 +24,6 @@ function run(...args) {
 
 describe('#redactLibraryMessages', () => {
   describe('The exact messages the installed @defra/hapi-auth-oidc logs', () => {
-    // If a library update changes its wording, these fail, and the hook must
-    // be looked at again before the new messages reach the logs
-    // The library's source has template placeholders: a dollar sign and a brace
     const open = ['$', '{'].join('')
 
     test.each([

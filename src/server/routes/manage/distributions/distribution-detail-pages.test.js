@@ -24,11 +24,6 @@ import {
 } from '#/test-helpers/distributions.js'
 import { fieldErrorAnswer, listAnswer } from '#/test-helpers/records.js'
 
-/**
- * What the pages that give a distribution its addresses, data service, version
- * and size ask and send (UI-PAGES.md section 5.7, S18, S24).
- */
-
 const apiAddress = `${distributionsAddress}/${ids.api}`
 const streamAddress = `${distributionsAddress}/${ids.stream}`
 const mustStayComplete =
@@ -134,7 +129,6 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
         )
         expect($(`#${id}`).attr('aria-describedby'), id).toContain(`${id}-hint`)
       }
-      // The topic is not an address
       expect($('#topicName-hint')).toHaveLength(0)
     })
 
@@ -608,7 +602,6 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
           attributes: { titleName: typed.titleName }
         }
       })
-      // The same shape as the contract's own example of adding one with no endpoint
       const { data: contractExample } =
         openApi.paths['/v1/data-services'].post.requestBody.content[
           'application/vnd.api+json'
@@ -757,7 +750,6 @@ describe('The addresses, data service, version and size of a distribution (UI-PA
           $('main a:contains("Choose the data service")').attr('href')
         ).toBe(`${apiAddress}/data-service`)
         expect($('.govuk-error-summary')).toHaveLength(0)
-        // The data service was added once, and is not added again
         expect(
           changes(state).map(({ method, path }) => `${method} ${path}`)
         ).toEqual(['POST /v1/data-services'])

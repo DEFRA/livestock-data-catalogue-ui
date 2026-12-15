@@ -1,19 +1,7 @@
 import { createServer } from '#/server/server.js'
 import { authPaths } from '#/server/common/constants/auth-paths.js'
 
-/**
- * A form posted after the session ended shows "We did not save your answer."
- * with a "Sign in" button that returns the user to the same path with a GET
- * (error-pages.js, timed-out-page.js). So every POST route that needs sign in
- * must have a GET route at the same path, or "Sign in" would end on "Page not
- * found". The routes that need no sign in, or that nobody reaches with a
- * form, are listed here with the reason.
- */
-const exceptions = new Map([
-  // The warning's script sends it, and a session that has ended gets a bare
-  // 401, never the not-saved page (its route is auth mode "try")
-  [authPaths.staySignedIn, 'a script, not a form']
-])
+const exceptions = new Map([[authPaths.staySignedIn, 'a script, not a form']])
 
 describe('The POST routes, for the page shown when a form is posted after the session ended', () => {
   let server

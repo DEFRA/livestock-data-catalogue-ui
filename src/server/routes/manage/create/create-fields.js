@@ -3,12 +3,6 @@ import {
   textRule
 } from '#/server/common/helpers/forms/form-checks.js'
 
-/**
- * The questions on the page that creates a data asset (UI-PAGES.md section
- * 5.2): each field's words, how its answer is checked, and where the API's
- * errors about it are shown. A field's ID is the API's member name.
- */
-
 const maxTitleLength = 200
 const maxDescriptionLength = 2000
 const organisationMessage = 'Select the organisation that owns the data asset'
@@ -21,13 +15,6 @@ const relationshipPointers = (name) => [
   `/data/relationships/${name}/data`
 ]
 
-/**
- * - `id`: the form field's name and the element's ID, and the API's member
- * - `label`: the question; `hint`; `control`: how it is asked
- * - `pointers` and `messages`: where the API's errors about it are shown, and
- * the words for each code. `REQUIRED` and `TOO_LONG` are the words of the
- * page's own checks too
- */
 export const createFields = [
   {
     id: 'titleName',
@@ -73,12 +60,6 @@ const messagesOf = Object.fromEntries(
   createFields.map(({ id, messages }) => [id, messages])
 )
 
-/**
- * How each answer is checked, with the allow-list the page offered: every
- * organisation (UD24).
- * @param {string[]} organisationIds
- * @returns {Record<string, import('joi').Schema>}
- */
 export function createRules(organisationIds) {
   return {
     titleName: textRule({
@@ -97,10 +78,6 @@ export function createRules(organisationIds) {
   }
 }
 
-/**
- * Where the API's errors are shown, for `formErrorsFrom`.
- * @returns {Record<string, { id: string, messages: Record<string, string> }>}
- */
 export function createApiFields() {
   return Object.fromEntries(
     createFields.flatMap(({ id, pointers, messages }) =>

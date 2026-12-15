@@ -7,17 +7,8 @@ import {
   organisationsAddress
 } from './organisation-paths.js'
 
-/**
- * One organisation's page (UI-PAGES.md section 6.2): a summary list with a
- * Change link for each answer.
- */
-
 const notGiven = 'Not given'
 
-/**
- * A website shows as a link only when it is `https` (UD19): an `http` address
- * is shown as text, and never made into a link.
- */
 function websiteRow(address) {
   if (address === '') {
     return { kind: 'text', text: notGiven }
@@ -42,12 +33,6 @@ function rowsFor(values, { typeNames, names }) {
   }
 }
 
-/**
- * @param {object} options
- * @param {object} options.resource - the organisation, from the API
- * @param {{ typeNames: Map<string, string>, names: Map<string, string> }} options.lists
- * @param {string|null} options.message
- */
 export function buildDetailView({ resource, lists, message }) {
   const values = readOrganisation(resource)
   const rows = rowsFor(values, lists)

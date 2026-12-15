@@ -18,13 +18,6 @@ import {
   targetResource
 } from '#/test-helpers/related-resources.js'
 
-/**
- * Removing a related resource (UI-PAGES.md section 5.9, S16, journeys 2 and 3
- * criterion 15, and the design review's decision that the button names the
- * action): it asks first, "Yes" removes it, "No" leaves everything as it is, and
- * a related data asset the user cannot see is named by its identifier.
- */
-
 const removeAddress = (id) => `${relatedAddress}/${id}/remove`
 const address = removeAddress(ids.derived)
 const message = 'Select yes if you want to remove it'

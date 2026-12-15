@@ -3,10 +3,6 @@ import { NodePackageImporter } from 'sass-embedded'
 
 export default defineConfig({
   base: '/public',
-  // Defra's favicons, icons, sharing image and manifest. They keep GOV.UK
-  // Frontend's file names, as "Using GOV.UK Frontend without GOV.UK branding"
-  // asks, and are copied as they are, without a hash in their names, so the
-  // manifest's relative icon paths work. The layout links them under /public.
   publicDir: 'src/client/assets',
   build: {
     outDir: '.public',
@@ -38,6 +34,5 @@ export default defineConfig({
     },
     lightningcss: { errorRecovery: true }
   },
-  // Dev server
   server: {}
 })

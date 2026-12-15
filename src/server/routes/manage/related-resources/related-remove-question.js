@@ -11,18 +11,9 @@ import {
   section
 } from './related-words.js'
 
-/**
- * Removing a related resource (UI-PAGES.md section 5.9, S16), after the user
- * confirms it, whatever it is related to, including a data asset they can't
- * see. "No" leaves everything as it is. The API answers with 200 and
- * `meta.returnedToDraft`, which is never true because a relationship is not a
- * material change, but the page leaves the "draft again" notice if it is.
- */
-
 const removeMessage = 'Select yes if you want to remove it'
 const genericName = 'this related resource'
 
-/** The confirmation, in words that name what is removed */
 function removeWords(name) {
   const heading = `Are you sure you want to remove ${name} from the related resources?`
 
@@ -34,8 +25,6 @@ function removeWords(name) {
         member: 'confirm',
         changes: relationshipsMember,
         question: heading,
-        // The question names the related resource, which can be an address
-        // with no break in it
         hasUserText: true,
         messages: { REQUIRED: removeMessage }
       }

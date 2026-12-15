@@ -21,13 +21,6 @@ import {
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 import { dateBoxes } from '#/test-helpers/responsibility.js'
 
-/**
- * Retiring a data asset (UI-PAGES.md section 5.15, journeys 2 and 3 criteria 14
- * and 21, MNT-AC-009, and the design review's interim decisions 5 and 7): the
- * warning, an optional date the data was deleted for a published or deprecated
- * one, and the warning button that names the action.
- */
-
 const title = 'Example Animal Movements'
 const dateQuestion = 'When was the data deleted? (optional)'
 
@@ -50,7 +43,6 @@ describe('Retire a data asset (UI-PAGES.md section 5.15)', () => {
     clearReferenceDataCache()
   })
 
-  /** A data asset in a state the user may retire */
   const document = (state, permissions = { canRetire: true }) =>
     completeDocument({ state, permissions })
 

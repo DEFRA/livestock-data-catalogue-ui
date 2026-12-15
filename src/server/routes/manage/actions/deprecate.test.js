@@ -23,14 +23,6 @@ import {
 } from '#/test-helpers/manage-data-asset.js'
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 
-/**
- * Deprecating a data asset with a replacement (UI-PAGES.md section 5.14, journeys
- * 2 and 3 criterion 20, MNT-AC-009, and the design review's interim decisions 4,
- * 5 and 7): a GET search on the same address, radios only when it finds
- * something, an identifier that finds its data asset, "No data asset replaces
- * it", and a button of its own to deprecate with no replacement.
- */
-
 const title = 'Example Animal Movements'
 const noWords =
   "Enter words from the data asset's title or description, or its identifier"
@@ -57,11 +49,9 @@ describe('Deprecate a data asset (UI-PAGES.md section 5.14)', () => {
     clearReferenceDataCache()
   })
 
-  /** A published data asset the user may deprecate */
   const published = (permissions = { canDeprecate: true }) =>
     completeDocument({ state: 'PUBLISHED', permissions })
 
-  // Identifiers use the letters a data asset's identifier may have
   const letters = 'ABCDEFGHJKMNP'
   const identifierOf = (index) => `DA2111${letters[index]}`
   const matches = (count) =>
@@ -95,7 +85,6 @@ describe('Deprecate a data asset (UI-PAGES.md section 5.14)', () => {
       .map((input) => $(input).attr('value'))
   }
 
-  /** Opens the search, then deprecates with the answer, as a browser would */
   async function deprecate(words, fields = {}, { browser } = {}) {
     const user = browser ?? createBrowser(server)
     await user.get(searchAddress(words))
@@ -815,7 +804,6 @@ describe('Deprecate a data asset (UI-PAGES.md section 5.14)', () => {
       })
 
       const browser = createBrowser(server)
-      // The page itself is "Page not found", so the form comes from elsewhere
       await browser.get(base)
       const { response, $ } = await browser.post(deprecateAddress, {
         revision: '3',

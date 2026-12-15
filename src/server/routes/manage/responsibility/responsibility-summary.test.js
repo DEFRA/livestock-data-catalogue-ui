@@ -24,14 +24,6 @@ import {
   stubResponsibilityApi
 } from '#/test-helpers/responsibility.js'
 
-/**
- * The summary of who is responsible (UI-PAGES.md section 5.6, journeys 2 and 3
- * criteria 9, 16 and 18, S07, S17): the delivery group, a card for the data
- * owner, the data stewards and the data custodians, the actions for a
- * catalogue administrator, the inset for a data steward, and the assignments
- * that ended, haven't started or were withdrawn.
- */
-
 const serviceName = 'Livestock Data Catalogue'
 const askAdministrator =
   'Ask a catalogue administrator to change who is responsible for this data asset.'
@@ -47,7 +39,6 @@ const stewardPermissions = {
   canRetire: false,
   canDelete: false
 }
-// The pages the summary's actions lead to, after the manage address
 const pagesOfResponsibility = [
   'responsibility/delivery-group',
   'responsibility/data-owner/add',
@@ -79,8 +70,6 @@ describe('Who is responsible: the summary (UI-PAGES.md section 5.6)', () => {
     logs.clear()
     clearReferenceDataCache()
     clearRecordNamesCache()
-    // The pages that the actions lead to are built one pull request at a
-    // time, and the summary shows an action only for a page that is built
     restoreRegistry = markBuilt(...pagesOfResponsibility)
   })
 

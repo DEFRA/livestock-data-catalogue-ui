@@ -9,12 +9,6 @@ import { bytesField, bytesText, maxBytes, readBytes } from './bytes-field.js'
 import { choiceField, dataServicesList, noneValue } from './choice-field.js'
 import { loadChoicesFor } from './field-kinds.js'
 
-/**
- * The kinds of question that the distribution pages added (UI-PAGES.md section
- * 5.7): an address, a size in bytes, and choices with a divider, such as the
- * data services, whose last choice adds a new one.
- */
-
 function check(kind, field, payload, choices) {
   return checkForm(
     { [field.id]: kind.rule(field, choices) },

@@ -11,14 +11,6 @@ import {
   writeReflowPage
 } from '#/test-helpers/reflow.js'
 
-/**
- * A manual step, not part of `npm test`: it writes the timeout warning, open,
- * on a page for someone who is signed in, and the signed out pages, as HTML
- * files linked to the built stylesheet, so a browser can check them at 320 px
- * (WCAG 1.4.10, reflow). It does nothing unless REFLOW_OUT_DIR is set. See
- * "Checking the tables at 320 px" in the README.
- */
-
 describe.skipIf(!reflowOutDir)(
   'The timeout warning and the signed out pages, for the 320 px check',
   () => {

@@ -21,16 +21,6 @@ import {
   shownRow
 } from '../sections/answer-rows.js'
 
-/**
- * The cards of "Check before you publish" (UI-PAGES.md section 5.10): a card for
- * each section, with the rows of its summary (section 5.4) and a Change link on
- * each row that returns to the check after saving (`?return=publish`, section
- * 1). The sections whose summaries are cards or lists of their own (who is
- * responsible, distributions and related resources) have rows made for this
- * page, and a link to their own summary where the people, distributions or
- * resources are changed.
- */
-
 const returnQuery = `return=${returnToPublish}`
 const deliveryGroupPage = 'responsibility/delivery-group'
 const responsibilitySection = 'responsibility'
@@ -38,15 +28,10 @@ const distributionsSection = 'distributions'
 const relatedSection = 'related-resources'
 const noDeliveryGroup = 'None'
 
-/** A link to a question that comes back to the check when it is saved */
 function withReturn(href) {
   return href === null ? null : `${href}?${returnQuery}`
 }
 
-/**
- * The card's link to the section's own page, where more can be changed. Only a
- * section that is built has a card, so its page is built too.
- */
 function sectionAction(section, links) {
   return [{ text: 'Change', href: links(section.path) }]
 }
@@ -131,7 +116,6 @@ function distributionCards({ data, included, lists, links, section }) {
   )
 }
 
-/** How the rows of a section are made, when its summary has none of its own */
 const rowBuilders = new Map([
   [responsibilitySection, responsibilityRows],
   [relatedSection, relatedRows]
@@ -158,21 +142,6 @@ function cardsOfSection(section, context) {
   ]
 }
 
-/**
- * @param {object} options
- * @param {{ data: object, included?: object[] }} options.document - the data
- * asset the API sent, with everything the sections' summaries include
- * @param {Record<string, Map<string, string>>} options.names - the reference
- * lists the sections' rows name codes from
- * @param {Map<string, string>} options.organisationNames - by ID
- * @param {Record<string, Map<string, object>>} options.lists - the lists a
- * distribution is described with
- * @param {(path: string, params?: object) => string|null} options.links - from
- * `linksFor`
- * @param {string} options.today - the date in London
- * @returns {{ title: string, rows: object[], actions: object[] }[]} a card for
- * each section that has something to show, in the order of the task list
- */
 export function buildCheckCards({
   document,
   names,

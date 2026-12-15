@@ -22,12 +22,6 @@ import {
   submitForm
 } from '#/test-helpers/information-assets.js'
 
-/**
- * Choosing or adding the information asset that gives a data asset its
- * security classification and retention period (UI-PAGES.md section 5.8, S25,
- * journeys 2 and 3 criteria 8, 15 and 16).
- */
-
 const question = 'Which information asset governs this data asset?'
 const chooseMessage =
   'Select the information asset that governs this data asset'

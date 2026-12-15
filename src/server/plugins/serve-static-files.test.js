@@ -6,7 +6,6 @@ describe('#serveStaticFiles', () => {
 
   describe('When secure context is disabled', () => {
     beforeEach(async () => {
-      // Initialised, not started, so the test never listens on a port
       server = await createServer()
       await server.initialize()
     })

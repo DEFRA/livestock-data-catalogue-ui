@@ -15,11 +15,6 @@ import {
 } from './delivery-group-paths.js'
 import { buildListView } from './delivery-group-view.js'
 
-/**
- * The list of delivery groups (UI-PAGES.md section 6.3): every delivery group
- * by name, 10 to a page, with the success message of the last save. A page
- * number that isn't one, or is past the last page, goes back to page 1.
- */
 export const deliveryGroupListController = {
   method: 'GET',
   path: deliveryGroupsAddress,

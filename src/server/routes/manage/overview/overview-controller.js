@@ -12,10 +12,6 @@ import { assertCanManage, dataAssetOptions } from '../manage-route.js'
 import { buildOverviewPage } from './overview-view.js'
 import { workOutTaskStatuses } from './task-list.js'
 
-/**
- * Logs the checks the UI doesn't know, so a new backend check never hides
- * (UI-PAGES.md section 3.3). Only the code and member go in the log.
- */
 function logUnrecognised(request, unrecognised) {
   if (unrecognised.length > 0) {
     const checks = unrecognised
@@ -27,12 +23,6 @@ function logUnrecognised(request, unrecognised) {
   }
 }
 
-/**
- * A data asset's overview (UI-PAGES.md section 5.3): its task list, with each
- * task's status from the API's publication checks, and the links to manage it,
- * in every publication state. It is "Page not found" for anyone who doesn't
- * manage the data asset, and for a data asset the API refuses or doesn't know.
- */
 export const overviewController = {
   method: 'GET',
   path: `${manageAddress}/{identifier}`,

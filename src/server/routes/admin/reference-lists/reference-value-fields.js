@@ -7,13 +7,6 @@ import {
   webAddressPattern
 } from '#/server/common/helpers/forms/form-checks.js'
 
-/**
- * The questions on the page to add a reference value (UI-PAGES.md section
- * 6.5): each field's words, how its answer is checked, and where the API's
- * errors about it are shown. Which fields a list has depends on the list: a
- * licence has no description, and four lists have extra members.
- */
-
 const maxNameLength = 200
 const maxDescriptionLength = 2000
 const maxMemberLength = 200
@@ -65,10 +58,6 @@ const descriptionField = {
   messages: { TOO_LONG: 'Description must be 2,000 characters or fewer' }
 }
 
-/**
- * An extra member as a field. They are optional in the API, so the page says
- * so, and never refuses a value the API accepts.
- */
 function extraField({ id, label, kind, example }) {
   const isAddress = kind === 'address'
 
@@ -88,10 +77,6 @@ function extraField({ id, label, kind, example }) {
   }
 }
 
-/**
- * The fields of a list's add page, in the order the page asks them.
- * @param {import('./reference-list-catalogue.js').ReferenceListPage} page
- */
 export function fieldsFor(page) {
   return [
     codeField,
@@ -101,14 +86,6 @@ export function fieldsFor(page) {
   ]
 }
 
-/**
- * The code, with its lower-case letters made capitals (UI-PAGES.md section
- * 6.5). Only the letters a to z change: a space or a symbol stays as typed, so
- * it is refused rather than silently repaired, and a letter such as "ß" is
- * never turned into others.
- * @param {string} code
- * @returns {string}
- */
 export function capitaliseCode(code) {
   return code.replaceAll(/[a-z]+/g, (letters) => letters.toUpperCase())
 }
@@ -129,11 +106,6 @@ function extraRule({ kind, label }) {
   })
 }
 
-/**
- * How each answer is checked, for one list.
- * @param {import('./reference-list-catalogue.js').ReferenceListPage} page
- * @returns {Record<string, import('joi').Schema>}
- */
 export function referenceValueRules(page) {
   return {
     code: textRule({
@@ -165,11 +137,6 @@ export function referenceValueRules(page) {
   }
 }
 
-/**
- * Where the API's errors are shown, for `formErrorsFrom`: each field's
- * pointers and words.
- * @param {import('./reference-list-catalogue.js').ReferenceListPage} page
- */
 export function apiFieldsFor(page) {
   return Object.fromEntries(
     fieldsFor(page).flatMap(({ id, pointers, messages }) =>

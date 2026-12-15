@@ -47,7 +47,6 @@ function organisations(count) {
   )
 }
 
-/** The API's answer to a create: the new draft, with its revision. */
 function createdAnswer(identifier = 'DA11115') {
   const body = dataAssetDocument({ canManage: true, state: 'DRAFT' })
   body.data.id = identifier

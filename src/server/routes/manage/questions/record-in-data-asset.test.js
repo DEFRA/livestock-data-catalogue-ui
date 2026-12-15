@@ -1,10 +1,5 @@
 import { findRecordInDataAsset } from './record-in-data-asset.js'
 
-/**
- * Finding the record a page about one of a data asset's records is for
- * (UI-PAGES.md sections 5.7 and 5.9).
- */
-
 const id = '00000000-0000-4000-8000-000000000901'
 const record = { type: 'dataAssetRelationships', id, attributes: {} }
 const data = {

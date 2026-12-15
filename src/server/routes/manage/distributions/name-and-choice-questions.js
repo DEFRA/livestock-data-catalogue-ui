@@ -14,13 +14,6 @@ import {
   summaryHref
 } from './distribution-words.js'
 
-/**
- * The pages that name a distribution and describe it with a choice from a list
- * (UI-PAGES.md section 5.7): the name and description, which add a distribution
- * as well as change one, then its type, access method, format, authentication
- * and licence.
- */
-
 const nameInUse = 'This data asset already has a distribution with this name'
 
 const nameFields = [
@@ -42,17 +35,11 @@ const nameFields = [
   }
 ]
 
-// What the API refuses with no member at fault, or that is said on the name
 const nameMessages = {
   DISTRIBUTION_NAME_IN_USE: { text: nameInUse },
   LIST_FULL: { text: distributionsFull }
 }
 
-/**
- * "You cannot add a distribution to [title]": the data asset is deprecated,
- * which catalogue users can still see, so it can't have another (UQ13, BQ14).
- * It is a page, because nothing on the form is wrong (UI-PAGES.md section 5.18).
- */
 function cannotAddPage({ identifier, title }) {
   return {
     heading: `You cannot add a distribution to ${title}`,
@@ -63,10 +50,6 @@ function cannotAddPage({ identifier, title }) {
   }
 }
 
-/**
- * Adding a distribution: its name, which is all the API needs to save it. It
- * then leads on to the other questions (distribution-steps.js).
- */
 export const addDistributionQuestion = defineQuestion({
   path: `${section}/add`,
   section,
@@ -82,14 +65,11 @@ export const addDistributionQuestion = defineQuestion({
     method: 'post',
     path: dataAssetPath(identifier, section),
     type: 'distributions',
-    // A new record has no old answer to remove, so a blank description is left
-    // out, which the API takes (and `null` it does not)
     leavesOutBlanks: true,
     schema: distributionChangedDocument
   })
 })
 
-/** Changing the name and description of a distribution that is there */
 export const nameQuestion = distributionPage({
   slug: 'name',
   heading: 'What is the distribution called?',
@@ -97,7 +77,6 @@ export const nameQuestion = distributionPage({
   pageMessages: nameMessages
 })
 
-/** A question answered by choosing from one of the API's reference lists */
 function choiceQuestion({ slug, heading, message, ...field }) {
   return distributionPage({
     slug,
@@ -137,7 +116,6 @@ export const choiceQuestions = [
     heading: 'What authentication does it need?',
     member: 'authenticationMethod',
     list: 'authenticationMethods',
-    // "None" is a value of the list, so it is the one after the "or" divider
     dividedCode: 'NONE',
     message: 'Select the authentication it needs, or select None'
   }),

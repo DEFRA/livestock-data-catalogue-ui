@@ -36,13 +36,6 @@ import {
   submitForm
 } from '#/test-helpers/responsibility.js'
 
-/**
- * A data asset with no data steward (LDATSPR-68): the service seeds a starting
- * record as a Draft with no governance assignments, and only a catalogue
- * administrator can manage it. Nothing may assume there is a steward or a data
- * owner, and the administrator must be able to add them.
- */
-
 const base = `/manage/data-assets/${identifier}`
 const administrator = { roles: ['Administrator'] }
 const administratorPermissions = {
@@ -54,7 +47,6 @@ const noOwnerOrSteward = [
   ['DATA_STEWARD_REQUIRED', 'governanceAssignments']
 ]
 
-/** A starting record as the service seeds it: no steward, owner or custodian */
 const seededDraft = () =>
   draftDocument({
     assignments: [],
@@ -107,8 +99,6 @@ describe('A data asset with no data steward, for a catalogue administrator', () 
         .map((item) => normalise($(item).text()))
         .find((text) => text.startsWith('Who is responsible'))
       expect(responsible).toContain('Not yet started')
-      // Only a data steward is told to ask for an owner, and no text expects
-      // a steward to exist
       const text = normalise($('main').text())
       expect(text).not.toContain('Ask a catalogue administrator')
       expect(text).not.toContain('You need a data owner before you can publish')
@@ -248,14 +238,12 @@ describe('A data asset with no data steward, for a catalogue administrator', () 
           method === 'POST' && new URL(url).pathname === dataServicesPath
       )
 
-    // Every change that reached the API, which is none for a refused user
     const changesSent = () =>
       backendRequests().filter(
         ({ method, url }) =>
           method !== 'GET' && new URL(url).pathname !== '/v1/me'
       )
 
-    /** The overview, the page to add a steward, the form to add a data service and its POST */
     async function visitAll(browser) {
       const overview = await browser.get(base)
       const addSteward = await browser.get(
@@ -305,9 +293,6 @@ describe('A data asset with no data steward, for a catalogue administrator', () 
 
       const [overview, addSteward, form, post] = await visitAll(browser)
 
-      // The response check refuses an answer that is not what the contract
-      // says, so the pages that read the data asset fail closed. The page to
-      // add a steward is for an administrator, and is refused before any call
       for (const { response, $ } of [overview, form, post]) {
         expect(response.statusCode).toBe(statusCodes.badGateway)
         expect(normalise($('h1').text())).toBe(

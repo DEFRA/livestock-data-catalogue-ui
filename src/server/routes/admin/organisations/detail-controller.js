@@ -15,11 +15,6 @@ import {
   organisationsPath
 } from './organisation-paths.js'
 
-/**
- * One organisation (UI-PAGES.md section 6.2): its answers, with a Change link
- * for each, and the success message of the last save. An ID that isn't a UUID
- * is "Page not found" without calling the API.
- */
 export const organisationController = {
   method: 'GET',
   path: `${organisationsAddress}/{organisationId}`,

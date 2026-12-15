@@ -48,10 +48,6 @@ function showRegister(h, { person, organisations, formErrors }) {
     errorSummary: formErrors?.errorSummary ?? [],
     formAction: registerAddress,
     backHref: findAddress,
-    // The person this page was made for. The save registers them only if the
-    // form still names the person the session holds, so a form from another
-    // tab or an earlier choice can never register someone else. The Object ID
-    // sent to the API is always the session's
     personFieldId,
     chosenId: person.id,
     hasOrganisations: organisations.length > 0,
@@ -75,11 +71,6 @@ function showRegister(h, { person, organisations, formErrors }) {
   return formErrors ? view.code(statusCodes.badRequest) : view
 }
 
-/**
- * The page to choose the organisation the person works for (UI-PAGES.md section
- * 6.4): every organisation, read to the end of its pages (UD24). Without a
- * person chosen, the user goes back to choose one.
- */
 export const registerPageController = {
   method: 'GET',
   path: registerAddress,
@@ -110,15 +101,6 @@ function registrationDocument(entraObjectId, organisationId) {
   }
 }
 
-/**
- * What to show when the API refused the registration. The directory being
- * unreachable, the person having left it and the person already being
- * registered are pages that explain, not field errors: nothing on the form is
- * wrong, and nobody has been registered by this save. What was found is
- * forgotten when it is out of date. A problem with the organisation shows on
- * its question. Anything the page didn't expect is rethrown, as the problem
- * page.
- */
 function refusedPage({ error, request, h, person, organisations }) {
   if (isDirectoryUnavailable(error)) {
     return directoryUnavailablePage(request, h, error)
@@ -143,12 +125,6 @@ function refusedPage({ error, request, h, person, organisations }) {
   return showRegister(h, { person, organisations, formErrors })
 }
 
-/**
- * Registers the chosen person with the organisation. Their Object ID comes
- * from the session, never from the form. When the directory can't be reached
- * nobody is registered, and the page says so. After registering, the user
- * goes to the outcome page, and the search is forgotten.
- */
 export const registerController = {
   method: 'POST',
   path: registerAddress,
@@ -161,8 +137,6 @@ export const registerController = {
       return redirectTo(h, readSearch(request) ? resultsAddress : findAddress)
     }
     if (request.payload[personFieldId] !== person.id) {
-      // The form was made for someone else, such as in another tab, before the
-      // user chose again. Nobody is registered: the page shows who is chosen now
       return redirectTo(h, registerAddress)
     }
 
@@ -172,7 +146,6 @@ export const registerController = {
       asksForOrganisations
     )
     if (organisations.length === 0) {
-      // There is nothing to choose: the page says to add an organisation first
       return redirectTo(h, registerAddress)
     }
 

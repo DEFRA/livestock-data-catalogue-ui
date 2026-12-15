@@ -1,10 +1,3 @@
-/**
- * A time as GOV.UK writes it (the style guide's "Dates" and "Times"), in London
- * whatever the container's time zone is: "25 November 2026, 10:38am". An hour
- * on the hour has no minutes ("5pm"), and 12 o'clock is "midday" or "midnight",
- * never "12pm" or "12am".
- */
-
 const londonTime = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/London',
   day: 'numeric',
@@ -35,12 +28,6 @@ function clockOf(hour, minute) {
   return `${onTheClock}${minutes}${suffix}`
 }
 
-/**
- * @param {unknown} value - a date and time from the API, such as
- * 2026-11-25T10:38:00.000Z
- * @returns {string|undefined} "25 November 2026, 10:38am", or nothing when it
- * isn't a date and time, so the page leaves it out instead of failing
- */
 export function formatLondonDateTime(value) {
   if (typeof value !== 'string' || !dateTimePattern.test(value)) {
     return undefined

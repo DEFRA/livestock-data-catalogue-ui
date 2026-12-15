@@ -80,7 +80,6 @@ describe('A 401 from the catalogue API', () => {
     vi.restoreAllMocks()
   })
 
-  /** The backend refuses the token on every call except GET /v1/me */
   function refuseTheToken() {
     globalThis.fetch.mockImplementation((input) =>
       Promise.resolve(
@@ -96,7 +95,6 @@ describe('A 401 from the catalogue API', () => {
     )
   }
 
-  /** Signs in, then makes the session look like it was started a while ago */
   async function signInMinutesAgo(minutes) {
     const saveSession = vi.spyOn(server.userSessionCache, 'set')
     const { jar } = await signIn(server)

@@ -18,12 +18,6 @@ import {
   organisationsPath
 } from './organisation-paths.js'
 
-/**
- * One question page for each field of an organisation (UI-PAGES.md section
- * 6.2), built by the code that organisations and delivery groups share
- * (change-record.js).
- */
-
 function needsOf(field) {
   return {
     types: field.id === 'organisationType',
@@ -31,9 +25,6 @@ function needsOf(field) {
   }
 }
 
-/**
- * The GET and POST routes of every change page.
- */
 export const changeOrganisationRoutes = createChangeRoutes({
   addressBase: organisationsAddress,
   paramName: 'organisationId',

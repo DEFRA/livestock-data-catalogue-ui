@@ -56,7 +56,6 @@ describe('A form posted after the session ended', () => {
     })
   }
 
-  /** The user is on the form, with its CSRF token, when their session ends */
   async function signedInOnTheForm() {
     const saveSession = vi.spyOn(server.userSessionCache, 'set')
     const { jar } = await signIn(server)

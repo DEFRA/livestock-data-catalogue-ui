@@ -4,14 +4,6 @@ import { describePerson } from '../../data-assets/data-asset-people.js'
 import { timePeriod } from '../../data-assets/data-asset-sections.js'
 import { shownRow } from './answer-rows.js'
 
-/**
- * The rows of the sections about dates and about review (UI-PAGES.md section
- * 5.4). The Metadata Date and the Acceptance Date are never asked for: the API
- * sets them. A review is recorded on its own page, so only the review
- * frequency has a Change link.
- */
-
-// "Valid from 1 February 2026, with no end date" when there is no end (S06)
 function validPeriod(attributes) {
   const from = formatCalendarDate(attributes.validFromDate)
   const to = formatCalendarDate(attributes.validToDate)
@@ -50,7 +42,6 @@ export function datesRows({ data, answerRow }) {
       isRequired: true,
       missingText: 'Enter the date the data was last changed'
     }),
-    // Only the date it is valid from is material and needed to publish
     answerRow({
       key: 'Valid',
       value: validPeriod(attributes),

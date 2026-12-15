@@ -11,13 +11,6 @@ import {
 } from './reference-list-catalogue.js'
 import { buildListView, buildOverviewView } from './reference-list-view.js'
 
-/**
- * Every reference list, with how many values it has and whether values can be
- * added (UI-PAGES.md section 6.5). An administrator always sees the latest
- * values, so the lists are read from the API, not from the 5-minute memory
- * cache that every other page uses (UD11), and the 16 are asked for at the
- * same time.
- */
 export const referenceListsController = {
   method: 'GET',
   path: referenceListsAddress,
@@ -35,11 +28,6 @@ export const referenceListsController = {
   }
 }
 
-/**
- * One reference list: every value, with the success message of the last add.
- * An address that isn't one of the 16 lists is "Page not found" without
- * calling the API.
- */
 export const referenceListController = {
   method: 'GET',
   path: `${referenceListsAddress}/{list}`,

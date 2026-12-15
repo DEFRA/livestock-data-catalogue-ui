@@ -10,11 +10,6 @@ import { organisationsPath } from '#/server/common/helpers/forms/api-paths.js'
 import { deliveryGroupsAddress } from './delivery-group-paths.js'
 import { buildDetailView } from './delivery-group-view.js'
 
-/**
- * One delivery group (UI-PAGES.md section 6.3): its answers, with a Change
- * link for the name and the description, and the success message of the last
- * save. An ID that isn't a UUID is "Page not found" without calling the API.
- */
 export const deliveryGroupController = {
   method: 'GET',
   path: `${deliveryGroupsAddress}/{deliveryGroupId}`,

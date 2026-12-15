@@ -21,26 +21,16 @@ import { personResource } from '#/test-helpers/records.js'
 import { dateBoxes } from '#/test-helpers/responsibility.js'
 import { reflowOutDir, writeReflowPage } from '#/test-helpers/reflow.js'
 
-/**
- * A manual step, not part of `npm test`: it writes the pages that record a
- * review, deprecate, retire and delete a data asset, and the pages they end on,
- * as HTML files, linked to the built stylesheet, so a browser can check them at
- * 320 px (WCAG 1.4.10, reflow). It does nothing unless REFLOW_OUT_DIR is set.
- * See "Checking the tables at 320 px" in the README.
- */
-
 const longTitle =
   'Livestock Identification and Traceability Movements Between Holdings Data Asset'
 const longWord =
   'a-very-long-unbroken-word-that-must-wrap-at-narrow-widths-and-never-scroll-sideways'
-// A word with nowhere to break, as an email address has none
 const unbrokenLength = 70
 const unbroken = 'x'.repeat(unbrokenLength)
 const longName = `${longTitle} ${longWord}`
 const allowed = '123456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const permissions = { canDeprecate: true, canRetire: true, canDelete: true }
 
-/** A document with a long title, wherever it is shown */
 function longDocument(state) {
   const document = completeDocument({ state, permissions })
   document.data.attributes.titleName = longName
@@ -62,7 +52,6 @@ describe.skipIf(!reflowOutDir)(
     })
 
     function write(file, response, status = statusCodes.ok) {
-      // A page that failed would be measured too, and fit
       expect(response.statusCode, file).toBe(status)
       writeReflowPage(file, response)
     }

@@ -287,7 +287,6 @@ describe('Signing in with Microsoft Entra ID', () => {
     test('starts a new session store after sign in so an earlier one cannot be reused', async () => {
       const { jarBeforeSignedIn } = await signIn(server, '/cookies')
 
-      // Replaying the session store cookie from before sign in no longer finds the return path
       const replayResponse = await server.inject({
         method: 'GET',
         url: '/auth/signed-in',

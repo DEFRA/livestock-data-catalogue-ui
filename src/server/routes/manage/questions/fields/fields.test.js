@@ -18,11 +18,6 @@ import {
 } from './keywords-field.js'
 import { textField } from './text-field.js'
 
-/**
- * The kinds of question (see field-kinds.js), one by one, with fields written
- * as the definitions write them.
- */
-
 const person = (id, name, status = 'found') => ({
   type: 'people',
   id,
@@ -36,7 +31,6 @@ const person = (id, name, status = 'found') => ({
   meta: { directoryStatus: status }
 })
 
-/** Checks one answer the way a page does, with the field's own rule */
 function check(kind, field, payload, choices) {
   return checkForm(
     { [field.id]: kind.rule(field, choices) },
@@ -539,7 +533,6 @@ describe('The review frequency kind (UI-PAGES.md sections 1 and 5.5, MNT-AC-045,
     expect(check(frequencyField, field, { [field.id]: '' }).values).toEqual({
       [field.id]: ''
     })
-    // A form with no such field, which a browser never sends, is no answer
     expect(check(frequencyField, field, {}).values).toEqual({
       [field.id]: ''
     })
@@ -631,7 +624,6 @@ describe('The keywords kind (UI-PAGES.md section 5.5, S14, REG-AC-046)', () => {
     expect(messageOf([...thirty, 'one more'].join('\n'))).toBe(
       'Enter 30 keywords or fewer'
     )
-    // 30 keywords of 200 characters, each on its own line, is 6,060 characters
     const longest = Array.from({ length: maxKeywords }, () =>
       'x'.repeat(maxKeywordLength)
     )
@@ -735,7 +727,6 @@ describe('The keywords kind (UI-PAGES.md section 5.5, S14, REG-AC-046)', () => {
           'keywords:existing-2',
           { type: 'keywords', id: 'existing-2', attributes: { name: 'Sheep' } }
         ]
-        // existing-3 is not included, so it has no name to match
       ])
       const client = fakeClient()
 

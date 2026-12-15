@@ -17,8 +17,6 @@ const ecs = ecsFormat({
   serviceName
 })
 
-// The ECS formatter reads an error's message and stack itself, before pino's
-// serializers run, so it is given the error without its message
 function ecsLog(logObject) {
   const { err } = logObject
   return ecs.formatters.log(
@@ -42,8 +40,6 @@ export const loggerOptions = {
     remove: true
   },
   level: logConfig.level,
-  // Errors are logged without their messages, and library messages without
-  // names or error text: both can hold tokens, names and Entra ID details
   serializers: { err: safeError },
   hooks: { logMethod: redactLibraryMessages },
   ...formatters[logConfig.format],

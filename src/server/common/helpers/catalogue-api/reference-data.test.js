@@ -232,7 +232,6 @@ describe('#getReferenceList', () => {
   })
 
   describe('When users ask for a list that is not kept at the same moment', () => {
-    /** A backend that answers each call only when the test lets it */
     function gatedBackend(path = '/v1/domains') {
       const gates = []
       stubBackend({
@@ -320,7 +319,6 @@ describe('#getReferenceList', () => {
       stubDomains()
       await getReferenceList(clientFor('fake-token-two'), 'domains')
 
-      // The stub was replaced, so this counts the second user's own call
       expect(backendRequests()).toHaveLength(1)
     })
 
@@ -355,7 +353,6 @@ describe('#getReferenceList', () => {
       gates[0].open(domainsAnswer())
       await stale
 
-      // Only the fetch started after the drop is kept
       await getReferenceList(clientFor(), 'domains')
       expect(gates).toHaveLength(2)
     })

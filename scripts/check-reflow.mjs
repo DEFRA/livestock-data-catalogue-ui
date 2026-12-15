@@ -1,17 +1,3 @@
-/**
- * A manual check, not part of `npm test` (jsdom has no layout): renders the
- * administration lists, the manage pages, the home and search pages and the
- * cookies page with the built stylesheet and measures them in a
- * headless Chromium browser at a 320 px wide viewport, as WCAG 1.4.10 (reflow)
- * asks. A page fails if it is wider than the viewport, which would make it
- * scroll sideways.
- *
- *   npm run build:frontend
- *   node scripts/check-reflow.mjs
- *
- * Set BROWSER to the browser's path if it isn't Microsoft Edge or Chrome in
- * the usual place on macOS. See "Checking the tables at 320 px" in the README.
- */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -131,9 +117,6 @@ const browsers = [
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 ]
-// Headless browsers won't open a window narrower than about 500 px, so each
-// page is shown in a frame that is exactly 320 px wide and measured from the
-// wrapper page, which reads the frame's own layout
 const wrapperFor = (file) => `<!DOCTYPE html>
 <html lang="en"><body>
 <iframe id="page" src="file://${file}" width="${viewportWidth}" height="${viewportHeight}"></iframe>
@@ -181,8 +164,6 @@ execFileSync(
   }
 )
 
-// A headless browser sometimes exits with an error before it has drawn the
-// page, which says nothing about the page's width, so it is asked again
 const browserAttempts = 3
 
 function dumpDom(wrapper) {

@@ -7,23 +7,8 @@ import {
   referenceValueResource
 } from './records.js'
 
-/**
- * Helpers for the manage page tests (UI-PAGES.md section 5), which stub the
- * backend for a signed-in data steward or catalogue administrator.
- */
-
 export const dataAssetsPath = '/v1/data-assets'
 
-/**
- * The stubbed backend's answers for a signed-in user with these roles, and a
- * registered person unless told otherwise. The lists and reference data are
- * the contract's examples, unless a test changes them.
- * @param {Record<string, (request: Request) => unknown>} [overrides]
- * @param {object} [user]
- * @param {string[]} [user.roles]
- * @param {string|null} [user.personId] - null for a user who is not a
- * registered person
- */
 export function manageHandlers(
   overrides = {},
   { roles = ['DataSteward'], personId } = {}
@@ -34,10 +19,6 @@ export function manageHandlers(
   })
 }
 
-/**
- * The 4 publication states, which the contract's example only gives 2 of.
- * @returns {[string, object]}
- */
 export function publicationStatesAnswer() {
   return referenceListAnswer(
     [
@@ -51,11 +32,6 @@ export function publicationStatesAnswer() {
   )
 }
 
-/**
- * A data asset as the list of data assets the user manages gives it: a
- * summary.
- * @param {object} [options]
- */
 export function managedSummary({
   identifier = 'DA11111',
   title = 'Example Animal Movements',
@@ -80,12 +56,6 @@ export function managedSummary({
   }
 }
 
-/**
- * A page of the data assets the user manages.
- * @param {object[]} resources - from `managedSummary`
- * @param {object} [options] - as `listAnswer` takes
- * @returns {[string, object]}
- */
 export function managedListAnswer(resources, options = {}) {
   return listAnswer(resources, { path: dataAssetsPath, ...options })
 }

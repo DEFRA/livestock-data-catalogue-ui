@@ -16,13 +16,6 @@ import {
   personResource
 } from './records.js'
 
-/**
- * Data assets and a backend for the pages about who is responsible
- * (UI-PAGES.md section 5.6), as a catalogue administrator reads them, with
- * every change answered as the API does: the new record, the data asset's new
- * revision and `meta.returnedToDraft` (UD17). Made-up data only.
- */
-
 export const base = `/manage/data-assets/${identifier}`
 export const responsibilityAddress = `${base}/responsibility`
 export const assignmentsPath = `${dataAssetPath}/governance-assignments`
@@ -60,13 +53,6 @@ const organisationLink = (organisationId) => ({
   data: { type: 'organisations', id: organisationId }
 })
 
-/**
- * An assignment, current from the start of 2020 unless told otherwise.
- * @param {object} options
- * @param {string} options.id
- * @param {string} options.person
- * @param {'DATA_OWNER'|'DATA_STEWARD'} options.role
- */
 export function assignment({
   id: assignmentId,
   person,
@@ -90,7 +76,6 @@ export function assignment({
   }
 }
 
-/** A data custodian, current from the start of 2020 unless told otherwise */
 export function custodian({
   id: custodianId,
   organisation,
@@ -110,7 +95,6 @@ export function custodian({
   }
 }
 
-/** Someone responsible now, as a registered person the directory knows */
 export function included(person) {
   return personResource({
     id: person.id,
@@ -140,7 +124,6 @@ const knownPeople = [
   }
 ]
 
-/** What a manager is given to read: the people the records name, with them */
 export const defaultAssignments = () => [
   assignment({
     id: records.ownerAssignment,
@@ -193,18 +176,6 @@ const administrator = {
   canDelete: false
 }
 
-/**
- * A data asset as a manager reads it for the responsibility pages, with its
- * delivery group, assignments, custodians, and the people and organisations
- * they name.
- * @param {object} [options]
- * @param {string} [options.state] - DRAFT, PUBLISHED, DEPRECATED or RETIRED
- * @param {object} [options.permissions] - `meta.permissions`: an
- * administrator's by default
- * @param {object[]} [options.assignments]
- * @param {object[]} [options.custodians]
- * @param {boolean} [options.hasDeliveryGroup]
- */
 export function responsibilityDocument({
   state = 'DRAFT',
   permissions = administrator,
@@ -256,16 +227,6 @@ export function responsibilityDocument({
   return document
 }
 
-/**
- * The API's answer to adding or changing an assignment or a custodian.
- * @param {object} options
- * @param {string} options.type - the record's JSON:API type
- * @param {string} options.id
- * @param {boolean} [options.returnedToDraft]
- * @param {number} [options.status]
- * @param {number} [options.revision]
- * @returns {[string, object]}
- */
 export function governanceAnswer({
   type,
   id: recordId,
@@ -286,7 +247,6 @@ export function governanceAnswer({
 }
 
 const everyone = knownPeople
-// The ID of an assignment or a custodian that a POST has just made
 const newRecordId = id(1999)
 
 function peopleAnswer(request, list) {
@@ -308,23 +268,6 @@ function peopleAnswer(request, list) {
   })
 }
 
-/**
- * Stubs the backend for the responsibility pages. The state it returns is a
- * plain object a test can change between calls: `state.document` is what GET
- * answers, `state.revision` its ETag, and `state.requests` is every change
- * that was sent, with its document and its `If-Match`.
- * @param {object} [options]
- * @param {object} [options.document] - the data asset
- * @param {number} [options.revision]
- * @param {string[]} [options.roles] - the user's roles: an administrator
- * @param {object[]} [options.registered] - the registered people, as
- * `personResource` takes them
- * @param {Record<string, (request: Request) => unknown>} [options.overrides]
- * - replaces any answer
- * @param {(request: Request, state: object) => unknown} [options.answer] -
- * the answer to every change, for a refusal
- * @param {boolean} [options.returnedToDraft]
- */
 export function stubResponsibilityApi({
   document = responsibilityDocument(),
   revision = 3,
@@ -359,7 +302,6 @@ export function stubResponsibilityApi({
           ? answer(request, state)
           : governanceAnswer({
               type,
-              // A new record has an ID of its own; a changed one keeps its
               id: method === 'POST' ? newRecordId : path.split('/').at(-1),
               returnedToDraft,
               status: method === 'POST' ? 201 : 200
@@ -429,13 +371,6 @@ export function stubResponsibilityApi({
   return state
 }
 
-/**
- * The 3 boxes of a date, as the form sends them.
- * @param {string} name - the field's name
- * @param {string} day
- * @param {string} month
- * @param {string} year
- */
 export function dateBoxes(name, day, month, year) {
   return {
     [`${name}-day`]: day,
@@ -444,16 +379,6 @@ export function dateBoxes(name, day, month, year) {
   }
 }
 
-/**
- * Opens a page, so the browser has the CSRF token, then sends its form with
- * the revision the page carries.
- * @param {import('@hapi/hapi').Server} server
- * @param {string} address
- * @param {Record<string, string>} fields
- * @param {object} [options]
- * @param {object} [options.browser] - to keep the session between pages
- * @param {object|null} [options.auth] - the credentials, when not the default
- */
 export async function submitForm(
   server,
   address,

@@ -37,9 +37,6 @@ describe('State kept before sign-in', () => {
     vi.restoreAllMocks()
   })
 
-  /**
-   * Starts sign in and completes it `waitMs` later, then asks where to go.
-   */
   async function signInAfterWaiting(returnPath, waitMs) {
     const jar = {}
     storeCookies(

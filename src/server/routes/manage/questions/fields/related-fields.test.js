@@ -4,12 +4,6 @@ import { addressField, addressKinds } from './address-field.js'
 import { loadChoicesFor } from './field-kinds.js'
 import { searchedField } from './searched-field.js'
 
-/**
- * The kinds of question the related resource pages added (UI-PAGES.md section
- * 5.9): an address that must be `https`, radios of what a search found, and a
- * relationship type shown as its name alone.
- */
-
 function check(kind, field, payload, choices) {
   return checkForm(
     { [field.id]: kind.rule(field, choices) },

@@ -15,12 +15,6 @@ import {
   submitForm
 } from '#/test-helpers/distributions.js'
 
-/**
- * Removing a distribution (UI-PAGES.md section 5.7, journeys 2 and 3 criterion
- * 22, S18 and Q27): it asks first, "Yes" removes it and says what that did to a
- * published data asset, and a deprecated data asset can't lose its only one.
- */
-
 const apiAddress = `${distributionsAddress}/${ids.api}`
 const address = `${apiAddress}/remove`
 const takesItOut =

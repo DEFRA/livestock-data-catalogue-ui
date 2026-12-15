@@ -17,13 +17,6 @@ import {
 import { questionBase, stubQuestionApi } from '#/test-helpers/questions.js'
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 
-/**
- * The questions about categories, keywords and jurisdictions (UI-PAGES.md
- * section 5.5, S14, journeys 2 and 3 criteria 7, 8 and 15, REG-AC-023,
- * REG-AC-027, REG-AC-046, REG-AC-047). How every question page saves and fails
- * is in question-pages.test.js.
- */
-
 const keywordsAddress = `${questionBase}/classification/keywords`
 const keywordsPointer = '/data/relationships/keywords/data'
 const checkAgain = 'Check your answer, then save it again'
@@ -628,7 +621,6 @@ describe('The classification questions (UI-PAGES.md section 5.5)', () => {
       expect(normalise(opened.$('.govuk-warning-text').text())).toContain(
         takesItOut
       )
-      // The API says nothing changed, so nothing is sent back to Draft
       expect(response.statusCode).toBe(statusCodes.seeOther)
       expect(state.patches).toBe(1)
     })

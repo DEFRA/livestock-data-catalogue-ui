@@ -15,11 +15,6 @@ import {
   targetResource
 } from '#/test-helpers/related-resources.js'
 
-/**
- * The summary of a data asset's related resources (UI-PAGES.md section 5.9,
- * S16): each under how it is related, with a Remove link that names it.
- */
-
 describe('The related resources summary (UI-PAGES.md section 5.9, S16)', () => {
   let server
   let logs
@@ -39,7 +34,6 @@ describe('The related resources summary (UI-PAGES.md section 5.9, S16)', () => {
     clearReferenceDataCache()
   })
 
-  /** Each group as its heading and its rows, as the page shows them */
   function groupsOf($) {
     return $('main h2.govuk-heading-m')
       .toArray()

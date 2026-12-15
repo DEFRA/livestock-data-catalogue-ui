@@ -13,13 +13,6 @@ import {
 import { questionBase, stubQuestionApi } from '#/test-helpers/questions.js'
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 
-/**
- * The questions about dates and coverage, and about the review frequency
- * (UI-PAGES.md section 5.5, journeys 2 and 3 criteria 7, 8, 15 and 24,
- * REG-AC-041 to REG-AC-045, REG-AC-049, MNT-AC-020, MNT-AC-045, MNT-AC-046).
- * How every question page saves and fails is in question-pages.test.js.
- */
-
 const takesItOut =
   'Saving a change will take this data asset out of the catalogue until you publish it again.'
 const seenAtOnce =
@@ -48,7 +41,6 @@ describe('The dates and review questions (UI-PAGES.md section 5.5)', () => {
 
   const addressOf = (path) => `${questionBase}/${path}`
 
-  /** A data asset in a state, with these attributes, and these removed */
   function documentWith(
     attributes = {},
     { state = 'DRAFT', without = [] } = {}

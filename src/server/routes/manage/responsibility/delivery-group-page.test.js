@@ -23,12 +23,6 @@ import {
   submitForm
 } from '#/test-helpers/responsibility.js'
 
-/**
- * "Which delivery group supports this data asset?" (UI-PAGES.md section 5.6,
- * journeys 2 and 3 criterion 9, S07): a question page that a data steward may
- * use too. How every question page saves and fails is in question-pages.test.js.
- */
-
 const address = `${responsibilityAddress}/delivery-group`
 const question = 'Which delivery group supports this data asset?'
 const message = 'Select a delivery group, or select None'

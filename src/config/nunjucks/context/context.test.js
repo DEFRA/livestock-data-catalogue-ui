@@ -28,7 +28,6 @@ vi.mock(import('#/config/config.js'), async (importOriginal) => {
   }
 })
 
-// A page for someone who is not signed in has no navigation links
 const expectedContext = {
   assetPath: '/public',
   assetUrl: 'http://localhost:3000/public',
@@ -58,7 +57,6 @@ describe('context and cache', () => {
       })
 
       beforeEach(() => {
-        // Return JSON string
         mockReadFileSync.mockReturnValue(`{
         "application.js": "javascripts/application.js",
         "stylesheets/application.scss": "stylesheets/application.css"
@@ -121,7 +119,6 @@ describe('context and cache', () => {
       })
 
       beforeEach(() => {
-        // Return JSON string
         mockReadFileSync.mockReturnValue(`{
         "application.js": "javascripts/application.js",
         "stylesheets/application.scss": "stylesheets/application.css"

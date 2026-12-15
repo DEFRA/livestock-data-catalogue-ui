@@ -1,46 +1,22 @@
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 
-/**
- * What an error from the catalogue API means for the user (UD7).
- *
- * The UI decides by the error's `code`, never by the status alone: a 404 with a
- * field code such as `UNKNOWN_CODE` is a field error, not "Page not found".
- * Every code the backend can send is in the table below, from
- * UI-PAGES.md section 3.2, and a test fails when the pinned OpenAPI document
- * has a code that isn't here.
- */
-
 export const errorKinds = {
-  // Something the user can fix in a form field: an error message on the field
   field: 'field',
-  // The user can't use the page, or it doesn't exist for them: "Page not found"
   notFound: 'not-found',
-  // The user's own answers conflict with the data asset's state: a refusal page
   refusal: 'refusal',
-  // A publication check: an action in "You need to:"
   check: 'check',
-  // A recommendation shown with the checks, never a refusal
   recommendation: 'recommendation',
-  // Someone else changed the record first (412)
   revision: 'revision',
-  // The token was refused: sign in again, once
   signIn: 'sign-in',
-  // Something the UI never sends or never does: a UI defect, so the problem page
   problem: 'problem',
-  // The backend, the directory, the network or a timeout: the problem page
   unavailable: 'unavailable',
   tooManyRequests: 'too-many-requests',
-  // A response that didn't match what the UI reads
   invalidResponse: 'invalid-response',
-  // The session has no access token, so no call was made
   noAccessToken: 'no-access-token'
 }
 
 const { field, notFound, refusal, check, problem, unavailable } = errorKinds
 
-// The codes a form can show against a field. A `null` message means the page
-// gives the words, because they differ from page to page. A message can have
-// {placeholders} that the page fills in.
 const fieldMessages = {
   REQUIRED: null,
   TOO_LONG: '{field} must be {limit} characters or fewer',
@@ -99,7 +75,6 @@ const fieldMessages = {
   CUSTODIAN_MUST_BE_ORGANISATION: 'Select the organisation'
 }
 
-// Codes that show a page, or need the problem page, not a field message
 const otherCodes = {
   FORBIDDEN: notFound,
   NOT_FOUND: notFound,
@@ -116,14 +91,11 @@ const otherCodes = {
   PERSON_NOT_IN_DIRECTORY: refusal,
   REVISION_MISMATCH: errorKinds.revision,
   DATA_CUSTODIAN_RECOMMENDED: errorKinds.recommendation,
-  // The backend's own failures. Not for the user to fix, and never to be
-  // mistaken for a directory outage
   UNEXPECTED: unavailable,
   DIRECTORY_UNAVAILABLE: unavailable,
   TOO_MANY_REQUESTS: errorKinds.tooManyRequests
 }
 
-// Publication checks (UI-PAGES.md section 3.3)
 const publicationCheckCodes = [
   'ATTRIBUTE_OUTSTANDING',
   'CATEGORY_REQUIRED',
@@ -140,7 +112,6 @@ const publicationCheckCodes = [
   'INFORMATION_ASSET_REQUIRED'
 ]
 
-// Things the UI never sends, so only a defect in the UI can cause them
 const uiDefectCodes = [
   'INVALID_DOCUMENT',
   'UNKNOWN_MEMBER',
@@ -164,11 +135,6 @@ function entriesOfKind(kind, codes) {
   return codes.map((code) => [code, { kind, message: null }])
 }
 
-/**
- * Every code the UI knows, with what it means and, for field codes, the words
- * that don't depend on the page.
- * @type {Readonly<Record<string, { kind: string, message: string|null }>>}
- */
 export const errorTable = Object.freeze({
   ...Object.fromEntries(
     Object.entries(fieldMessages).map(([code, message]) => [
@@ -186,8 +152,6 @@ export const errorTable = Object.freeze({
   ...Object.fromEntries(entriesOfKind(problem, uiDefectCodes))
 })
 
-// When an error holds several codes, the most serious meaning decides what the
-// user sees: a UI defect or a refused token beats a field message
 const precedence = [
   errorKinds.signIn,
   notFound,
@@ -205,13 +169,6 @@ function kindOfCode(code) {
   return Object.hasOwn(errorTable, code) ? errorTable[code].kind : problem
 }
 
-/**
- * What a failed response means, from its status and the codes it carries.
- * A status alone never gives "Page not found" or a field error: only a code does.
- * @param {number} status
- * @param {{ code: string }[]} errors
- * @returns {string} one of errorKinds
- */
 export function classify(status, errors) {
   if (status === statusCodes.unauthorized) {
     return errorKinds.signIn
@@ -228,22 +185,7 @@ export function classify(status, errors) {
   return precedence.find((kind) => kinds.has(kind))
 }
 
-/**
- * An error from the catalogue API, or from trying to call it. Its message is
- * fixed and holds only a code made of capital letters, numbers and
- * underscores, never a token. The API's own `detail` and `title` are left out
- * of the error altogether, because they can hold what a user typed.
- */
 export class CatalogueApiError extends Error {
-  /**
-   * @param {object} options
-   * @param {string} options.kind - one of errorKinds
-   * @param {string} options.code - the first API code, or a code of the UI's own
-   * @param {number} [options.status] - the HTTP status, when there was a response
-   * @param {string} [options.method] - the HTTP method of the call
-   * @param {object[]} [options.errors] - the API's errors, as readErrors gives them
-   * @param {string[]} [options.problems] - where a response failed its checks
-   */
   constructor({
     kind,
     code,
@@ -262,12 +204,6 @@ export class CatalogueApiError extends Error {
     this.problems = problems
   }
 
-  /**
-   * A change that may have been saved even though the UI could not read the
-   * answer: it timed out, the backend failed, or the answer was not one the
-   * UI could read. Pages say so, as UI-PAGES.md section 3.1 asks.
-   * @returns {boolean}
-   */
   get mayHaveSaved() {
     return (
       this.method !== 'GET' &&
@@ -275,23 +211,11 @@ export class CatalogueApiError extends Error {
     )
   }
 
-  /**
-   * Whether any of the API's errors has this code.
-   * @param {string} code
-   * @returns {boolean}
-   */
   hasCode(code) {
     return this.errors.some((error) => error.code === code)
   }
 }
 
-/**
- * The error for a response that was not a success.
- * @param {number} status
- * @param {string} method
- * @param {object[]} errors - from readErrors
- * @returns {CatalogueApiError}
- */
 export function errorFromResponse(status, method, errors) {
   return new CatalogueApiError({
     kind: classify(status, errors),
@@ -302,12 +226,6 @@ export function errorFromResponse(status, method, errors) {
   })
 }
 
-/**
- * The error for a response that didn't match what the UI reads.
- * @param {string} method
- * @param {string[]} [problems] - member paths that failed, never their values
- * @returns {CatalogueApiError}
- */
 export function invalidResponseError(method, problems = []) {
   return new CatalogueApiError({
     kind: errorKinds.invalidResponse,

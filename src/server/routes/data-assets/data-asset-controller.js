@@ -17,13 +17,6 @@ function pageNotFound() {
   throw Boom.notFound()
 }
 
-/**
- * A data asset and its distributions (UI-PAGES.md section 4.3). Anything that
- * isn't a published or deprecated data asset the user may see is "Page not
- * found", nothing says it exists: an identifier that isn't one (with no API
- * call), an unknown one, one the API refuses, and a draft or retired one, even
- * for its managers, who use the preview.
- */
 export const dataAssetController = {
   method: 'GET',
   path: '/data-assets/{identifier}',
@@ -40,7 +33,6 @@ export const dataAssetController = {
       client,
       request.params.identifier
     )
-    // Nothing else is read for a data asset the user may not see
     if (!isVisibleDataAsset(document)) {
       return pageNotFound()
     }

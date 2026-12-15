@@ -3,11 +3,6 @@ import { sections } from '#/server/routes/manage/manage-sections.js'
 import { jsonApiMediaType } from './catalogue-api.js'
 import { dataAssetDocument, ids } from './data-asset-fixtures.js'
 
-/**
- * Data assets as a manager reads them, and their publication checks, for the
- * overview, section summary and preview tests (UD17). Made-up data only.
- */
-
 export const identifier = 'DA11115'
 export const dataAssetPath = `/v1/data-assets/${identifier}`
 export const checksPath = `${dataAssetPath}/publication-checks`
@@ -23,15 +18,6 @@ const noPermissions = Object.freeze({
 
 const everyPage = () => [...managePages, ...sections]
 
-/**
- * Says the manage pages with these addresses are built, as a later pull request
- * will, so a test can see the links to them. Call the function it returns to
- * put them back. The routes are fixed when the server is made, so this changes
- * only whether a page links to them.
- * @param {...string} paths - addresses after the manage address, of a page or
- * a section summary
- * @returns {() => void}
- */
 export function markBuilt(...paths) {
   const pages = paths.map((path) => {
     const page = everyPage().find((entry) => entry.path === path)
@@ -52,13 +38,6 @@ export function markBuilt(...paths) {
   }
 }
 
-/**
- * Says the manage pages with these addresses are not built, which is how the
- * pages of a later pull request are, so a test can see what a page shows
- * until then. Call the function it returns to put them back.
- * @param {...string} paths - addresses after the manage address
- * @returns {() => void}
- */
 export function markNotBuilt(...paths) {
   const pages = everyPage().filter((entry) => paths.includes(entry.path))
   const changed = pages.filter((page) => page.isBuilt)
@@ -73,19 +52,10 @@ export function markNotBuilt(...paths) {
   }
 }
 
-/**
- * Every page the registry lists, and every section summary, built.
- * @returns {() => void} puts them back
- */
 export function markEveryPageBuilt() {
   return markBuilt(...everyPage().map(({ path }) => path))
 }
 
-/**
- * Every question page the registry lists not built, so a summary has no link
- * to a question.
- * @returns {() => void} puts them back
- */
 export function markNoQuestionPageBuilt() {
   return markNotBuilt(
     ...managePages
@@ -94,12 +64,6 @@ export function markNoQuestionPageBuilt() {
   )
 }
 
-/**
- * The API's answer to one data asset, with its revision.
- * @param {object} body
- * @param {number} [revision]
- * @returns {[string, object]}
- */
 export function dataAssetAnswer(body, revision = 3) {
   return [
     JSON.stringify(body),
@@ -113,10 +77,6 @@ export function dataAssetAnswer(body, revision = 3) {
   ]
 }
 
-/**
- * The checks outstanding on a new draft, which has only a title, a description,
- * an owning organisation and the person who created it as its data steward.
- */
 export const newDraftChecks = [
   ['ATTRIBUTE_OUTSTANDING', 'accessRightsDescription'],
   ['ATTRIBUTE_OUTSTANDING', 'provenanceDescription'],
@@ -136,12 +96,6 @@ export const newDraftChecks = [
   ['INFORMATION_ASSET_REQUIRED', 'informationAsset']
 ]
 
-/**
- * The API's answer to the publication checks.
- * @param {[string, string][]} [outstanding] - the code and member of each
- * @param {[string, string][]} [recommendations]
- * @returns {[string, object]}
- */
 export function checksAnswer(outstanding = [], recommendations = []) {
   const toCheck = ([code, member]) => ({
     code,
@@ -164,12 +118,6 @@ export function checksAnswer(outstanding = [], recommendations = []) {
   )
 }
 
-/**
- * What the API answers when publishing is refused because checks are
- * outstanding: one error for each, with its member in `meta.member`.
- * @param {[string, string][]} outstanding - the code and member of each
- * @returns {[string, object]}
- */
 export function checksRefusedAnswer(outstanding) {
   return [
     JSON.stringify({
@@ -184,13 +132,6 @@ export function checksRefusedAnswer(outstanding) {
   ]
 }
 
-/**
- * The API's answer to publishing: the change history entry, with a revision.
- * @param {object} [options]
- * @param {number} [options.revision]
- * @param {{ code: string, detail: string, member: string }[]} [options.recommendations]
- * @returns {[string, object]}
- */
 export function publishedAnswer({ revision = 4, recommendations = [] } = {}) {
   return [
     JSON.stringify({
@@ -211,28 +152,12 @@ export function publishedAnswer({ revision = 4, recommendations = [] } = {}) {
   ]
 }
 
-/**
- * What the API gives a manager of a data asset, with the permissions given.
- * @param {object} body - a data asset document
- * @param {Partial<typeof noPermissions>} [permissions]
- */
 function withPermissions(body, permissions) {
   body.data.id = identifier
   body.data.meta.permissions = { ...noPermissions, ...permissions }
   return body
 }
 
-/**
- * A data asset as it is just after it was created: a title, a description, its
- * owning organisation and the person who created it as its current data
- * steward, and nothing else. Its review frequency is 12 months.
- * @param {object} [options]
- * @param {Partial<typeof noPermissions>} [options.permissions]
- * @param {object} [options.attributes] - more attributes
- * @param {object} [options.relationships] - more relationships
- * @param {object[]} [options.assignments] - governance assignments instead of
- * the one for the data steward
- */
 export function draftDocument({
   permissions = {},
   attributes = {},
@@ -293,15 +218,6 @@ export function draftDocument({
   )
 }
 
-/**
- * A complete data asset in a publication state, as a manager reads it, with
- * every record the catalogue page asks to include. It is
- * `dataAssetDocument` from the data asset fixtures, with the manager's
- * permissions set.
- * @param {object} [options]
- * @param {string} [options.state] - PUBLISHED, DEPRECATED, DRAFT or RETIRED
- * @param {Partial<typeof noPermissions>} [options.permissions]
- */
 export function completeDocument({
   state = 'PUBLISHED',
   permissions = {}

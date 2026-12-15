@@ -21,25 +21,13 @@ import {
   section
 } from './responsibility-words.js'
 
-/**
- * The pages to end an assignment or a custodianship, and to withdraw one that
- * was added by mistake (UI-PAGES.md section 5.6, BQ13), for catalogue
- * administrators. Each is about one assignment or one custodian, which the
- * address names by its ID, so the page is made for it: its words name the
- * person or organisation and the role. A withdrawn record is kept and listed as
- * withdrawn, so nothing is lost (CAT-NFR-026).
- */
-
 const endDateName = 'the end date'
 const withdrawHint =
   'Only withdraw an assignment that was added by mistake – it will be listed as withdrawn'
 
-/** The 2 kinds of record these pages are about, and where each is */
 const kinds = {
   assignment: {
-    // What the page calls it before it knows whether it is an owner or a steward
     generic: 'assignment',
-    // What the log calls it
     logName: 'assignment',
     parameter: 'assignmentId',
     segment: 'assignments',
@@ -48,8 +36,6 @@ const kinds = {
     changes: assignmentsMember,
     include: assignmentsInclude,
     open: openAssignment,
-    // The refusals of a deprecated data asset are about the data owner and the
-    // data stewards
     refusals: deprecatedRefusals
   },
   custodian: {
@@ -66,7 +52,6 @@ const kinds = {
   }
 }
 
-/** The change to send: the record's own ID, and nothing but what the page asks */
 function saveOf(kind, id) {
   return (identifier) => ({
     method: 'patch',
@@ -133,7 +118,6 @@ function withdrawQuestion(kind) {
     member: 'withdrawnFlag',
     changes: kind.changes,
     question: heading,
-    // The question names a person or an organisation
     hasUserText: true,
     hint: withdrawHint,
     messages: { REQUIRED: message }
@@ -151,7 +135,6 @@ function withdrawQuestion(kind) {
     fields: [
       withdrawField(generic.heading, 'Select yes if you want to withdraw')
     ],
-    // "No" leaves everything as it is, so nothing is sent
     isSaveNeeded: ({ withdrawnFlag }) => withdrawnFlag === yes,
     resolve(details) {
       const { role, name } = kind.open(details, todayInLondon())

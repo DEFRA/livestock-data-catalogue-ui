@@ -9,12 +9,6 @@ import { dataAssetPath } from '#/test-helpers/manage-data-asset.js'
 import { questionBase, stubQuestionApi } from '#/test-helpers/questions.js'
 import { fieldErrorAnswer } from '#/test-helpers/records.js'
 
-/**
- * The About section's questions (UI-PAGES.md section 5.5): the title, the
- * description, the type, the domain and the version. How every question page
- * saves and fails is in question-pages.test.js.
- */
-
 const serviceName = 'Livestock Data Catalogue'
 const personalDataHint =
   'do not include personal data or anything above OFFICIAL'
@@ -284,7 +278,6 @@ describe('The About questions (UI-PAGES.md section 5.5, journeys 2 and 3 criteri
     expect(hint).toBe(
       'Core business entities such as animals, holdings and keepers'
     )
-    // Each value has its own description
     expect(
       normalise(
         $('input[value="REFERENCE_DATA"]')

@@ -6,12 +6,6 @@ import {
 
 export { webAddressPattern }
 
-/**
- * The questions about an organisation (UI-PAGES.md section 6.2): each field's
- * words, how its answer is checked, and where the API's errors about it are
- * shown. The add page asks all of them, and each change page asks one.
- */
-
 export const noParent = 'none'
 
 const maxNameLength = 200
@@ -29,17 +23,6 @@ const relationshipPointers = (name) => [
   `/data/relationships/${name}/data`
 ]
 
-/**
- * Each field, in the order the add page asks them.
- * - `id`: the form field's name and the element's ID, and the API's member
- * - `slug`: the end of the change page's address
- * - `label`: the add page's label; `question`: the change page's heading;
- * `summaryKey`: the row's name on the organisation's page
- * - `control`: how it is asked
- * - `pointers` and `messages`: where the API's errors about it are shown, and
- * the words for each code. `REQUIRED`, `TOO_LONG` and `INVALID_URI` are the
- * words of the page's own checks too
- */
 export const organisationFields = [
   {
     id: 'name',
@@ -127,23 +110,10 @@ const messagesOf = Object.fromEntries(
   organisationFields.map(({ id, messages }) => [id, messages])
 )
 
-/**
- * The field a change page's address names.
- * @param {string} slug
- * @returns {typeof organisationFields[number]|undefined}
- */
 export function fieldForSlug(slug) {
   return organisationFields.find((field) => field.slug === slug)
 }
 
-/**
- * How each answer is checked, with the allow-lists the page offered: the
- * organisation types and the organisations that could be a parent.
- * @param {object} choices
- * @param {string[]} choices.typeCodes
- * @param {string[]} choices.organisationIds
- * @returns {Record<string, import('joi').Schema>}
- */
 export function organisationRules({ typeCodes, organisationIds }) {
   return {
     name: textRule({
@@ -176,14 +146,6 @@ export function organisationRules({ typeCodes, organisationIds }) {
   }
 }
 
-/**
- * Where the API's errors are shown, for `formErrorsFrom`: each field's
- * pointers, its words and what the words' placeholders stand for.
- * @param {string[]} fieldIds - the fields on the page
- * @param {Record<string, string>} [values] - the placeholders' values, such as
- * the organisation's own name
- * @returns {Record<string, { id: string, messages: Record<string, string>, values: Record<string, string> }>}
- */
 export function apiFieldsFor(fieldIds, values = {}) {
   return Object.fromEntries(
     organisationFields

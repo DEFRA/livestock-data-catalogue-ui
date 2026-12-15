@@ -26,7 +26,6 @@ function resolve(node) {
   )
 }
 
-/** The type and the attributes a list's create request has, from the contract */
 function createRequestOf(path) {
   const schema = resolve(
     openApi.paths[path].post.requestBody.content[mediaType].schema

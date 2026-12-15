@@ -4,12 +4,6 @@ import { config } from '#/config/config.js'
 import { backendAddress, meResponse } from './catalogue-api.js'
 import { catalogueHandlers } from './catalogue-stubs.js'
 
-/**
- * Helpers for tests that sign a user in through the service's own routes, with
- * Microsoft Entra ID replaced at the boundary: the sign-in redirect, the
- * token exchange, the token refresh and the discovery request are stubbed.
- */
-
 export const sessionCookieName = config.get('auth.sessionCookieName')
 export const fakeTenantId = config.get('auth.tenantId')
 export const discoveryUri = `https://login.microsoftonline.com/${fakeTenantId}/v2.0/.well-known/openid-configuration`
@@ -80,8 +74,6 @@ export function postCallback(
   server,
   payload = 'code=fake-code&state=fake-state'
 ) {
-  // Microsoft posts the sign-in response from its own site, so the browser
-  // sends none of this service's SameSite=Lax cookies with it.
   return server.inject({
     method: 'POST',
     url: '/auth/callback',
@@ -90,10 +82,6 @@ export function postCallback(
   })
 }
 
-/**
- * Signs a user in through the sign-in, callback and signed-in routes.
- * @returns the cookie jar, and the responses along the way
- */
 export async function signIn(server, returnPath = '/') {
   const jar = {}
   const signInResponse = await server.inject({
@@ -116,11 +104,6 @@ export async function signIn(server, returnPath = '/') {
   return { jar, jarBeforeSignedIn, callbackResponse, signedInResponse }
 }
 
-/**
- * Replaces Microsoft Entra ID at the boundary. Call it in a beforeEach, and
- * restore the spies in an afterEach with vi.restoreAllMocks().
- * @param {object} oidc - the server's hapi-auth-oidc plugin's oidc object
- */
 export function stubEntraId(oidc) {
   vi.spyOn(oidc, 'login').mockImplementation((_request, h) =>
     h.redirect(fakeAuthorizeUrl).takeover()
@@ -130,8 +113,6 @@ export function stubEntraId(oidc) {
     token,
     refreshed: false
   }))
-  // Pages ask the backend who the user is, for the navigation, and the
-  // catalogue pages read the lists the contract's examples answer
   const handlers = catalogueHandlers()
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     if (!String(input).startsWith(backendAddress)) {
@@ -147,14 +128,6 @@ export function stubEntraId(oidc) {
   })
 }
 
-/**
- * The crumb (CSRF token) a browser would hold after loading a page: the
- * cookie, and the value to send in the form.
- * @param {object} server
- * @param {string} url - a GET page that has a form
- * @param {object} jar - the browser's cookies
- * @returns {Promise<{ crumb: string, jar: object }>}
- */
 export async function loadCrumb(server, url, jar) {
   const response = await server.inject({
     method: 'GET',

@@ -22,14 +22,6 @@ import {
   submitForm
 } from '#/test-helpers/responsibility.js'
 
-/**
- * The pages to end an assignment or a custodianship, and to withdraw one that
- * was added by mistake (UI-PAGES.md section 5.6, BQ13, journeys 2 and 3
- * criterion 18), for catalogue administrators. The designer's review asks for
- * buttons that name the action ("Withdraw data owner"), and the pages to be
- * made for the person or organisation in the address.
- */
-
 const takesItOut =
   'Saving a change will take this data asset out of the catalogue until you publish it again.'
 const seenAtOnce =

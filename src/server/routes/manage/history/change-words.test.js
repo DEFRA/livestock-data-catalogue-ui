@@ -8,12 +8,6 @@ import {
   memberLabel
 } from './change-words.js'
 
-/**
- * The words of an entry of the change history (UI-PAGES.md section 5.17,
- * journeys 2 and 3 criterion 23). How the page shows them is tested through the
- * page (change-history.test.js).
- */
-
 describe('#memberLabel', () => {
   test.each([
     ['updateFrequency', 'Update frequency'],

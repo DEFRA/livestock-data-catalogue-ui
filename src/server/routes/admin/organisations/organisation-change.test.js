@@ -570,10 +570,6 @@ describe('Change an organisation (S01, S02)', () => {
   })
 
   describe('Someone else changed it first (412)', () => {
-    /**
-     * Opens the page at the first revision, then someone else saves a newer
-     * one, then the user saves their answer.
-     */
     async function lose(slug, answers, newlySaved) {
       const browser = createBrowser(server)
       await browser.get(`${address}/${slug}`)

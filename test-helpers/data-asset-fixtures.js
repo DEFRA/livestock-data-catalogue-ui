@@ -1,13 +1,5 @@
 import { exampleResponse } from './openapi.js'
 
-/**
- * The contract's example of a published data asset, completed with every
- * record `include` can add, as the data asset page asks for them (UD17). The
- * contract's examples show only some of the included records, so this adds the
- * rest in the shapes its schemas give. Made-up data only: example.gov.uk and
- * obviously fake IDs.
- */
-
 export const dataAssetIdentifier = 'DA11111'
 export const dataAssetPath = `/v1/data-assets/${dataAssetIdentifier}`
 
@@ -137,16 +129,6 @@ function buildDistributions() {
   ]
 }
 
-/**
- * A published data asset as a catalogue user reads it with the page's
- * `include`, or as a manager reads it.
- * @param {object} [options]
- * @param {boolean} [options.canManage] - the user manages it: `meta.permissions`
- * says so, and the API also returns previous, future and withdrawn
- * responsibilities, which the page must leave out
- * @param {string} [options.state] - PUBLISHED, DEPRECATED, DRAFT or RETIRED
- * @returns {object} the response body
- */
 export function dataAssetDocument({
   canManage = false,
   state = 'PUBLISHED'
@@ -159,7 +141,6 @@ export function dataAssetDocument({
   )
   const { data } = body
   const { relationships } = data
-  // Built for each call, so a test that changes one never changes another
   const distributions = buildDistributions()
 
   delete relationships.approvedBy
@@ -311,8 +292,6 @@ export function dataAssetDocument({
     ),
     ...relationshipRecords,
     dataAssetTarget('DA11112', 'Example Source Data', 'PUBLISHED'),
-    // A manager gets targets they can't see as an identifier only, and ones
-    // that are drafts or retired with their state
     dataAssetTarget('DA11114', 'Example Hidden Draft', 'DRAFT'),
     { type: 'dataAssets', id: 'DA11115' }
   ]
@@ -320,13 +299,6 @@ export function dataAssetDocument({
   return body
 }
 
-/**
- * The included record of a type and ID, so a test can change it.
- * @param {object} body - from dataAssetDocument
- * @param {string} type
- * @param {string} recordId
- * @returns {object}
- */
 export function includedRecord(body, type, recordId) {
   const record = body.included.find(
     (entry) => entry.type === type && entry.id === recordId
