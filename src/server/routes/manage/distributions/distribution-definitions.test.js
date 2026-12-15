@@ -12,6 +12,7 @@ import {
   peopleList
 } from '../questions/fields/choice-field.js'
 import { kindOf } from '../questions/fields/field-kinds.js'
+import { removeQuestion } from './detail-questions.js'
 import { distributionQuestions } from './distribution-questions.js'
 import { addSteps, questionOrder, stepsFor } from './distribution-steps.js'
 import {
@@ -277,6 +278,14 @@ describe('The steps of adding a distribution (UI-PAGES.md section 5.7)', () => {
       'data-service',
       'version-and-size'
     ])
+  })
+
+  test('Should not give the remove question any adding steps', () => {
+    expect(distributionQuestions).toContain(removeQuestion)
+    expect(removeQuestion.steps).toBeUndefined()
+    expect(
+      distributionQuestions.filter(({ steps }) => steps === undefined)
+    ).toEqual([removeQuestion])
   })
 
   test('Should lead only to pages that are registered, with an ID in braces', () => {

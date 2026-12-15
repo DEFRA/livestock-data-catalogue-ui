@@ -212,11 +212,11 @@ Never commit real values, IDs or secrets. Use placeholders in `.env`, `.env.exam
 | `ENTRA_RESPONSE_MODE`                 | How Entra ID returns the sign-in response: `form_post` or `query`                                                                           | `form_post` in production, `query` locally           | No            |
 | `ENTRA_TOKEN_PROVIDER`                | Where the federated credential token comes from: `web-identity` or `mock`. Production refuses `mock`                                        | `web-identity` in production, `mock` locally         | No            |
 | `ENTRA_FEDERATED_CREDENTIAL_AUDIENCE` | The audience of the AWS STS web identity token. Must match the federated credential on the App Registration                                 | `api://AzureADTokenExchange`                         | No            |
-| `ENTRA_STATE_COOKIE_SECURE`           | Send the sign-in state cookie only over HTTPS. Production refuses `false`                                                                   | `true` in production, `false` locally                | No            |
+| `ENTRA_STATE_COOKIE_SECURE`           | Send the sign-in state cookie only over HTTPS                                                                                               | `true` in production, `false` locally                | No            |
 | `ENTRA_STATE_COOKIE_SAME_SITE`        | The SameSite setting of the sign-in state cookie: `None` or `Lax`                                                                           | `None` in production, `Lax` locally                  | No            |
 | `SIGN_IN_STATE_TTL`                   | How long the state kept before sign-in lasts, in milliseconds. A whole number of seconds above 0, at most 1 hour                            | 10 minutes                                           | No            |
 | `SESSION_COOKIE_PASSWORD`             | **Secret.** Encrypts the session, sign-in and sign-in state cookies. At least 32 characters                                                 | A development-only value locally; none in production | In production |
-| `SESSION_COOKIE_SECURE`               | Send the session cookie only over HTTPS. Production refuses `false`                                                                         | `true` in production, `false` locally                | No            |
+| `SESSION_COOKIE_SECURE`               | Send the session cookie only over HTTPS                                                                                                     | `true` in production, `false` locally                | No            |
 | `SESSION_COOKIE_TTL`                  | How long the session cookie lasts after the user's last request, in milliseconds                                                            | 4 hours                                              | No            |
 | `SESSION_CACHE_TTL`                   | How long a session stays in the cache after the user's last accepted request, in milliseconds                                               | 4 hours                                              | No            |
 | `SESSION_ABSOLUTE_TTL`                | How long a session lasts after sign-in, however active the user is, in milliseconds. At most 21 hours                                       | 21 hours                                             | No            |
@@ -236,19 +236,14 @@ Never commit real values, IDs or secrets. Use placeholders in `.env`, `.env.exam
 | `LOG_FORMAT`                          | The log format: `ecs` or `pino-pretty`                                                                                                      | `ecs` in production, `pino-pretty` locally           | No            |
 | `LOG_REDACT`                          | The log paths to redact. Do not set it in a CDP environment                                                                                 | Headers that can hold personal data in production    | No            |
 | `HTTP_PROXY`                          | The HTTP proxy address. Only the config schema reads it                                                                                     | None                                                 | No            |
+| `REFLOW_OUT_DIR`                      | A folder for the page HTML that the reflow tests write for `scripts/check-reflow.mjs`. The tests write nothing when it is not set           | None                                                 | No            |
+| `AWS_EMF_ENVIRONMENT`                 | Selects the environment the AWS metrics library reports to. The npm scripts and `scripts/check-reflow.mjs` set it to `Local`                | None                                                 | No            |
 | `BROWSER`                             | The path to a Chromium browser. Read only by `scripts/check-reflow.mjs`                                                                     | The first browser the script finds                   | No            |
 
 ### Start-up checks
 
-The service refuses to start, and names the variable but never its value, when a setting is wrong:
-
-- `ENVIRONMENT` is missing.
-- `ENVIRONMENT` is not `local`, and `NODE_ENV` is not `production`, logging is off, `LOG_LEVEL` is not `warn`, `info`,
-  `debug` or `trace`, `LOG_FORMAT` is not `ecs`, or `LOG_REDACT` is set.
-- `ENVIRONMENT` is not `local`, and `BACKEND_API_URL` is not the backend's CDP address for that environment.
-- `NODE_ENV` is `production`, and a required variable is missing, `APP_BASE_URL` does not use `https://`,
-  `ENTRA_TOKEN_PROVIDER` is `mock`, `FEEDBACK_EMAIL` is the placeholder address, or a cookie is not secure.
-- A time setting is outside its limits.
+The service refuses to start, and names the variable but never its value, when a setting is missing or unsafe for
+production.
 
 ### CDP configuration
 
@@ -261,17 +256,11 @@ The service refuses to start, and names the variable but never its value, when a
   [CDP's App Registration guide](https://github.com/DEFRA/cdp-documentation/blob/main/how-to/federated-credentials/web-identity-app-reg.md).
   The service has no client secret.
 
-### App Registrations
+### App Registration
 
-There are two, as in the backend's README:
-
-- This service's, which signs users in (`ENTRA_CLIENT_ID`). It needs the redirect URIs `<APP_BASE_URL>/auth/callback` and
-  `<APP_BASE_URL>/auth/signed-out`, permission for the backend's API scope, and the Microsoft Graph `openid`, `profile`,
-  `email`, `offline_access` and `User.Read` delegated permissions, all with admin consent.
-- The backend API's, which exposes the API scope and holds the app roles (`ENTRA_API_CLIENT_ID`).
-
-Use "Assignment required" on the Enterprise Application, so only assigned staff can sign in. The backend's
-`ENTRA_ALLOWED_CLIENT_IDS` holds the same value as this service's `ENTRA_CLIENT_ID`.
+The UI has its own Microsoft Entra ID App Registration (`ENTRA_CLIENT_ID`) and calls the backend with the signed-in
+user's token. The backend has its own (`ENTRA_API_CLIENT_ID`). Request changes to the settings through Defra's Cloud
+Centre of Excellence.
 
 ## What the service does
 
@@ -330,18 +319,18 @@ the plugin no longer needs it, and delete its test.
 
 ## Security and personal data
 
-- Users sign in with Microsoft Entra ID, with the authorisation code flow and PKCE. The service has no client secret.
-- The backend validates the user's access token. The token stays on the server and never goes to the browser.
-- The UI shows or hides links by role, and the backend checks the user's role on every request.
-- Forms are protected against cross-site request forgery, and every answer is checked on the server.
-- In CDP environments the service writes ECS JSON logs, with no tokens, names, email addresses or search words in them.
-- It uses essential cookies only, so there is no cookie banner.
-- Pages are sent with `Cache-Control: no-store`, so browsers do not keep them.
+- Users sign in with Microsoft Entra ID.
+- State-changing forms are protected by CSRF tokens. The sign-in callback relies on the sign-in flow's own checks instead.
+- The UI shows or hides links by role. The backend checks the user's role on every request.
+- Every answer is checked on the server.
+- Pages are not cached by browsers.
+- The logger is configured to leave out tokens, names, email addresses and search words.
 
 Personal data the service handles:
 
-- **Signed-in users.** Their Entra ID object ID, name, email address and tokens are kept in the server-side session
-  cache (Redis) while they are signed in. They are removed when the user signs out or the session ends.
+- **Signed-in users.** Their Entra ID object ID, name, email address and tokens are kept in the server-side session cache
+  (Redis) while they are signed in. They are removed when they sign out or the session ends, either after a period of
+  inactivity or after a maximum time since they signed in.
 - **People shown on data assets.** Names, organisations and email addresses of data owners, data stewards and others come
   from the backend, which reads them from Microsoft Entra ID. The UI keeps no copy.
 - **Registering a person.** An administrator's search words and the people found are kept in their session only while
@@ -355,10 +344,6 @@ same pull request when you add a cookie or change what the service holds or show
 ## Docker
 
 ### Development image
-
-> [!TIP]
-> For Apple Silicon users, you may need to add `--platform linux/amd64` to the `docker run` command to ensure
-> compatibility. For example: `docker build --platform=linux/arm64 --no-cache --tag livestock-data-catalogue-ui`
 
 Build:
 
@@ -408,7 +393,7 @@ See [With Docker Compose](#with-docker-compose) for the ports.
 
 ### Dependabot
 
-We have added an example dependabot configuration file to the repository. You can enable it by renaming
+The repository includes an example Dependabot configuration file. Enable it by renaming
 the [.github/example.dependabot.yml](.github/example.dependabot.yml) to `.github/dependabot.yml`
 
 ### SonarQube Cloud
