@@ -7,7 +7,7 @@
 - Source commit: `04de754`, "Remove code comments and design records (#22)", on the backend's `main` branch. It removes the design record references and shortens comments in the document, with no change to the contract
 - Document version (`info.version`): 0.1.0
 - SHA-256 of `openapi.yaml`: `29bbae50838d241e7ef5c7cfad1dd9f2427552d8709d90a253729f784fac9705`
-- Pinned in: UI 0.7.0 (U7, [LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36)); updated in UI 0.20.0
+- Pinned in: UI 0.7.0 (U7, [LDATSPR-36](https://eaflood.atlassian.net/browse/LDATSPR-36)); updated in UI 0.19.1
 
 ## Updating it
 
