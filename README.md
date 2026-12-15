@@ -216,8 +216,8 @@ it was before. A later pull request should show the same page for this case.
 
 **Request for a Defra exception.** The warning is a component that isn't in the GOV.UK Design System. The team has yet to
 ask Defra's design and standards contacts for an exception, and has yet to have the warning tested with assistive
-technology. It uses only GOV.UK Frontend's styles and the
-browser's own `<dialog>`, follows HMRC's published service timeout pattern, and adds no dependency.
+technology (tracked in [LDATSPR-53](https://eaflood.atlassian.net/browse/LDATSPR-53)). It uses only GOV.UK Frontend's
+styles and the browser's own `<dialog>`, follows HMRC's published service timeout pattern, and adds no dependency.
 
 **Manual checks** (they can't be automated; do them for each release that changes the warning, with a short idle time
 such as `SESSION_COOKIE_TTL=300000 SESSION_CACHE_TTL=300000 SESSION_WARNING_SECONDS=60`):
@@ -277,7 +277,8 @@ the backend's CDP address for that environment, `https://livestock-data-catalogu
 credentials are not), and unless `ENVIRONMENT` is made of lower case letters, numbers and hyphens. A changed setting
 can't send users' access tokens to another host.
 
-[.env.example](./.env.example) sets `ENVIRONMENT` for local use. Copy it to `.env` and add the variables above that you need.
+[.env.example](./.env.example) sets `ENVIRONMENT` for local use. Copy it to `.env` and add the variables from the table
+above that you need. Use placeholders only: never put real secrets or real IDs in either file.
 
 ### CDP configuration
 
@@ -637,7 +638,8 @@ try {
 ### The navigation and the user's capabilities
 
 The `user-capabilities` plugin reads `GET /v1/me` before each page for a signed-in user and keeps the roles and the
-registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call. It skips `/auth/` and `/public/`, so signing out never needs
+registered person in their session for `USER_PERMISSIONS_CACHE_SECONDS` (5 minutes), so most pages make no call. It
+skips `/auth/` and `/public/`, so signing out never needs
 the backend. If `GET /v1/me` answers 403 the user sees the problem page with status 403 and a security event is logged once; the refusal is kept in their session for 60 seconds, so the next requests make no call. On a page that is open to everyone (auth mode `try`, such as the footer pages) any failure to read the roles leaves the navigation with only the links everyone may see ("Data assets") and "Sign out", and the page still opens.
 
 `src/config/nunjucks/context/navigation-items.js` lists the navigation's links. A link is shown only when its page is built
@@ -1207,7 +1209,8 @@ owner: the overview, this summary ("None added" with "Add a data owner" and "Add
 publish" (which lists "add a data owner" and "add a data steward" for an administrator) and the public page (which
 leaves out a row with no one in it) all work with none, as `no-steward.test.js` checks.
 
-The pages are question pages that can save inside the data asset. **Delivery group** (`delivery-group`): radios of every delivery group (UD24, read to the end of its pages), each
+The pages are question pages that can save inside the data asset. **Delivery group** (`delivery-group`): radios of
+every delivery group (UD24, read to the end of its pages), each
 with its organisation as the hint, then "or" and "None" (which sends no delivery group); a manager may use it. **Add a
 data owner, a data steward or a data custodian** (`data-owner/add`, `data-steward/add`, `data-custodian/add`): radios of
 every registered person (name as the label, organisation and email address as the hint, UD24) or every organisation, and
@@ -1365,7 +1368,8 @@ say "Catalogue users will see this change as soon as you save it."
   this catalogue?" (inline Yes and No), with a "Continue" button because nothing is saved yet. It keeps the answers in the
   server-side session (`related-state.js`: strings, for that data asset only) and leads to `add/data-asset` for Yes or
   `add/web-address` for No. Coming back to it shows the answers. A user with nothing kept (their session ended, or they typed
-  the address) is sent back to it with a 303, once the user is known to manage the data asset. A save forgets the answers, and so do 30 minutes (`keptForMilliseconds`, from a time kept with them): after that the
+  the address) is sent back to it with a 303, once the user is known to manage the data asset. A save forgets the
+  answers, and so do 30 minutes (`keptForMilliseconds`, from a time kept with them): after that the
   user starts again at the first page.
 - **Search** (`add/data-asset`, `related-search.js`, UD14) follows the GOV.UK search pattern. **Nothing searched yet: only
   the search box** (a secondary "Search" button, a `GET` form on the same address, label "Search for a data asset", hint
