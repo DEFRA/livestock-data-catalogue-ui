@@ -1,16 +1,9 @@
 @use 'govuk-frontend' as *;
 
-// The Defra header, from Defra's branding guidance for services not on
-// GOV.UK: the Defra logo and the service name in Defra's brand colour on
-// white. "Using GOV.UK Frontend without GOV.UK branding" allows changing the
-// Generic header's colour with a class of our own.
 .app-generic-header {
   background-color: govuk-functional-colour(body-background);
 }
 
-// The logo is taller than the header link's text, so the link's own focus
-// style would only cover part of it. This block takes the same focus style,
-// around the whole logo and service name.
 .app-generic-header__brand {
   display: inline-block;
 
@@ -35,7 +28,6 @@
     @include govuk-link-hover-decoration;
   }
 
-  // The link turns yellow when it has focus, so the text turns black
   :focus > .app-generic-header__brand > & {
     color: govuk-functional-colour(focus-text);
     text-decoration: none;

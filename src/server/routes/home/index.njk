@@ -1,7 +1,3 @@
-{#
-  The home page (UI-PAGES.md section 4.1): a search form, the catalogue by
-  domain and owning organisation, and the most recently updated data assets.
-#}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/button/macro.njk" import govukButton %}
@@ -38,10 +34,6 @@
   </div>
 
   {% if hasDataAssets %}
-    {# A name or a title can be one long word. A table column stays as wide as
-       its longest word unless the browser may break it anywhere, which the
-       GOV.UK break-word utility doesn't allow (measured at 320 px: the table was
-       834 px wide), so these cells have the service's own class (WCAG 1.4.10) #}
     {% set breakWord = "app-break-anywhere" %}
     {% set domainRows = [] %}
     {% for domain in domains %}
@@ -71,7 +63,6 @@
     {% endfor %}
 
     <div class="govuk-grid-row">
-      {# A table with no rows tells users nothing, so it is left out #}
       {% if domains | length %}
         <div class="govuk-grid-column-one-half">
           {{ govukTable({

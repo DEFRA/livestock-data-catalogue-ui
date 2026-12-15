@@ -1,17 +1,3 @@
-{#
-  Every page's layout.
-
-  The catalogue is a Defra staff service that isn't on GOV.UK, so it follows
-  Defra's branding guidance for services not on GOV.UK
-  (https://digital.defra.gov.uk/design/branding) and GOV.UK Frontend's
-  "Using GOV.UK Frontend without GOV.UK branding": the Generic header with the
-  Defra logo, our own footer, Helvetica or Arial, and Defra's brand colour. It
-  has no GOV.UK crown logo, GOV.UK logotype, GOV.UK header, GOV.UK footer or
-  GDS Transport. Defra's favicons (Defra's published favicon, and images made
-  from it) take the place of GOV.UK's mobile home screen icons, manifest and
-  sharing image, with the same file names, so GOV.UK Frontend's template links
-  them from assetPath and assetUrl.
-#}
 {% extends "govuk/template.njk" %}
 
 {% from "govuk/components/breadcrumbs/macro.njk" import govukBreadcrumbs %}
@@ -23,15 +9,11 @@
   <link href="{{ getAssetPath('src/client/stylesheets/application.scss') }}" rel="stylesheet">
 {% endblock %}
 
-{# "Error: " comes first when the page shows errors. The home page has no page
-   title of its own, so its title is the service name. #}
 {% block pageTitle -%}
   {% if hasErrors %}Error: {% endif %}{% if pageTitle %}{{ pageTitle }} – {% endif %}{{ serviceDisplayName }}
 {%- endblock %}
 
 {% block govukHeader %}
-  {# Screen readers skip the logo, as Defra's guidance says, and read the
-     service name followed by the department's name #}
   {% set defraLogo %}
     <span class="app-generic-header__brand">
       <img class="app-generic-header__logo" src="{{ getAssetPath('images/defra-logo.svg') }}" alt="" width="115" height="60">
@@ -46,9 +28,6 @@
   }) }}
 {% endblock %}
 
-{# The header has the service name, so the navigation has none. Someone who
-   isn't signed in has no links, because every page they lead to needs
-   sign-in. #}
 {% block govukServiceNavigation %}
   {% if navigation | length %}
     {{ govukServiceNavigation({

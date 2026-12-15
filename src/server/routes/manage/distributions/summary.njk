@@ -1,12 +1,3 @@
-{#
-  The summary of a data asset's distributions (UI-PAGES.md section 5.7): a
-  summary card for each distribution, titled with its name, with a yellow
-  "Incomplete" tag (the GOV.UK tag component) in its first row when something is
-  missing, a Change link on each row and "Remove" on the card, each with hidden
-  text that names the distribution (the card's title), so no 2 links have the
-  same purpose (WCAG 2.4.4). A required answer not given yet is
-  a link to its question. Every value is autoescaped.
-#}
 {% extends 'layouts/page.njk' %}
 
 {% from "govuk/components/back-link/macro.njk" import govukBackLink %}
@@ -65,9 +56,6 @@
             } if row.changeHref else undefined
           }]) %}
         {% endfor %}
-        {# The title is plain text, because the summary card puts it in brackets
-           in each link's hidden text, which should be just the name. A
-           distribution with something missing says so in its first row #}
         {% if card.isIncomplete %}
           {% set incompleteTag %}{{ govukTag({ text: "Incomplete", classes: "govuk-tag--yellow" }) }}{% endset %}
           {% set cardRows = [{
