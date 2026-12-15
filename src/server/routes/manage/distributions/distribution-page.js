@@ -31,13 +31,14 @@ export function distributionPage({
   field,
   fields = [{ ...field, question: heading }],
   resolveMore = () => ({}),
+  hasSteps = true,
   ...page
 }) {
   return defineQuestion({
     section,
     include: distributionsInclude,
     savedAction: 'distribution-changed',
-    steps: stepsFor(slug),
+    steps: hasSteps ? stepsFor(slug) : undefined,
     path: pageOf(slug),
     heading,
     fields: fields.map(ofDistribution),

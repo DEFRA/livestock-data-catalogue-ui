@@ -160,7 +160,9 @@ describe('The address kind (UI-PAGES.md sections 1 and 5.7, BQ24)', () => {
       openApi.components.schemas.DistributionAttributes.properties
         .brokerReference.pattern
 
-    expect(brokerAddressPattern.source).toBe(new RegExp(contractPattern).source)
+    expect(brokerAddressPattern.source).toBe(
+      new RegExp(contractPattern.replaceAll('[0-9]', '\\d')).source
+    )
   })
 })
 

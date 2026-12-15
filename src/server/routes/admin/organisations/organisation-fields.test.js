@@ -26,7 +26,9 @@ describe('Organisation fields', () => {
   test('Should keep the web address rule the pinned contract has, so the UI refuses what the API refuses and no more', () => {
     const contractPattern = openApi.components.schemas.WebAddress.pattern
 
-    expect(webAddressPattern.source).toBe(new RegExp(contractPattern).source)
+    expect(webAddressPattern.source).toBe(
+      new RegExp(contractPattern.replaceAll('[0-9]', '\\d')).source
+    )
   })
 
   test('Should give each field its own address and a different heading from its label', () => {
