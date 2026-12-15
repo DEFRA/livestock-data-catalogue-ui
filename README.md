@@ -277,7 +277,7 @@ the backend's CDP address for that environment, `https://livestock-data-catalogu
 credentials are not), and unless `ENVIRONMENT` is made of lower case letters, numbers and hyphens. A changed setting
 can't send users' access tokens to another host.
 
-[.env.example](./.env.example) lists the variables for local use.
+[.env.example](./.env.example) sets `ENVIRONMENT` for local use. Copy it to `.env` and add the variables above that you need.
 
 ### CDP configuration
 
